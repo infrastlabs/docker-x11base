@@ -2,6 +2,7 @@
 # NOTE: This script is expected to be run under Alpine Linux.
 set -e
 source /src/common.sh
+export DOEXEC_CALLER="${DOEXEC_CALLER:-openbox}"
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
@@ -113,6 +114,7 @@ endian = 'little'
 #     harfbuzz-dev \
 #     harfbuzz-static \
 function pango(){
+  set -e   # doExec 调入口子 shell 会 set +e, 重启用保函数内失败即终止(否则吞错)
   pango_meson #call
   mkdir -p /tmp/pango
   log "Downloading pango..."
@@ -142,6 +144,7 @@ function pango(){
 # it ourself.
 #
 function libxrandr(){
+  set -e
   mkdir -p /tmp/libxrandr
   log "Downloading libXrandr..."
   # curl -# -L -f ${LIBXRANDR_URL} | tar -xJ --strip 1 -C /tmp/libxrandr
@@ -252,6 +255,7 @@ function fontconfig_drop1(){
 # Build Openbox.
 #
 function openbox(){
+  set -e
   pango_meson #call
   env |egrep "FLAGS|clang"
   rm -rf /tmp/openbox; mkdir -p /tmp/openbox
@@ -283,7 +287,14 @@ function openbox(){
           grep1=$(echo $OB_LIBS |sed "s^ -l^|lib^g" |sed "s^-lX11^libX11^g"); echo "grep1: $grep1"
           find /usr/lib |egrep "$grep1" |grep "\.a$" |sort
 
-          OB_LIBS="$OB_LIBS -luuid"
+          # librsvg/imlib2/xcursor 的传递依赖：PKG_CHECK_MODULES 只取非 static 的 Libs:
+          # （imlib2.pc 干脆没有 Requires，librsvg-2.0.pc 的 Requires 里没有 pangocairo），
+          # .a 镜像里都有，只能手工补进 group。
+          # 按 undefined reference 逐轮暴露的顺序：rsvg_handle_* → g_module_* →
+          # mnt_find_mount_point → pixman_region32_* → pango_cairo_*
+          OB_LIBS="$OB_LIBS -luuid -lXfixes -lX11-xcb -lxcb-shm \
+            -ljpeg -lturbojpeg -ltiff -lwebp -lwebpdecoder -lwebpdemux -lwebpmux -lXdamage \
+            -lrsvg-2 -lcroco-0.6 -lgmodule-2.0 -lmount -lblkid -lpixman-1 -lpangocairo-1.0"
           # LDFLAGS=
           LDFLAGS="$LDFLAGS -Wl,--start-group $OB_LIBS -Wl,--end-group" LIBS="$LDFLAGS" ./configure \
           --build=$(TARGETPLATFORM= xx-clang --print-target-triple) \
@@ -293,12 +304,8 @@ function openbox(){
           --disable-shared \
           --enable-static \
           --disable-nls \
-          --disable-xcursor \
-          --disable-librsvg \
-          --disable-startup-notification \
           --disable-session-management \
-          --disable-xkb \
-          --disable-xinerama
+          --disable-startup-notification
   )
 
   log "Compiling Openbox..."
@@ -332,7 +339,8 @@ function apkdeps(){ #avoid mutli-build apk lock
     meson \
     pkgconfig \
     patch \
-    glib-dev
+    glib-dev \
+    intltool   #libcroco 的 autogen.sh 需要 intltoolize
   xx-apk --no-cache --no-scripts add \
     g++ \
     glib-dev \
@@ -361,9 +369,15 @@ function apkdeps(){ #avoid mutli-build apk lock
     graphite2-static \
     libffi-dev \
     xz-dev \
-    brotli-static
+    brotli-static \
+    libxfixes-dev \
+    libxcursor-dev \
+    imlib2-dev \
+    tiff-dev \
+    libwebp-static
 
   apk add expat-static #fontconfig
+  apk add util-linux-dev #librsvg: libmount.a/libblkid.a（-lmount -lblkid）
 }
 
 case "$1" in
@@ -375,19 +389,28 @@ cache)
     ;;
 full)
     # fontconfig
-    libxrandr
-    pango
-    openbox
+    doExec libxrandr || exit 1
+    doExec pango || exit 1
+    doExec openbox || exit 1
     ;;
 b_deps)
-    apkdeps
+    doExec apkdeps || exit 1
     apk add fontconfig-dev fontconfig-static
-    # bash /src/openbox/build.sh fontconfig &
-    bash /src/openbox/build.sh libxrandr &
-    bash /src/openbox/build.sh pango &
-    wait
+
+    ####all@u-gtk/build.sh b_deps
+    # doExec_mark "openbox b_deps grp1"
+    # doExec bash /src/openbox/build.sh libxrandr &
+    # doExec bash /src/openbox/build.sh pango &
+    # doExec env STATIC=yes bash /src/w-tint2/build.sh libcroco & #librsvg 前置，复用 w-tint2 脚本
+    # wait
+    # doExec_check || exit 1
+    # doExec_mark "openbox b_deps grp2"
+    # doExec env STATIC=yes bash /src/w-tint2/build.sh librsvg & #librsvg > libcroco；STATIC=yes 只出 .a
+    # wait
+    doExec_check || exit 1
     # view libs
     find /usr/lib |egrep "libpango|libXrandr|libfontconfig" |grep "\.a$" |sort
+    find /usr/local/lib |egrep "librsvg|libcroco" |grep "\.a$" |sort
     ;;
 *) #compile
     oneBuild $1
@@ -402,7 +425,7 @@ cd /mnt2/docker-x11base/compile/
 ln -s $(pwd)/src /src
 export GITHUB=https://hub.njuu.cf # nuaa, yzuu, njuu
 git pull; bash src/openbox/build.sh b_deps
-export TARGETPATH=/usr/local/static/openbox
+export TARGETPATH=${TARGETPATH:-/usr/local/static/openbox}
 bash src/openbox/build.sh openbox
 
 # # 改export CC=xx-clang-wrapper后 编译成功
