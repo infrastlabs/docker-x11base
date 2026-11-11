@@ -1,6 +1,11 @@
 #!/bin/sh
 set -e
 source /src/common.sh
+export DOEXEC_CALLER="${DOEXEC_CALLER:-u-gtk}"
+
+# 静态库链装在 /usr/local，其 .pc 也在 /usr/local/lib/pkgconfig；Alpine pkgconf 默认不含该路径
+# → 前置 PKG_CONFIG_PATH，让 librsvg configure 能找到组1 新装的 libcroco-0.6.pc（gdk-pixbuf/atk 同理，供 gtk 用）。
+export PKG_CONFIG_PATH="/usr/local/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 
 function atk(){ ##@meson
   # apk update; apk add gobject-introspection-dev
@@ -8,7 +13,8 @@ function atk(){ ##@meson
   log "Downloading atk..."
   branch="--branch=ATK_2_35_1" #ATK_2_36_0  [2.35.1@ubt2004; 2.36.0@alpine315]
   branch="--branch=ATK_2_36_0"
-  rm -rf /tmp/atk; git clone --depth=1 $branch $GITHUB/GNOME/atk /tmp/atk
+  # 源码源切到 gitee 镜像: GNOME/atk 仓库已归档消失(github 404), 改由 g-system/fk-atk 提供 (tag ATK_2_36_0)
+  rm -rf /tmp/atk; gitclone https://gitee.com/g-system/fk-atk /tmp/atk $branch
   cd /tmp/atk
     # [44/53] Linking static target atk/libatk-1.0.a
     # [45/53] Linking target atk/libatk-1.0.so.0.23510.1 ##err attempted static link of dynamic object '/usr/lib/libglib-2.0.so'
@@ -32,41 +38,70 @@ function atk(){ ##@meson
 }
 
 # meson build>> clone: gi-docgen [by meson_py slow..; meson两个文件未找到docgen信息]
-function gdk-pixbuf(){ ##@meson
+function gdk_pixbuf(){ ##@meson
   # apk update; apk add shared-mime-info
 
   log "Downloading gdk-pixbuf..."
   branch="--branch=2.40.0" #2.42.8 [2.40.0@ubt2004; 2.42.8@alpine315]
   branch="--branch=2.42.8"
-  rm -rf /tmp/gdk-pixbuf; git clone --depth=1 $branch $GITHUB/GNOME/gdk-pixbuf /tmp/gdk-pixbuf
+  # 源码源切到 gitee 镜像 g-system/fk-gdk-pixbuf (tag 2.42.8 镜像内已确认)
+  rm -rf /tmp/gdk-pixbuf; gitclone https://gitee.com/g-system/fk-gdk-pixbuf /tmp/gdk-pixbuf $branch
   cd /tmp/gdk-pixbuf
   log "Patching gdk-pixbuf (builtin svg loader)..."
     patch -p1 < /src/u-gtk/gdk-pixbuf-2.42.8-lxtask-static.patch || { log "GDKPIXBUF PATCH FAILED"; exit 1; }
+    # 2026-11-14 方案A：库层 svg 注册根治——注册函数导出 + get_type 必然调用（patch hunk 行号不稳，内联 python 修缮，不依赖补丁格式）
+    python3 - <<'PYEOF'
+import re
+def p(fn, old, new):
+    f = fn; s = open(f).read()
+    assert s.count(old) == 1, (fn, old[:40], s.count(old))
+    open(f, 'w').write(s.replace(old, new))
+# 1) io.c: 导出 init_builtin + 幂等 guard
+p('gdk-pixbuf/gdk-pixbuf-io.c',
+  'static void\ngdk_pixbuf_io_init_builtin (void)\n{',
+  'void\ngdk_pixbuf_io_init_builtin (void)\n{\n  static gboolean inited = FALSE;\n  if (inited) return;\n  inited = TRUE;')
+# 2) io.h: 声明
+p('gdk-pixbuf/gdk-pixbuf-io.h',
+  'G_END_DECLS',
+  'void gdk_pixbuf_io_init_builtin (void);\nG_END_DECLS')
+# 3) gdk-pixbuf.c: include io.h + get_type 时调用注册
+p('gdk-pixbuf/gdk-pixbuf.c',
+  '#include "gdk-pixbuf-private.h"',
+  '#include "gdk-pixbuf-private.h"\n#include "gdk-pixbuf-io.h"')
+p('gdk-pixbuf/gdk-pixbuf.c',
+  'G_IMPLEMENT_INTERFACE (G_TYPE_LOADABLE_ICON, gdk_pixbuf_loadable_icon_iface_init))',
+  'G_IMPLEMENT_INTERFACE (G_TYPE_LOADABLE_ICON, gdk_pixbuf_loadable_icon_iface_init)\n                         gdk_pixbuf_io_init_builtin ();)')
+print("reg-A applied")
+PYEOF
     export LDFLAGS="-Wl,--as-needed -Wl,--strip-all" #同atk
     # ./autogen.sh 
     # ./configure; 
+    # 2026-11-14: 补全 librsvg-2.0.pc 的 Requires.private（w-tint2 编的 .pc 为空）——否则 meson dependency('librsvg-2.0')
+    #   静态链接测试 undefined reference（pango_cairo_*/Fc*/xml*）→ 判 NOT FOUND → svg loader 缺失（图标打叉根因）
+    for pc in /usr/local/lib/pkgconfig/librsvg-2.0.pc /usr/lib/pkgconfig/librsvg-2.0.pc; do
+      test -f "$pc" && sed -i 's/^Requires\.private:.*/Requires.private: pangocairo fontconfig libxml-2.0 libcroco-0.6/' "$pc" && echo "fixed: $pc"
+    done
     # meson build
-    meson build  --default-library=both #both static
+    # 2026-11-14: --default-library=both 链 libgdk_pixbuf-2.0.so 时把 non-PIC 的 libcairo.a/librsvg-2.a(w-tint2 STATIC=yes)塞入 →
+    #   "relocation R_X86_64_TPOFF32/PC32 can not be used when making a shared object" → 链接失败(oneBuild 吞错, 产物仍是旧 .a 无 svg)。
+    #   静态应用只需 .a → 改 static 只产 .a(不链 .so, 绕过 non-PIC 重定位检查), svg loader 才能进产物。
+    meson build  --default-library=static -Dbuiltin_loaders=png,jpeg,svg -Dintrospection=disabled #static only .a; 2026-11-14: introspection 禁用——否则 GdkPixbuf-2.0 临时二进制链新 .a 缺 librsvg 依赖→ninja cannot make progress→install 没跑
 
   log "Compiling gdk-pixbuf..."
-    # 去除xsltproc;
-    dst=/usr/bin/xsltproc
-    mv $dst ${dst}00
-    touch $dst; chmod +x $dst
-    echo -e "!/bin/bash\n echo 123" > $dst
+    # 2026-11-15 源头修（不再 ninja 全量 + install）：
+    #   builtin 之外的 loader，meson 会当共享模块(libpixbufloader-*.so)链接；每条 .so 都把
+    #   libgdk_pixbuf-2.0.a + libstaticpixbufloader-*.a + librsvg-2.a + libcairo.a/libintl.a/libxml2.a
+    #   整链拉进 -shared → non-PIC(cairo/intl) → "relocation R_X86_64_TPOFF32/PC32 can not be used
+    #   when making a shared object" → 12 连败(error 刷屏, 原 oneBuild 吞成 err 0,pass + install 兜底 cp
+    #   均治标)。我们只需主静态库(含 png/jpeg/svg builtin loader, ar 自证 io-svg.c.o ∈ .a) →
+    #   只编该 ninja 目标即可绕开一切 .so 链接与 query-loaders/csource 工具。
+    ninja -C build gdk-pixbuf/libgdk_pixbuf-2.0.a || { log "GDKPIXBUF NINJA FAILED"; exit 1; }
 
-    # make
-    ninja -C build
-
-  log "Installing gdk-pixbuf..."
-    touch build/docs/gdk-pixbuf-csource.1
-    touch build/docs/gdk-pixbuf-query-loaders.1
-    # make install
-    ninja -C build install
-  
-  ls -lh /usr/local/lib/libgdk_pixbuf-2.0.a #hand: 1016.6K> build.sh_ver2.40.0_hand: 807.2K
-  cp /usr/local/lib/libgdk_pixbuf-2.0.a /usr/lib/ #1016.4K @alpine's_ver_2.42.8
-  # cp ./build/gdk-pixbuf/libgdk_pixbuf-2.0.a
+  log "Installing gdk-pixbuf (manual .a cp)..."
+    # 头文件/.pc 沿用 apk gdk-pixbuf-dev 既有，下游 pkg-config gdk-pixbuf-2.0 → -L/usr/lib → 命中本 .a
+    cp -f build/gdk-pixbuf/libgdk_pixbuf-2.0.a /usr/local/lib/ || { log "GDKPIXBUF LIB CP FAILED"; exit 1; }
+    ls -lh /usr/local/lib/libgdk_pixbuf-2.0.a #hand: 1016.6K> build.sh_ver2.40.0_hand: 807.2K
+    cp -f /usr/local/lib/libgdk_pixbuf-2.0.a /usr/lib/ #1016.4K @alpine's_ver_2.42.8
 }
 
 # You must have automake 1.7.x, 1,10.x, 1.11.x, 1.12.x, 1.13.x, 1.14.x
@@ -139,6 +174,7 @@ function inc_patch(){
   log "inc_patch: $name changed -> reset+apply"
   for f in $files; do git checkout --force -- "$f" 2>/dev/null || true; done
   patch -p1 < "$pf" || { log "PATCH FAILED: $name"; exit 1; }
+  mkdir -p "$STATEDIR"  # fresh clone 后目录被 rm -rf 删; 写前再保证(见 gtk() clone 后 mkdir)
   echo "$h" > "$STATEDIR/$name.sha"
 }
 
@@ -162,9 +198,11 @@ function gtk(){
     cd "$GTK"
   else
     log "Fresh clone gtk (no usable cache)"
-    rm -rf "$GTK"; git clone --depth=1 $branch $GITHUB/GNOME/gtk "$GTK"
+    # 源码源切到 gitee 镜像 g-system/fk-gtk (tag 2.24.33 镜像内已确认; 默认分支 main 为 gtk4, 必须按 tag 拉)
+    rm -rf "$GTK"; gitclone https://gitee.com/g-system/fk-gtk "$GTK" $branch
     cd "$GTK"
   fi
+  mkdir -p "$STATEDIR"  # fresh clone 的 rm -rf 会删掉 .u-gtk-state, clone 后重建; 增量则幂等
   # ② patch 增量: 按 patch 内容 hash 判定是否变更; 变更才 reset+重打(只重编该 patch
   #    触及的 .o), 未变则跳过(文件 mtime 保持 → make 时间戳增量复用 .o)。
   #    .libs/*.o、Makefile、config.status 是 untracked 生成物, 不受 checkout 影响。
@@ -200,7 +238,7 @@ function gtk(){
       # --enable-shared=no \
     # export LDFLAGS="-Wl,--as-needed --static -static -Wl,--strip-all"
     export LDFLAGS="-Wl,--as-needed -Wl,--strip-all"
-    CONFIG_ARGS="--enable-static --with-included-immodules=xim --prefix=/usr"
+    CONFIG_ARGS="--enable-static --disable-shared --with-included-immodules=xim --prefix=/usr"  # --disable-shared: 项目只要 .a; 原默认建 .so 在 murrine/pixmap merge 前链接 → theme_* undefined
     # ③ configure 缓存: 参数 + Makefile.am 补丁未变 → 跳过 configure (省 ~5min)。
     #    Makefile.am 补丁(printbackends)变更才需重新生成 Makefile.in; 只改 .c 的补丁不需要。
     local SIG=$( { cat "$PATCHDIR/gtk2-2.24.33-printbackends-static.patch"; echo "$CONFIG_ARGS"; } | sha256sum | cut -d' ' -f1 )
@@ -218,30 +256,64 @@ function gtk(){
     # make -j$(nproc) #gtk全部构建>> build.sh pcmanfm>> 生成pcmanfm静态文件成功
     # 
     # retry2
-    make -j$(nproc) -C gdk & #first
-    make -j$(nproc) -C gtk &
-    wait
+    # 2026-11-11: 串行——原并行(gdk & gtk)无依赖协调, gtk 会先于 gdk 生成 gdkenumtypes.h
+    # → fatal error: gdk/gdkenumtypes.h not found (可恢复但报错刷屏); 先 gdk 完(生成头)再 gtk 彻底避免。
+    # 2026-11-11: 只建库目标(.la→.a), 不建工具(gtk-query-immodules-2.0/g-ir-scanner 临时可执行
+    # 会静态链 .a, 而 .a 的 gtkthemes.o 引用 theme_*(murrine/pixmap) 尚未 merge → undefined reference;
+    # 项目只要 .a, 工具无需构建。库目标依赖含 gdkenumtypes.h 生成。
+    # || log 容忍部分失败(如 .so 目标), 真正门在下方 [ -f .a ] 检查。
+    # 2026-11-11: gdkenumtypes.h 由 stamp-gdkenumtypes.h 标记控制——make libgdk 并行编 .o 时,
+    # gdkenumtypes.h(无recipe, 仅依赖 stamp)不等待 stamp 生成头 → 头缺失 fatal。
+    # 强制 rm 头+stamp 重跑 glib-mkenums 生成头, 再并行编库, 消除竞争(d9d3e1e 只 make 头, stamp 在则跳过无效)。
+    rm -f gdk/gdkenumtypes.h gdk/stamp-gdkenumtypes.h
+    # 2026-11-11: BUILT_SOURCES(生成头/源: gdkconfig.h gdkalias.h gdkenumtypes.* gdkmarshalers.* gdkaliasdef.c)
+    # 是 all 的依赖, 不是 libgdk-x11-2.0.la 的依赖——直接建 .la 目标会跳过生成头
+    # (CI fresh: gdkalias.h 缺失 → fatal error 'gdkalias.h' file not found; 同理 gtktypebuiltins.h)。
+    # 先显式生成全部 BUILT_SOURCES, 再建库目标(不建 all 的工具: 工具链 .a 未 merge theme_* 会 undefined; 项目只要 .a)。
+    # 同 gdkenumtypes.h 教训(d9d3e1e/292e74b), 别只补出错的头, 一次把 BUILT_SOURCES 全生成。
+    make -j$(nproc) -C gdk gdkconfig.h gdkalias.h gdkenumtypes.h gdkmarshalers.h gdkaliasdef.c gdkenumtypes.c gdkmarshalers.c || log "gdk BUILT_SOURCES rc=$? (continue)"
+    # 2026-11-12: libgdk-x11-2.0.la 的 DEPENDENCIES/LIBADD 引用 x11/libgdk-x11.la(X11 后端子库), 但
+    # gdk/Makefile 无其构建规则——它只由 SUBDIRS 递归(make all 的 all-recursive; gdk SUBDIRS=$(gdktarget) . tests,
+    # gdktarget=x11)构建。直接建 .la 目标不触发 SUBDIRS 递归 → fresh 树缺 x11/libgdk-x11.la → "No rule to make target"。
+    # 显式先建 x11 子库, 再建 gdk 主库(其 link 依赖 x11/.la), 否则 gtk 再因缺 ../gdk/libgdk-x11-2.0.la 亡。
+    # 同 BUILT_SOURCES(121a4de)/gdkenumtypes.h(292e74b) 教训: .la 目标不触发子库递归, 需显式补建。
+    make -j$(nproc) -C gdk/x11 libgdk-x11.la || log "gdk x11 rc=$? (continue)"
+    make -j$(nproc) -C gdk libgdk-x11-2.0.la || log "gdk make rc=$? (partial, .a checked below)"
+    # gtk 3 个头由 stamp 标记控制(同 gdkenumtypes.h): stamp 在但头缺失 → make 跳过重建。
+    # 仅头缺失时 rm stamp 强制重建(增量复用头在则不动, 免无谓重编; fresh clone 无 stamp 天然全重建)。
+    [ -f gtk/gtktypebuiltins.h ] || rm -f gtk/stamp-gtktypebuiltins.h
+    [ -f gtk/gtkmarshal.h ] || rm -f gtk/stamp-gtkmarshal.h
+    [ -f gtk/gtkmarshalers.h ] || rm -f gtk/stamp-gtkmarshalers.h
+    make -j$(nproc) -C gtk gtkalias.h gtktypebuiltins.h gtkmarshal.h gtkmarshalers.h gtkbuiltincache.h gtkaliasdef.c gtktypebuiltins.c gtktypefuncs.c gtkmarshalers.c gtkmarshal.c || log "gtk BUILT_SOURCES rc=$? (continue)"
+    make -j$(nproc) -C gtk libgtk-x11-2.0.la || log "gtk make rc=$? (partial, .a checked below)"
     find |egrep "g.*k-x11.*\.a$"
     [ -f ./gtk/.libs/libgtk-x11-2.0.a ] || { log "libgtk-x11-2.0.a MISSING"; exit 1; }
 
   log "Building murrine theme engine (static)..."
-    MURRINE_GIT="${MURRINE_GIT:-https://ghfast.top/https://github.com/jlindgren90/murrine.git}"
+    # 源码源切到 gitee 镜像 g-system/fk-murrine (master); 环境变量 MURRINE_GIT 仍可覆盖
+    MURRINE_GIT="${MURRINE_GIT:-https://gitee.com/g-system/fk-murrine}"
     # ④ murrine 缓存: 已有构建树则复用, make 增量; 否则全新 clone+configure。
     git config --global --add safe.directory /tmp/murrine 2>/dev/null || true
     if [ -d /tmp/murrine/.git ] && [ -f /tmp/murrine/config.status ]; then
       log "Reuse /tmp/murrine (incremental)"
       ( cd /tmp/murrine && unset LDFLAGS; make -j$(nproc) )
     else
-      rm -rf /tmp/murrine; git clone --depth=1 "$MURRINE_GIT" /tmp/murrine
+      rm -rf /tmp/murrine; gitclone "$MURRINE_GIT" /tmp/murrine
       ( cd /tmp/murrine && unset LDFLAGS; ./autogen.sh && ./configure --enable-static --disable-shared && make -j$(nproc) )
     fi
     [ -f /tmp/murrine/.libs/libmurrine.a ] || { log "MURRINE build FAILED"; exit 1; }
     ar r ./gtk/.libs/libgtk-x11-2.0.a /tmp/murrine/*.o
     log "Merged murrine into ./gtk/.libs/libgtk-x11-2.0.a"
-  log "Building pixmap theme engine (static)..."
-    make -C modules/engines/pixbuf || { log "PIXMAP build FAILED"; exit 1; }
-    ar r ./gtk/.libs/libgtk-x11-2.0.a modules/engines/pixbuf/*.o
-    log "Merged pixmap engine into ./gtk/.libs/libgtk-x11-2.0.a"
+  log "Pixmap theme engine (builtin via Makefile.am source, no separate make/ar r)..."
+    # 2026-11-11: pixbuf engine 改为编进 libgtk——printbackends-static.patch 的 gtk/Makefile.am
+    # 已加 modules/engines/pixbuf/pixbuf-draw.c+pixbuf-main.c 到 gtk_os_unix_c_sources, make -C gtk
+    # 自然编进 libgtk-x11-2.0.a(提供 pixmap_theme_* 符号, gtkthemes-builtin-murrine.patch 已 extern 声明;
+    # 2026-11-12: 补 pixbuf-rc-style.c+pixbuf-render.c(初版漏——pixmap engine 共 4 .c, 只加 2 导致
+    # 应用链 libgtk 拉入 pixmap theme 对象时 theme_pixbuf_render/get_pixbuf/pixbuf_rc_style_register_type/
+    # pixbuf_type_rc_style undefined, pavucontrol 静态链失败; 现 4 个全编进 libgtk 自含)。
+    # pixbuf-main.c 的 theme_*→pixmap_theme_* 改名由 lxtask-static.patch 完成, 免与 murrine 冲突)。
+    # 替代旧独立 make -C modules/engines/pixbuf + ar r merge(同 printbackends 复盘, 弃 ar r 魔改)。
+    # 产物检查仍靠下方 [ -f .a ] + xx-verify。
   gtk_ibus_a2
   log "Print backends (file/lpr) built via Makefile.am sources..."
     # gtk2-2.24.33-printbackends-static.patch: ①改 gtkprintbackend{file,lpr}.c 的
@@ -288,7 +360,9 @@ function apkdeps(){
     gtk-doc intltool vala \
       gtk+2.0-dev \
     \
-    fontconfig-static libxcomposite-dev #pcmanfm
+    fontconfig-static libxcomposite-dev \
+    gdk-pixbuf-dev pango-dev # librsvg configure 需 gdk-pixbuf-2.0/pangocairo/pangoft2 .pc；gtk+2.0-dev 未传递装这两个（实测 MISS）
+  # 注: gtk-doc 提供 gtkdocize, 供 w-tint2 的 libcroco autogen.sh 用 (b_deps 组1 前已装)。
 }
 
 case "$1" in
@@ -299,25 +373,32 @@ full)
     echo "emp";
     ;;
 b_deps)
-    bash /src/openbox/build.sh apkdeps
-    bash /src/openbox/build.sh pango & ##needed by gtk
-    bash /src/openbox/build.sh libxrandr & #same: x-xrdp/build.sh
-    bash /src/xcompmgr/build.sh Xdamage &
-    STATIC=yes bash /src/w-tint2/build.sh libcroco & #librsvg 前置，复用 w-tint2 脚本
+    doExec apkdeps || exit 1   # u-gtk 的 apkdeps 放最前: 含 gtk-doc(gtkdocize), 供组1 libcroco autogen.sh 用
+    doExec /src/openbox/build.sh apkdeps || exit 1   # openbox 依赖(静态库链); 不动
+    doExec_mark "group1: pango libxrandr Xdamage libcroco"   # 组边界: 留痕不清, check 只读本组
+    doExec /src/openbox/build.sh pango & ##needed by gtk
+    doExec /src/openbox/build.sh libxrandr & #same: x-xrdp/build.sh
+    doExec /src/xcompmgr/build.sh Xdamage &
+    doExec env STATIC=yes bash /src/w-tint2/build.sh libcroco & #librsvg 前置，复用 w-tint2 脚本
     wait
-    # 
-    apkdeps
-    STATIC=yes bash /src/w-tint2/build.sh librsvg & #librsvg > libcroco；STATIC=yes 只出 .a
-    bash /src/u-gtk/build.sh atk & #needed by gtk
+    doExec_check || exit 1   # 并发组1 错误码识别: 任一失败即退出
+    doExec_mark "group2: librsvg atk"   # 组边界: 留痕不清, check 只读本组
+    doExec env STATIC=yes bash /src/w-tint2/build.sh librsvg & #librsvg > libcroco；STATIC=yes 只出 .a
+    doExec /src/u-gtk/build.sh atk & #needed by gtk
     wait
-    bash /src/u-gtk/build.sh gdk-pixbuf #needs librsvg (svg loader)
-    bash /src/u-gtk/build.sh gtk
+    doExec_check || exit 1   # 并发组2 错误码识别
+    doExec /src/u-gtk/build.sh gdk_pixbuf || exit 1 #needs librsvg (svg loader)
+    doExec /src/u-gtk/build.sh gtk || exit 1
+    
+    # imlib2 框架级图片库: 5 个 w-* 应用(feh/scrot/hsetroot/tint2/xlunch)共用; 直接调 w-xlunch 定制构建(内置 PNG/SVG/JPEG loader 嵌入),
+    # 避免各 w-* stage 重复下载+编译(~4次/镜像); 产物 /usr/local/lib/libImlib2.a
+    bash /src/w-xlunch/build.sh imlib2;
 
     # view
     find /usr/lib |egrep "libpango|Xrandr|Xdamage|libatk|pixbuf|libgdk|libgtk" |grep "\.a$" |sort #|libfm|menu-cache
     ;;
 *) #compile
-    oneBuild $1
+    oneBuild $1   # 去嵌套 doExec: oneBuild 自处理日志+退出码, 失败由 set -e 捕获
     ;;          
 esac
 exit 0
