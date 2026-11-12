@@ -21,11 +21,13 @@ function doBuildx(){
     # cache="--cache-from type=registry,ref=$ali/$ns/$cimg --cache-to type=registry,ref=$ali/$ns/$cimg"
     
     plat="--platform linux/amd64,linux/arm64,linux/arm" #,linux/arm
-    # plat="--platform linux/amd64" #
+    # plat="--platform linux/amd64,linux/arm64" #dbg
+    test ! -z "$ENV_PLAT" && plat=$ENV_PLAT;
 
-    compile="alpine-compile"; builddate=$(date +%Y-%m-%d_%H:%M:%S)
-    # test "$plat" != "--platform linux/amd64,linux/arm64,linux/arm" && compile="${compile}-dbg"
+    builddate=$(date +%Y-%m-%d_%H:%M:%S); compile="alpine-compile-3"; #2 ##2=qemu-former; 3=xx-cross
+    test "$plat" != "--platform linux/amd64,linux/arm64,linux/arm" && compile="${compile}-dbg" #3-dbg
     # --build-arg REPO=$repo/ #temp notes, just use dockerHub's
+    repo=$REPO_TEN_HK #261201: ALI stuck fail? temp push to TEN_HK
     args="""
     --provenance=false 
     --build-arg REPO=$repo/
@@ -60,7 +62,7 @@ function doBuildx(){
     # registry.insecure=true,
     # ERROR: "docker buildx build" requires exactly 1 argument.
     output="--output type=image,name=$repo/$ns/$img,push=true,oci-mediatypes=true,annotation.author=sam"
-    docker buildx build $cache $plat $args $output -f $dockerfile . 
+    docker buildx build --progress=plain $cache $plat $args $output -f $dockerfile . 
 
     # ref :3000/sam/quickstart-dockerfile//README
     # buildctl build \
@@ -79,7 +81,7 @@ ns=infrastlabs
 ver=v51 #base-v5 base-v5-slim
 case "$1" in
 rootfs)
-    doBuildx rootfs src/Dockerfile
+    doBuildx rootfs src/Dockerfile #rootfs-v3
     ;;
 *)
     # doBuildx $1 src/Dockerfile.$1
