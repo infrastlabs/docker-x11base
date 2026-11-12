@@ -21,10 +21,11 @@ function doBuildx(){
     # cache="--cache-from type=registry,ref=$ali/$ns/$cimg --cache-to type=registry,ref=$ali/$ns/$cimg"
     
     plat="--platform linux/amd64,linux/arm64,linux/arm" #,linux/arm
-    # plat="--platform linux/amd64" #
+    # plat="--platform linux/amd64,linux/arm64" #dbg
+    test ! -z "$ENV_PLAT" && plat=$ENV_PLAT;
 
-    compile="alpine-compile"; builddate=$(date +%Y-%m-%d_%H:%M:%S)
-    # test "$plat" != "--platform linux/amd64,linux/arm64,linux/arm" && compile="${compile}-dbg"
+    builddate=$(date +%Y-%m-%d_%H:%M:%S); compile="alpine-compile-3"; #2 ##2=qemu-former; 3=xx-cross
+    test "$plat" != "--platform linux/amd64,linux/arm64,linux/arm" && compile="${compile}-dbg" #3-dbg
     # --build-arg REPO=$repo/ #temp notes, just use dockerHub's
     args="""
     --provenance=false 
@@ -79,7 +80,7 @@ ns=infrastlabs
 ver=v51 #base-v5 base-v5-slim
 case "$1" in
 rootfs)
-    doBuildx rootfs src/Dockerfile
+    doBuildx rootfs-v3 src/Dockerfile
     ;;
 *)
     # doBuildx $1 src/Dockerfile.$1
