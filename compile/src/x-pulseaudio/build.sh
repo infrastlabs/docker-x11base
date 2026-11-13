@@ -1,5 +1,6 @@
 #!/bin/sh
 set -e
+export DOEXEC_CALLER="${DOEXEC_CALLER:-x-pulseaudio}"
 source /src/common.sh
 
 # _xiph[ogg,flac,vorbis,opus],libsndfile
@@ -45,120 +46,168 @@ source /src/common.sh
 #   303  sed -i "s/autogen/echo autogen/g" Makefile
 #   318  find /usr/local/lib |egrep "libogg|libopus|libFLAC|libvorbis|libsndfile" |sort |while read one; do echo $one; rm -f $one; done
 #   319  find /usr/local/lib |egrep "libogg|libopus|libFLAC|libvorbis|libsndfile" |sort
+# 2026-11-24 方案二交叉: pulse 栈共用交叉环境(ogg→flac→vorbis→opus→sndfile→pulseaudio 全链)。
+# 设置 CROSS_HOST/XX_DESTDIR 供各函数 configure 追加 --host、make install 加 DESTDIR(装 sysroot)。
+# native(未设 TARGETPLATFORM): 变量留空 → 原路径零影响。
+px_cross(){
+  CROSS_HOST=""; XX_DESTDIR=""
+  if [ -n "$XX_CROSS_FILE" ]; then
+    CROSS_HOST="--host=$(xx-info triple)"
+    export CC=xx-clang
+    export CXX=xx-clang++
+    export PKG_CONFIG=/usr/bin/pkg-config
+    export PKG_CONFIG_LIBDIR="$XX_SYSROOT/usr/lib/pkgconfig:$XX_SYSROOT/usr/local/lib/pkgconfig:$XX_SYSROOT/usr/share/pkgconfig"
+    export PKG_CONFIG_SYSROOT_DIR="$XX_SYSROOT"
+    unset PKG_CONFIG_PATH   # 顶部 native /usr/local 旧 .pc 抢先(同 gtk 坑②)
+    XX_DESTDIR="DESTDIR=$XX_SYSROOT"
+    # 2026-11-25: libtool 默认搜 native /usr/local/lib 优先于 -L$XX_SYSROOT/usr/local/lib,
+    #   -lFLAC/-logg 等解析到 native 残留其它架构 .a/.la -> wrong format(armv7 拉 aarch64 libvorbis 根因)。
+    #   把 sysroot 已装的 deps .a/.la 拷到 native /usr/local/lib 覆盖残留(本容器交叉构建器, native deps 不再用;
+    #   native 重编自覆)。deps: FLAC/ogg/opus/sndfile/vorbis*/vorbisfile。
+    #   放 px_cross() 使每个 dep 函数(含 libsndfile)构建前都同步 native——否则 b_deps 里 libsndfile
+    #   先于 pulseaudio() 的拷贝读 native 残留 .la → dependency_libs 被污染(实测 2.11)。
+    for _f in libFLAC libogg libopus libsndfile libvorbis libvorbisenc libvorbisfile; do
+      for _e in a la; do
+        [ -f "$XX_SYSROOT/usr/local/lib/$_f.$_e" ] && cp "$XX_SYSROOT/usr/local/lib/$_f.$_e" /usr/local/lib/$_f.$_e
+      done
+    done
+    log "px: deps .a/.la 拷 native /usr/local/lib (libtool 优先 native 搜索)"
+    log "px: CROSS ($XX_TRIPLE)"
+  fi
+}
+
 function libogg(){
+  px_cross
   log "Downloading libOgg..."
-  # curl -# -L -f ${LIBXRANDR_URL} | tar -xJ --strip 1 -C /tmp/libogg
-  # down_catfile ${LIBXRANDR_URL} | tar -xJ --strip 1 -C /tmp/libogg
+  # curl -s -L -f ${LIBXRANDR_URL} | tar -xJ --strip 1 -C $SRCROOT/libogg
+  # down_catfile ${LIBXRANDR_URL} | tar -xJ --strip 1 -C $SRCROOT/libogg
   branch="--branch=v1.3.5"
-  repo=$GITHUB/xiph/ogg
-  rm -rf /tmp/libogg; git clone --depth=1 $branch $repo /tmp/libogg
+  repo=https://gitee.com/g-system/fk-xiph-ogg #$GITHUB/xiph/ogg
+  rm -rf $SRCROOT/libogg; gitclone $repo $SRCROOT/libogg $branch
   log "Configuring libOgg..."
   (
-      cd /tmp/libogg
+      cd $SRCROOT/libogg
       bash autogen.sh
-      ./configure --enable-static --disable-shared
+      ./configure --enable-static --disable-shared $CROSS_HOST
   )
   log "Compiling libOgg..."
-  make -C /tmp/libogg -j$(nproc)
+  make -C $SRCROOT/libogg -j$(nproc)
   log "Installing libOgg..."
-  make -C /tmp/libogg install #DESTDIR=$(xx-info sysroot) 
+  make -C $SRCROOT/libogg install ${XX_DESTDIR:-}
+  cp "$(find $SRCROOT/libogg -name 'libogg.a' 2>/dev/null | head -1)" ${XX_SYSROOT:-}/usr/lib/ 2>/dev/null || true
+  xx_la_fix
 }
 
 function libflac(){
+  px_cross
   log "Downloading libFLAC..."
-  # curl -# -L -f ${LIBXRANDR_URL} | tar -xJ --strip 1 -C /tmp/libflac
-  # down_catfile ${LIBXRANDR_URL} | tar -xJ --strip 1 -C /tmp/libflac
+  # curl -s -L -f ${LIBXRANDR_URL} | tar -xJ --strip 1 -C $SRCROOT/libflac
+  # down_catfile ${LIBXRANDR_URL} | tar -xJ --strip 1 -C $SRCROOT/libflac
   branch="--branch=1.3.4"
-  repo=$GITHUB/xiph/flac
-  rm -rf /tmp/libflac; git clone --depth=1 $branch $repo /tmp/libflac
+  repo=https://gitee.com/g-system/fk-xiph-flac #$GITHUB/xiph/flac
+  rm -rf $SRCROOT/libflac; gitclone $repo $SRCROOT/libflac $branch
   log "Configuring libFLAC..."
   (
-      cd /tmp/libflac
+      cd $SRCROOT/libflac
       bash autogen.sh
-      ./configure --enable-static --disable-shared
+      ./configure --enable-static --disable-shared $CROSS_HOST
   )
   log "Compiling libFLAC..."
-  make -C /tmp/libflac -j$(nproc)
+  make -C $SRCROOT/libflac -j$(nproc)
   log "Installing libFLAC..."
-  make -C /tmp/libflac install #DESTDIR=$(xx-info sysroot) 
+  make -C $SRCROOT/libflac install ${XX_DESTDIR:-}
+  cp "$(find $SRCROOT/libflac -name 'libFLAC.a' 2>/dev/null | head -1)" ${XX_SYSROOT:-}/usr/lib/ 2>/dev/null || true
+  xx_la_fix
 }
 
 function libvorbis(){
+  px_cross
   log "Downloading libVorbis..."
-  # curl -# -L -f ${LIBXRANDR_URL} | tar -xJ --strip 1 -C /tmp/libvorbis
-  # down_catfile ${LIBXRANDR_URL} | tar -xJ --strip 1 -C /tmp/libvorbis
+  # curl -s -L -f ${LIBXRANDR_URL} | tar -xJ --strip 1 -C $SRCROOT/libvorbis
+  # down_catfile ${LIBXRANDR_URL} | tar -xJ --strip 1 -C $SRCROOT/libvorbis
   branch="--branch=v1.3.7"
-  repo=$GITHUB/xiph/vorbis
-  rm -rf /tmp/libvorbis; git clone --depth=1 $branch $repo /tmp/libvorbis
+  repo=https://gitee.com/g-system/fk-xiph-vorbis #$GITHUB/xiph/vorbis
+  rm -rf $SRCROOT/libvorbis; gitclone $repo $SRCROOT/libvorbis $branch
   log "Configuring libVorbis..."
   (
-      cd /tmp/libvorbis
+      cd $SRCROOT/libvorbis
       bash autogen.sh
-      ./configure --enable-static --disable-shared
+      ./configure --enable-static --disable-shared $CROSS_HOST
   )
   log "Compiling libVorbis..."
-  make -C /tmp/libvorbis -j$(nproc)
+  make -C $SRCROOT/libvorbis -j$(nproc)
   log "Installing libVorbis..."
-  make -C /tmp/libvorbis install #DESTDIR=$(xx-info sysroot) 
+  make -C $SRCROOT/libvorbis install ${XX_DESTDIR:-}
+  for _a in $(find $SRCROOT/libvorbis -name 'libvorbis*.a' 2>/dev/null); do cp "$_a" ${XX_SYSROOT:-}/usr/lib/ 2>/dev/null || true; done
+  xx_la_fix
 }
 
 function libopus(){
+  px_cross
   log "Downloading libOpus..."
-  # curl -# -L -f ${LIBXRANDR_URL} | tar -xJ --strip 1 -C /tmp/libopus
-  # down_catfile ${LIBXRANDR_URL} | tar -xJ --strip 1 -C /tmp/libopus
+  # curl -s -L -f ${LIBXRANDR_URL} | tar -xJ --strip 1 -C $SRCROOT/libopus
+  # down_catfile ${LIBXRANDR_URL} | tar -xJ --strip 1 -C $SRCROOT/libopus
   branch="--branch=v1.3.1"
-  repo=$GITHUB/xiph/opus
-  rm -rf /tmp/libopus; git clone --depth=1 $branch $repo /tmp/libopus
+  repo=https://gitee.com/g-system/fk-xiph-opus #$GITHUB/xiph/opus
+  rm -rf $SRCROOT/libopus; gitclone $repo $SRCROOT/libopus $branch
   log "Configuring libOpus..."
   (
-      cd /tmp/libopus
+      cd $SRCROOT/libopus
       bash autogen.sh
-      ./configure --enable-static --disable-shared
+      ./configure --enable-static --disable-shared $CROSS_HOST
   )
   log "Compiling libOpus..."
-  make -C /tmp/libopus -j$(nproc)
+  make -C $SRCROOT/libopus -j$(nproc)
   log "Installing libOpus..."
-  make -C /tmp/libopus install #DESTDIR=$(xx-info sysroot) 
+  make -C $SRCROOT/libopus install ${XX_DESTDIR:-}
+  cp "$(find $SRCROOT/libopus -name 'libopus.a' 2>/dev/null | head -1)" ${XX_SYSROOT:-}/usr/lib/ 2>/dev/null || true
+  xx_la_fix
 }
 
 
 
 function libsndfile(){
+  px_cross
   log "Downloading libSndfile..."
-  # curl -# -L -f ${LIBXRANDR_URL} | tar -xJ --strip 1 -C /tmp/libsndfile
-  # down_catfile ${LIBXRANDR_URL} | tar -xJ --strip 1 -C /tmp/libsndfile
+  # curl -s -L -f ${LIBXRANDR_URL} | tar -xJ --strip 1 -C $SRCROOT/libsndfile
+  # down_catfile ${LIBXRANDR_URL} | tar -xJ --strip 1 -C $SRCROOT/libsndfile
   branch="--branch=1.0.31"
-  repo=$GITHUB/libsndfile/libsndfile
-  rm -rf /tmp/libsndfile; git clone --depth=1 $branch $repo /tmp/libsndfile
+  repo=https://gitee.com/g-system/fk-libsndfile #$GITHUB/libsndfile/libsndfile
+  rm -rf $SRCROOT/libsndfile; gitclone $repo $SRCROOT/libsndfile $branch
   log "Configuring libSndfile..."
   (
-      cd /tmp/libsndfile
+      cd $SRCROOT/libsndfile
       sed -i "s/autogen --version/echo autogen --version/g" autogen.sh
       apk add python2 #
       bash autogen.sh
       #
-      ./configure --enable-static --disable-shared
+      # 2026-11-24 交叉: --disable-full-suite 禁构建/安装 programs(sndfile-play/sndfile-info 等,
+      #   交叉下链接失败致 make all/install 中断, .pc/.h 没落 sysroot); 只产 libsndfile.a 即可
+      ./configure --enable-static --disable-shared --disable-full-suite $CROSS_HOST
       sed -i "s/autogen/echo autogen/g" Makefile #fix
   )
   log "Compiling libSndfile..."
-  make -C /tmp/libsndfile -j$(nproc)
+  make -C $SRCROOT/libsndfile -j$(nproc)
   log "Installing libSndfile..."
-  make -C /tmp/libsndfile install #DESTDIR=$(xx-info sysroot) 
+  make -C $SRCROOT/libsndfile install ${XX_DESTDIR:-}
+  cp "$(find $SRCROOT/libsndfile -name 'libsndfile.a' 2>/dev/null | head -1)" ${XX_SYSROOT:-}/usr/lib/ 2>/dev/null || true
+  xx_la_fix
 }
 
 #
 # Build pulseaudio
 #
 function pulseaudio(){
+  px_cross
   log "Downloading PULSEAUDIO..."
-  rm -rf /tmp/pulseaudio; # mkdir -p /tmp/pulseaudio
-  # down_catfile ${PULSEAUDIO_URL} | tar -zx --strip 1 -C /tmp/pulseaudio
+  rm -rf $SRCROOT/pulseaudio; # mkdir -p $SRCROOT/pulseaudio
+  # down_catfile ${PULSEAUDIO_URL} | tar -zx --strip 1 -C $SRCROOT/pulseaudio
   PULSEAUDIO_VER=br-v13-99-3 #v16.99.1  v15.99.1  v14.99.2
   branch="--branch=$PULSEAUDIO_VER"
   # --depth=1 ##./git-version-gen .tarball-version
-  git clone $branch https://gitee.com/g-system/fk-pulseaudio /tmp/pulseaudio #;
+  gitclone https://gitee.com/g-system/fk-pulseaudio $SRCROOT/pulseaudio $branch #;
   log "Configuring PULSEAUDIO..."
-  cd /tmp/pulseaudio #&& ./bootstrap;
+  cd $SRCROOT/pulseaudio #&& ./bootstrap;
   # 2026-11-16: CI 干净环境 git-version-gen failed 根因——gitclone 快照恢复的 .git 无 version tag
   # (git describe 失败) 且无 .tarball-version; configure.ac:24 用 m4_esyscmd(./git-version-gen .tarball-version),
   # 只要存在 .tarball-version(内容数字开头) 即读它、不依赖 git describe。此处显式生成绕过。
@@ -170,16 +219,23 @@ function pulseaudio(){
   sed -i '/--disable-glib2/d' sam-build.sh
   # 装到 /usr/local/static/pulseaudio（外部可指定 CMAKE_BINARY_DIR；未指定默认 TARGETPATH）
   export CMAKE_BINARY_DIR="${CMAKE_BINARY_DIR:-$TARGETPATH}"
-  bash sam-build.sh
+  # 2026-11-24 交叉: sam-build.sh 第2行 `args="--disable-shared ... --with-database=simple"` 重置 args,
+  # 且第60行 `./configure ... $args` 完全忽略 $@/$1(传 --host 作位置参数被丢) -> 交叉必须在 gitclone 后
+  # sed 把 $CROSS_HOST 注入 args 赋值尾部(此处在 pulseaudio() 同 shell, $CROSS_HOST 由 px_cross 已设),
+  # native(CROSS_HOST 空) sed 追加空串=原样。
+  [ -n "$CROSS_HOST" ] && sed -i "s|--with-database=simple\"|--with-database=simple $CROSS_HOST\"|" sam-build.sh
+  bash sam-build.sh $CROSS_HOST
 
   log "Install PULSEAUDIO..."
   # make;
-  make install;
+  make install ${XX_DESTDIR:-};
+  for _a in $(find $SRCROOT/pulseaudio/src -name 'libpulse*.a' 2>/dev/null); do cp "$_a" ${XX_SYSROOT:-}/usr/lib/ 2>/dev/null || true; done
+  xx_la_fix
 
   # view
-  ls -lh /tmp/pulseaudio/src/pa*
-  xx-verify --static /tmp/pulseaudio/src/pulseaudio
-  xx-verify --static /tmp/pulseaudio/src/pactl
+  ls -lh $SRCROOT/pulseaudio/src/pa*
+  xx-verify --static $SRCROOT/pulseaudio/src/pulseaudio
+  xx-verify --static $SRCROOT/pulseaudio/src/pactl
 }
 
 
@@ -189,7 +245,7 @@ cache)
     # down_catfile ${FDKAAC_URL} > /dev/null
     ;;
 full)
-    pulseaudio
+    doExec pulseaudio || exit 1
     ;;
     # dep1="-logg -lopus -lsndfile  -lFLAC -lvorbis -lvorbisenc"
     # 尝试重编译deps ogg> [opus]flac,vorbis> sndfile  (ref: docs/core/pulse05.md)
@@ -199,14 +255,20 @@ full)
       # vorbis/enc-v137 https://hub.yzuu.cf/xiph/vorbis #432, Ogg Vorbis audio format Jul 11, 1999+
       # libsndfile-v1.0.31 https://hub.yzuu.cf/libsndfile/libsndfile #1.3k, A C library for reading and writing sound files Jan 18, 2004+
 b_deps) #TODO1
-    bash /src/x-pulseaudio/build.sh libogg &
+    doExec_mark "x-pulseaudio b_deps grp1"
+    doExec bash /src/x-pulseaudio/build.sh libogg &
     wait
-    bash /src/x-pulseaudio/build.sh libopus &
-    bash /src/x-pulseaudio/build.sh libflac &
-    bash /src/x-pulseaudio/build.sh libvorbis &
+    doExec_check || exit 1
+    doExec_mark "x-pulseaudio b_deps grp2"
+    doExec bash /src/x-pulseaudio/build.sh libopus &
+    doExec bash /src/x-pulseaudio/build.sh libflac &
+    doExec bash /src/x-pulseaudio/build.sh libvorbis &
     wait
-    bash /src/x-pulseaudio/build.sh libsndfile &
+    doExec_check || exit 1
+    doExec_mark "x-pulseaudio b_deps grp3"
+    doExec bash /src/x-pulseaudio/build.sh libsndfile &
     wait
+    doExec_check || exit 1
     ;;
 *) #compile
     oneBuild $1
