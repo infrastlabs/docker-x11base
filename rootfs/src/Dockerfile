@@ -45,13 +45,14 @@ RUN apt.sh \
   greybird-gtk-theme \
   fonts-dejavu fonts-wqy-microhei language-pack-gnome-zh-hans; \
   \
-  ls -lh /usr/share/fonts; find /usr/share/fonts |sort; \
+  ls -lh /usr/share/fonts; find /usr/share/fonts |sort |wc; \
   rm -f /usr/share/backgrounds/greybird.svg;
 
 # split papirus-icon-theme: none@1604,1404
 # bunsen-papirus-icon-theme> papirus-icon-theme; ERR: 14.04 16.04 1804?
 RUN echo a.123; \
   apt.sh \
+  shared-mime-info \
   papirus-icon-theme; \
   \
   # 清理ubt自带图标, keep项: hicolor 
@@ -87,6 +88,18 @@ FROM scratch AS res
   COPY --from=ubt /etc/locale.gen /etc/locale.gen
   COPY --from=ubt /etc/default/locale /etc/default/locale
   #COPY --from=ubt /usr/share/
+  # 261117-mime
+  COPY --from=ubt /usr/share/mime /usr/share/mime
+  # 2026-11-29: xlunch 默认字体 OpenSans-Regular/10(兜底 DejaVuSans/10) 走 fontconfig,
+  #   rootfs 无 DejaVuSans/OpenSans(只有 wqy+DejaVuSansMono) -> "Font could not be loaded"。
+  #   拷 ubt 已装的 fonts-dejavu(常规 DejaVuSans) 进 res -> 运行时 cp 到 /usr/share/fonts,
+  #   fontconfig 自动扫到 -> xlunch 兜底 DejaVuSans/10 解析。
+  COPY --from=ubt /usr/share/fonts/truetype/dejavu /usr/share/fonts/truetype/dejavu
+  # 2026-11-29 4.3.9: xlunch 退出码 69(LOCALEERROR)。libX11(带 XKB) XSetLocaleModifiers 走
+  #   _XkbSetLocaleModifiers 读 /usr/share/X11/locale/{locale.alias,locale.dir} 解析 locale,
+  #   rootfs 缺该目录(ubt 由 libx11-data 提供,189 文件) -> 返 NULL -> xlunch main.c:524 exit(69)。
+  #   实测部署该目录后 69 -> 137(跑进主循环)。注: 与上方 /usr/share/locale(glibc locale.alias) 无关。
+  COPY --from=ubt /usr/share/X11/locale /usr/share/X11/locale
 
 
 ##FROM.ARG: must @top
@@ -217,7 +230,7 @@ FROM registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:library--alpine---3.13.12
     # curl -k -O -fSL >> wget
     cd /rootfs/usr/local/webhookd/static; \
     file=v1.3.0.tar.gz; wget --no-check-certificate https://gitee.com/infrastlabs/fk-webhookd/releases/download/v22.08.18/$file; \
-    find |sort; \
+    find |sort |wc; \
     bash down_vnc.sh; rm -f $file; \
     \
     # test -s /rootfs/usr/local/webhookd/webhookd || exit 1; \
@@ -266,7 +279,8 @@ FROM registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:library--alpine---3.13.12
 # FROM busybox:1.36.1
 # FROM ubuntu:20.04
 # FROM alpine:3.13.12
-FROM registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:library--alpine---3.13.12
+# FROM registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:library--alpine---3.13.12
+FROM registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:library--alpine---3.12
 # https://www.jakehu.me/2021/alpine-mirrors/
 # domain="mirrors.ustc.edu.cn"
 # domain="mirrors.aliyun.com";
@@ -277,11 +291,16 @@ RUN \
   #  bash-completion coreutils busybox-extras 
   # xterm :/usr/share/applications/{xterm,uxterm}
   # ping: @busybox / @iputils-ping
-RUN apk add --no-cache \
+  # alpine312-none: iproute2-ss
+RUN echo 123; \
+  apk add --no-cache \
   bash curl wget \
   sed grep gawk findutils sudo tree unzip procps htop \
   expect shadow \
-  jq sysstat lame iproute2-ss net-tools; \
+  jq sysstat lame net-tools \
+  # iproute2-ss \
+  # shared-mime-info \
+  ; \
   chmod u+s /bin/ping;
 # fontconfig>> ttf-dejavu
 # RUN apk add --no-cache \
@@ -292,6 +311,8 @@ RUN apk add --no-cache \
 COPY --from=files1 /rootfs /rootfs/files1
 COPY --from=files2 /rootfs /rootfs/files2
 COPY --from=res / /rootfs/res_ubt_share
+# 261115: 带 base 构建标记(NOCACHE.gtk=<时间>)进部署镜像，便于对应当时 base
+COPY --from=bin2 /tmp/NOCACHE /tmp/
 
 ENV \
   TERM=xterm \
