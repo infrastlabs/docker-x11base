@@ -45,13 +45,14 @@ RUN apt.sh \
   greybird-gtk-theme \
   fonts-dejavu fonts-wqy-microhei language-pack-gnome-zh-hans; \
   \
-  ls -lh /usr/share/fonts; find /usr/share/fonts |sort; \
+  ls -lh /usr/share/fonts; find /usr/share/fonts |sort |wc; \
   rm -f /usr/share/backgrounds/greybird.svg;
 
 # split papirus-icon-theme: none@1604,1404
 # bunsen-papirus-icon-theme> papirus-icon-theme; ERR: 14.04 16.04 1804?
 RUN echo a.123; \
   apt.sh \
+  shared-mime-info \
   papirus-icon-theme; \
   \
   # 清理ubt自带图标, keep项: hicolor 
@@ -87,6 +88,18 @@ FROM scratch AS res
   COPY --from=ubt /etc/locale.gen /etc/locale.gen
   COPY --from=ubt /etc/default/locale /etc/default/locale
   #COPY --from=ubt /usr/share/
+  # 261117-mime
+  COPY --from=ubt /usr/share/mime /usr/share/mime
+  # 2026-11-29: xlunch 默认字体 OpenSans-Regular/10(兜底 DejaVuSans/10) 走 fontconfig,
+  #   rootfs 无 DejaVuSans/OpenSans(只有 wqy+DejaVuSansMono) -> "Font could not be loaded"。
+  #   拷 ubt 已装的 fonts-dejavu(常规 DejaVuSans) 进 res -> 运行时 cp 到 /usr/share/fonts,
+  #   fontconfig 自动扫到 -> xlunch 兜底 DejaVuSans/10 解析。
+  COPY --from=ubt /usr/share/fonts/truetype/dejavu /usr/share/fonts/truetype/dejavu
+  # 2026-11-29 4.3.9: xlunch 退出码 69(LOCALEERROR)。libX11(带 XKB) XSetLocaleModifiers 走
+  #   _XkbSetLocaleModifiers 读 /usr/share/X11/locale/{locale.alias,locale.dir} 解析 locale,
+  #   rootfs 缺该目录(ubt 由 libx11-data 提供,189 文件) -> 返 NULL -> xlunch main.c:524 exit(69)。
+  #   实测部署该目录后 69 -> 137(跑进主循环)。注: 与上方 /usr/share/locale(glibc locale.alias) 无关。
+  COPY --from=ubt /usr/share/X11/locale /usr/share/X11/locale
 
 
 ##FROM.ARG: must @top
@@ -94,12 +107,12 @@ FROM scratch AS res
 # ARG COMPILE_IMG=alpine-compile
 # FROM registry.cn-shenzhen.aliyuncs.com/infrastlabs/x11-base:${COMPILE_IMG} AS bin2
 FROM ${REPO}infrastlabs/x11-base:${COMPILE_IMG} AS bin2
-FROM registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:library--alpine---3.13.12 AS files1
+FROM --platform=linux/amd64 registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:library--alpine---3.13.12 AS files1
   # files1: 三方文件, files2: src编译
   # xz-utils > xz
   ARG TARGETPLATFORM
   RUN sed -i "s^dl-cdn.alpinelinux.org^mirrors.tuna.tsinghua.edu.cn^g" /etc/apk/repositories; \
-    apk add bash curl xz
+    apk add bash curl xz tar
   RUN \
   # test -z "$(echo $TARGETPLATFORM |grep arm)" && arch=amd64 || arch=arm64; \
   case ${TARGETPLATFORM} in \
@@ -116,14 +129,15 @@ FROM registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:library--alpine---3.13.12
   export third=/rootfs/usr/local/static/3rd; mkdir -p $third/sbin $third/bin; \
   \
   # tini armel, armhf
-  # https://github.com/krallin/tini/releases/download/v0.19.0/tini-static-amd64
+  # https://github.com/krallin/tini/releases/download/v0.19.0/tini-static-amd64 @20200420
   curl -o $third/sbin/tini -k -fSL https://github.com/krallin/tini/releases/download/v0.19.0/tini-static-$arch; chmod +x $third/sbin/tini; \
-  #gosu-1.10_1.23MB @Sep 29, 2016;  1.16_2.25MB @Dec 20, 2022; armel, armhf
+  #gosu-1.10_1.23MB @Sep 29, 2016;  1.16_2.25MB @Dec 20, 2022; armel, armhf ==> use: su-exec
   # https://github.com/tianon/gosu/issues/93 ##err-with-qemu; >> ok with 1.14+; 1.17@Nov 3, 2023
   # https://github.com/tianon/gosu/releases/download/1.17/gosu-amd64
-  curl -o $third/bin/gosu -k -fSL https://github.com/tianon/gosu/releases/download/1.17/gosu-$arch; chmod +x $third/bin/gosu; \
+  # curl -o $third/bin/gosu -k -fSL https://github.com/tianon/gosu/releases/download/1.17/gosu-$arch; chmod +x $third/bin/gosu; \
   \
   echo a.1; \
+  # https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_arm64 @20261109
   case ${TARGETPLATFORM} in \
     "linux/amd64")  arch=amd64    ;; \
     "linux/arm64")  arch=arm64     ;; \
@@ -131,16 +145,23 @@ FROM registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:library--alpine---3.13.12
     "linux/arm/v6") arch=armeb   ;; \
     "linux/386")    arch=NONE_i386 ;; \
   esac; \
-  # yq v4.44.3
-  curl -o $third/bin/yq -k -fSL https://github.com/mikefarah/yq/releases/download/v4.44.3/yq_linux_$arch; chmod +x $third/bin/yq; \
+  # yq v4.44.3> 4.54.3
+  curl -o $third/bin/yq -k -fSL https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_$arch; chmod +x $third/bin/yq; \
   # upx
   # https://github.com/upx/upx/releases/download/v4.2.2/upx-4.2.2-arm64_linux.tar.xz #ok;
-  file=upx-4.2.2-${arch}_linux.tar.xz; \
-  cd /tmp; curl -fSL -k -O https://github.com/upx/upx/releases/download/v4.2.2/$file; \
+  # https://github.com/upx/upx/releases/download/v5.3.1/upx-5.3.1-amd64_linux.tar.xz @20261126
+  file=upx-5.3.1-${arch}_linux.tar.xz; \
+  cd /tmp; curl -fSL -k -O https://github.com/upx/upx/releases/download/v5.3.1/$file; \
   upack=/tmp/unpack-upx; mkdir -p $upack; tar -Jxf $file -C $upack --strip-components 1; \
   \cp -a $upack/upx $third/bin/; rm -rf $file $upack; $third/bin/upx -V; \
+  # 261130: files1 跑 amd64(见 FROM), 压缩upx须amd64(目标arch upx在amd64宿主不能执行); 目标arch upx仍shipped(上方), amd64 upx给clear.sh(UPX_BIN=/tmp/upx-amd64)
+  file=upx-5.3.1-amd64_linux.tar.xz; \
+  cd /tmp; curl -fSL -k -O https://github.com/upx/upx/releases/download/v5.3.1/$file; \
+  upack=/tmp/unpack-upx-amd64; mkdir -p $upack; tar -Jxf $file -C $upack --strip-components 1; \
+  \cp -a $upack/upx /tmp/upx-amd64; rm -rf $file $upack; /tmp/upx-amd64 -V; \
   # curl-static
   # https://github.com/moparisthebest/static-curl/releases/download/v7.69.1/curl-aarch64
+  # https://github.com/moparisthebest/static-curl/releases/download/v8.21.0/curl-amd64 @20260718
   case ${TARGETPLATFORM} in \
     "linux/amd64")  arch=amd64    ;; \
     "linux/arm64")  arch=aarch64  ;; \
@@ -149,9 +170,10 @@ FROM registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:library--alpine---3.13.12
     "linux/386")    arch=i386     ;; \
   esac; \
   dst=$third/bin/curl; \
-  curl -o $dst -k -fSL github.com/moparisthebest/static-curl/releases/download/v7.69.1/curl-$arch; chmod +x $dst; \
+  curl -o $dst -k -fSL github.com/moparisthebest/static-curl/releases/download/v8.21.0/curl-$arch; chmod +x $dst; \
   # 24.8.20: +undock
   # https://github.com/crazy-max/undock/releases/download/v0.8.0/undock_0.8.0_linux_amd64.tar.gz
+  # https://github.com/crazy-max/undock/releases/download/v0.15.0/undock_0.15.0_linux_amd64.tar.gz @20261123
   case ${TARGETPLATFORM} in \
     "linux/amd64")  arch=amd64      ;; \
     "linux/arm64")  arch=arm64      ;; \
@@ -159,12 +181,12 @@ FROM registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:library--alpine---3.13.12
     "linux/arm/v6") arch=NONE_v6    ;; \
     "linux/386")    arch=NONE_i386  ;; \
   esac; \
-  file=undock_0.8.0_linux_$arch.tar.gz; \
-  cd /tmp; curl -O -k -fSL https://github.com/crazy-max/undock/releases/download/v0.8.0/$file; \
+  file=undock_0.15.0_linux_$arch.tar.gz; \
+  cd /tmp; curl -O -k -fSL https://github.com/crazy-max/undock/releases/download/v0.15.0/$file; \
   upack=/tmp/unpack-undock; mkdir -p $upack; tar -zxf $file -C $upack; \
   \cp -a $upack/undock $third/bin/; rm -rf $file $upack; \
   # bash-static
-  # https://github.com/robxu9/bash-static/releases/download/5.2.015-1.2.3-2/bash-linux-x86_64
+  # https://github.com/robxu9/bash-static/releases/download/5.2.015-1.2.3-2/bash-linux-x86_64 @20230411
   case ${TARGETPLATFORM} in \
     "linux/amd64")  arch=x86_64    ;; \
     "linux/arm64")  arch=aarch64  ;; \
@@ -176,12 +198,15 @@ FROM registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:library--alpine---3.13.12
   curl -o $dst -k -fSL https://github.com/robxu9/bash-static/releases/download/5.2.015-1.2.3-2/bash-linux-$arch; chmod +x $dst; \
   # validate: ref quickstart-dockerfile//env-sdk/ubt20
   export PATH=$third/sbin/:$third/bin/:$PATH; \
-  set -e; yq --version; tini --version; gosu -v; undock --version; 
+  # gosu -v; 
+  set -e; yq --version; tini --version; undock --version; 
 
   COPY --from=bin2 /rootfs /rootfs/
-  RUN rm -rf /rootfs/usr/local/xrdp /rootfs/usr/local/tigervnc
+  # RUN rm -rf /rootfs/usr/local/xrdp /rootfs/usr/local/tigervnc
   ADD src/static/clear /tmp/static-clear
-  RUN bash /tmp/static-clear/clear.sh
+  RUN \
+    rm -rf /rootfs/usr/local/static/.logs; \
+    export UPX_BIN=/tmp/upx-amd64; bash /tmp/static-clear/clear.sh
   
 
 
@@ -217,7 +242,7 @@ FROM registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:library--alpine---3.13.12
     # curl -k -O -fSL >> wget
     cd /rootfs/usr/local/webhookd/static; \
     file=v1.3.0.tar.gz; wget --no-check-certificate https://gitee.com/infrastlabs/fk-webhookd/releases/download/v22.08.18/$file; \
-    find |sort; \
+    find |sort |wc; \
     bash down_vnc.sh; rm -f $file; \
     \
     # test -s /rootfs/usr/local/webhookd/webhookd || exit 1; \
@@ -252,7 +277,6 @@ FROM registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:library--alpine---3.13.12
   # ADD src/bin /rootfs/usr/bin
   ADD src/etc /rootfs/etc
   RUN chmod +x /rootfs/*.sh;
-  # DO: build-arg NOCACHE=$rand.time
   ARG NOCACHE
   RUN echo "NOCACHE=${NOCACHE}"; \
     dst=/rootfs/usr/local/static/.dotfiles; \
@@ -266,7 +290,8 @@ FROM registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:library--alpine---3.13.12
 # FROM busybox:1.36.1
 # FROM ubuntu:20.04
 # FROM alpine:3.13.12
-FROM registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:library--alpine---3.13.12
+# FROM registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:library--alpine---3.13.12
+FROM registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:library--alpine---3.12
 # https://www.jakehu.me/2021/alpine-mirrors/
 # domain="mirrors.ustc.edu.cn"
 # domain="mirrors.aliyun.com";
@@ -277,11 +302,15 @@ RUN \
   #  bash-completion coreutils busybox-extras 
   # xterm :/usr/share/applications/{xterm,uxterm}
   # ping: @busybox / @iputils-ping
-RUN apk add --no-cache \
+  # alpine312-none: iproute2-ss
+RUN echo 123; \
+  apk add --no-cache \
   bash curl wget \
   sed grep gawk findutils sudo tree unzip procps htop \
   expect shadow \
-  jq sysstat lame iproute2-ss net-tools; \
+  jq sysstat lame net-tools \
+  tar gzip \
+  ; \
   chmod u+s /bin/ping;
 # fontconfig>> ttf-dejavu
 # RUN apk add --no-cache \
@@ -317,8 +346,8 @@ CMD ["bash", "-c", "test -f /rootfs/.core-init-lock || bash /rootfs/.core-init; 
 ARG BUILDDATE
 LABEL \
   github.com.infrastlabs.docker-x11base.vendor=Infrastlabs \
-  github.com.infrastlabs.docker-x11base.release="production" \
-  github.com.infrastlabs.docker-x11base.version="1.0.1-beta" \
+  github.com.infrastlabs.docker-x11base.release="prod" \
+  github.com.infrastlabs.docker-x11base.version="v26.11" \
   github.com.infrastlabs.docker-x11base.maintainer="sam <sldevsir@126.com>" \
   github.com.infrastlabs.docker-x11base.builtdate="$BUILDDATE"
   # github.com.infrastlabs.docker-x11base.builtdate="$(date -u +'%Y-%m-%d %H:%M:%S')"
