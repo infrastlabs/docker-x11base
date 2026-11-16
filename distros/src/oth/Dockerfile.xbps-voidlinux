@@ -1,6 +1,7 @@
 ARG REPO=
 # ARG VER=39
-FROM ${REPO}infrastlabs/x11-base:rootfs AS rootfs
+ARG ROOTFS=rootfs
+FROM ${REPO}infrastlabs/x11-base:${ROOTFS} AS rootfs
 # FROM registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:void-linux--void-glibc-busybox---latest
 FROM registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:void-linux--void-glibc-full---latest
 RUN \
@@ -25,9 +26,10 @@ RUN \
 # installed: glibc-locales librsvg
 RUN xbp.sh \
   glibc-locales librsvg \
-  Thunar dunst \
-  sakura geany ristretto \
-  plank engrampa scrot; \
+  # Thunar dunst \
+  # sakura geany ristretto \
+  # engrampa scrot; \
+  plank \
   xbps-query -l |wc; 
 
 # bash-5.3# ls /usr/ -lh

@@ -1,6 +1,7 @@
 ARG REPO=
 ARG VER=12
-FROM ${REPO}infrastlabs/x11-base:rootfs AS rootfs
+ARG ROOTFS=rootfs
+FROM ${REPO}infrastlabs/x11-base:${ROOTFS} AS rootfs
 # ref headless//br-deb12 #29.15M @23.10.14
 FROM registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:library--debian---${VER}-slim
 ENV \
@@ -110,10 +111,21 @@ RUN apt.sh \
   x11-xserver-utils ; \
   \
   # for dbg
-  apt.sh thunar leafpad; \
+  # apt.sh thunar leafpad; \
   # match1=$(echo $VER |grep -E "^7$"); \
   # test -z "$match1" && apt.sh leafpad; \
   exit 0
+
+
+# librime-data-wubi> rime-data-wubi
+RUN echo 123; \
+    # test "app" != "$TYPE" && exit 0 || echo appInstall;\
+    apt.sh \
+    # xx MB
+    ibus-gtk ibus-gtk3 \
+    ibus ibus-rime librime-data-wubi; \
+    exit 0
+
 
 # HEADLESS
 COPY --from=rootfs /rootfs/res_ubt_share /
