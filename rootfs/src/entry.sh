@@ -48,20 +48,20 @@ function oneVnc(){
     #  parec: PORT_VNC=$PORT_VNC$env_dbus
     # xvnc,chansrv
     dest=/etc/perp/$xn-xvnc; mkdir -p $dest/
-    cat /etc/perp/tpl-rc.main |sed "s^_CMD_^exec gosu headless bash -c \"$envcmd; exec /xvnc.sh xvnc $N\"^g" > $dest/rc.main
+    cat /etc/perp/tpl-rc.main |sed "s^_CMD_^exec su-exec headless bash -c \"$envcmd; exec /xvnc.sh xvnc $N\"^g" > $dest/rc.main
     dest=/etc/perp/$xn-chansrv; mkdir -p $dest
-    cat /etc/perp/tpl-rc.main |sed "s^_CMD_^exec gosu headless bash -c \"$envcmd; exec /xvnc.sh chansrv $N\"^g" > $dest/rc.main
+    cat /etc/perp/tpl-rc.main |sed "s^_CMD_^exec su-exec headless bash -c \"$envcmd; exec /xvnc.sh chansrv $N\"^g" > $dest/rc.main
     # pulse,parec
     dest=/etc/perp/$xn-pulse; mkdir -p $dest
-    cat /etc/perp/tpl-rc.main |sed "s^_CMD_^exec gosu headless bash -c \"$envcmd; exec /xvnc.sh pulse $N\"^g" > $dest/rc.main
+    cat /etc/perp/tpl-rc.main |sed "s^_CMD_^exec su-exec headless bash -c \"$envcmd; exec /xvnc.sh pulse $N\"^g" > $dest/rc.main
     dest=/etc/perp/$xn-parec; mkdir -p $dest
-    cat /etc/perp/tpl-rc.main |sed "s^_CMD_^exec gosu headless bash -c \"$envcmd; exec /xvnc.sh parec $N\"^g" > $dest/rc.main
+    cat /etc/perp/tpl-rc.main |sed "s^_CMD_^exec su-exec headless bash -c \"$envcmd; exec /xvnc.sh parec $N\"^g" > $dest/rc.main
     # 
-    # de: gosu headless bash -c "xxx"
+    # de: su-exec headless bash -c "xxx"
     dest=/etc/perp/$xn-de; mkdir -p $dest
     # exec startfluxbox > /dev/null 2>\&1
     # source /.env2; 
-    cat /etc/perp/tpl-rc.main |sed "s^_CMD_^exec gosu headless bash -c \"$envcmd; $decmd; env |grep -v PASS |sort; source /.env; sleep 1; exec \$START_SESSION\"^g" > $dest/rc.main
+    cat /etc/perp/tpl-rc.main |sed "s^_CMD_^exec su-exec headless bash -c \"$envcmd; $decmd; env |grep -v PASS |sort; source /.env; sleep 1; export DBUS_SESSION_BUS_ADDRESS=\$(su-exec headless dbus-daemon --session --fork --print-address 2>/dev/null); exec \$START_SESSION\"^g" > $dest/rc.main
 
 
     # XRDP /etc/xrdp/xrdp.ini
@@ -172,7 +172,7 @@ fi
 # startCMD
 # test -z "$START_SESSION" || sed -i "s/startfluxbox/$START_SESSION/g" /etc/systemd/system/de-start.service
 # test -z "$START_SESSION" || sed -i "s/startfluxbox/$START_SESSION/g" /etc/perp/x$VNC_OFFSET-de/rc.main
-test -z "$START_SESSION" && export START_SESSION=startfluxbox
+test -z "$START_SESSION" && export START_SESSION=openbox-session #startfluxbox
 
 #| grep -Ev '^(.*PASS.*|PWD|OLDPWD|HOME|USER|SHELL|TERM|([^=]*(PASSWORD|SECRET)[^=]*))=' \
  #   =/usr/local/static/3rd/bin/bash >> causeErr@ubt20: sudo: policy plugin failed session initialization
@@ -228,11 +228,11 @@ cat > /usr/sbin/runtool <<EOF
 # shift
 # shift
 # exec \$@
-#DO gosu
+#DO su-exec
 shift; user1=\$1
 shift
 cmd="\$@" #fix bash -c "exec \$@"
-exec gosu \$user1 bash -c "exec \$cmd";
+exec su-exec \$user1 bash -c "exec \$cmd";
 EOF
 chmod +x /usr/sbin/runtool
 
@@ -250,6 +250,12 @@ EOF
 #  设定再启动perpd才有效，启动后再设定会提示err
 # https://blog.csdn.net/qq_21438461/article/details/131021640
 # chmod o+t > chmod 1755 #o+t: busybox,openwrt不支持
+# 
+# chmod 4755 /usr/local/static/misc/bin/su-exec
+# o+t 是 1755; u+s:要保留原有权限（如755）并添加SUID，应组合为4755。
+    # 4：SUID（u+s）
+    # 2：SGID（g+s）
+    # 1：Sticky（o+t）
 ls -F /etc/perp/ |grep "/$" |while read one; do
   chmod 1755 /etc/perp/$one;
   test ! -z "$(echo $one |grep -E '^x.*-de|^x.*-xvnc')" && rclog;
@@ -261,6 +267,11 @@ chmod +x /etc/perp/**/rc.*
 file=/usr/bin/sv; rm -f $file;
 cat /usr/bin/psv.sh > $file;
 chmod +x $file;
+
+# dunst D-Bus 服务激活：service 文件入 dbus 扫描目录（$dsvc），notify-send 发 Notify 时自动拉起 dunst（2.2.5/2.2.7）
+dsvc=/usr/share/dbus-1/services/; mkdir -p $dsvc
+cp -f /usr/local/static/dunst/share/dbus-1/services/*.service $dsvc 2>/dev/null
+ls $dsvc 2>/dev/null |head -3
 
 # bash-5.2# echo $PS1  ##@openwrt
 # \s-\v\$
