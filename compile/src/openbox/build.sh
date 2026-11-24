@@ -24,6 +24,17 @@ FONTCONFIG_URL=https://www.freedesktop.org/software/fontconfig/release/fontconfi
 # export CC=xx-clang
 # export CXX=xx-clang++
 export CC=xx-clang-wrapper
+# 2026-11-26: 提前拷 wrapper 到 /usr/bin——b_deps 组1 pango/libxrandr 并行, libxrandr(configure 用
+#   CC=xx-clang-wrapper) 可能在 pango_meson() 拷 wrapper 前 configure → "xx-clang-wrapper: not found"
+#   (configure: error: C compiler cannot create executables)。脚本一加载即拷。
+# 2026-11-27 修正: 原「两个并行进程各自兜底, 无竞态」不成立——组1 的 pango/libxrandr 两分支 source 本脚本
+#   同时 cp 同一文件, 后到者撞 "cp: can't open '/usr/bin/xx-clang-wrapper': File exists"(rc=1, set -e 退出),
+#   8 并发实测 1/8 必现(顺序跑两次 cp 均 rc=0, 查不出)。两边拷的是同一内容 → 先判存在性, 不存在才 cp;
+#   仍输掉那一次 cp 无害(赢家已就位), || true 吞掉否则 set -e 直接退出。
+if [ ! -x /usr/bin/xx-clang-wrapper ] && [ -f "$SCRIPT_DIR/xx-clang-wrapper" ]; then
+  \cp -a "$SCRIPT_DIR"/xx-clang-wrapper /usr/bin/ 2>/dev/null || true
+  chmod +x /usr/bin/xx-clang-wrapper 2>/dev/null || true
+fi
 
 ROOT_DEST_DIR="/" #/tmp/xx-install> /
 INS_PREFIX=$TARGETPATH
@@ -81,8 +92,13 @@ FONTCONFIG_INS_PREFIX=$TARGETPATH
 # wrapper detects this scenario and fixes arguments.
 function pango_meson(){
   export CC=xx-clang-wrapper
-  \cp -a "$SCRIPT_DIR"/xx-clang-wrapper /usr/bin/
-  chmod +x /usr/bin/xx-clang-wrapper
+  # 2026-11-27: 同文件顶部(:35)同一坑的第二处——openbox() case(:300) 无条件调 pango_meson,
+  #   group1 pango 分支与别的 openbox 分支可能并发进这里, 后到者撞 "File exists"(rc=1, set -e 退出)。
+  #   内容一致 → 先判存在性, 输掉那次 || true 吞掉(细节见 3.5.1)。
+  if [ ! -x /usr/bin/xx-clang-wrapper ]; then
+    \cp -a "$SCRIPT_DIR"/xx-clang-wrapper /usr/bin/ 2>/dev/null || true
+    chmod +x /usr/bin/xx-clang-wrapper 2>/dev/null || true
+  fi
 
   # Create the meson cross compile file.
   echo "[binaries]
@@ -115,11 +131,21 @@ endian = 'little'
 #     harfbuzz-static \
 function pango(){
   set -e   # doExec 调入口子 shell 会 set +e, 重启用保函数内失败即终止(否则吞错)
-  pango_meson #call
   mkdir -p /tmp/pango
   log "Downloading pango..."
   # curl -# -L -f ${PANGO_URL} | tar -xJ --strip 1 -C /tmp/pango
   down_catfile ${PANGO_URL} | tar -xJ --strip 1 -C /tmp/pango
+
+  # 2026-11-24 方案二交叉: xx_cross_init 已生成 $XX_CROSS_FILE（正确 cross-file: xx-clang + pkg_config_libdir
+  # + cpu_family=march），用之; native/未设 TARGETPLATFORM（XX_CROSS_FILE 空）走旧路径 pango_meson(生成 /tmp/meson-cross.txt)。
+  local CROSS_CF=""
+  if [ -n "$XX_CROSS_FILE" ]; then
+    CROSS_CF="$XX_CROSS_FILE"
+    log "pango: CROSS ($XX_TRIPLE) using $XX_CROSS_FILE"
+  else
+    pango_meson #call
+    CROSS_CF=/tmp/meson-cross.txt
+  fi
 
   log "Configuring pango..."
   (
@@ -127,15 +153,35 @@ function pango(){
           -Ddefault_library=static \
           -Dintrospection=disabled \
           -Dgtk_doc=false \
-          --cross-file /tmp/meson-cross.txt \
+          --cross-file "$CROSS_CF" \
           build \
   )
 
   log "Compiling pango..."
-  meson compile -C /tmp/pango/build
+  if [ -n "$XX_CROSS_FILE" ]; then
+    # 交叉只编 4 个库目标（meson compile 接目标名，不能接 .a 文件路径）:
+    # 跳过 cxx-test（唯一 C++ 目标，stdlib 头不在 sysroot，交叉编不过）和 utils 二进制(pango-view 等)。
+    meson compile -C /tmp/pango/build pango-1.0 pangoft2-1.0 pangoxft-1.0 pangocairo-1.0
+  else
+    meson compile -C /tmp/pango/build
+  fi
 
   log "Installing pango..."
-  DESTDIR=$(xx-info sysroot) meson install --no-rebuild -C /tmp/pango/build
+  if [ -n "$XX_CROSS_FILE" ]; then
+    # 交叉: 工具二进制(pango-view)未编 → meson install 在 .a/.pc/头装完后才报错; 容错 + 校验 .a 兜底
+    #（targeted build 只编 .a 目标，install 的 pango-view 缺失是预期内）。
+    DESTDIR=$XX_SYSROOT meson install --no-rebuild -C /tmp/pango/build || true
+    for f in libpango-1.0.a libpangoft2-1.0.a libpangoxft-1.0.a libpangocairo-1.0.a; do
+      test -f "$XX_SYSROOT/usr/lib/$f" || { log "pango install MISSING $f"; exit 1; }
+    done
+    # 2026-11-26: 交叉 meson install 只装了 pango-enum-types.h + 4 .a(工具二进制 pango-view 未编 → install 中途
+    #   || true 吞错, 主 pango 头未装); Alpine pango-dev 亦无 pango-markup.h → gtkmm/pangomm C++ 编译
+    #   "pango/pango-markup.h file not found"。补拷主 pango 头(pango_headers, 含 pango-markup.h)到 sysroot。
+    mkdir -p "$XX_SYSROOT/usr/include/pango-1.0/pango"
+    \cp -a /tmp/pango/pango/*.h "$XX_SYSROOT/usr/include/pango-1.0/pango/"
+  else
+    DESTDIR=$(xx-info sysroot) meson install --no-rebuild -C /tmp/pango/build
+  fi
 }
 
 #
@@ -257,6 +303,19 @@ function fontconfig_drop1(){
 function openbox(){
   set -e
   pango_meson #call
+  # 交叉: 清洗 sysroot 里所有 .la——libtool 按 .la 的裸 dependency_libs/libdir 把 -lXrandr/
+  #   -lrsvg-2/-lcroco-0.6 展开成原生绝对路径(/usr/lib/libXrandr.a、/usr/local/lib/*.a, x86 EM:62)
+  #   → "file in wrong format"。解法(同 x-tigervnc 攻坚): ①注释全部 dependency_libs; ②libdir 补
+  #   $XX_SYSROOT 前缀。native(XX_CROSS_FILE 空)跳过, .la 不动。
+  if [ -n "$XX_CROSS_FILE" ]; then
+    find "$XX_SYSROOT/usr/lib" "$XX_SYSROOT/usr/local/lib" -maxdepth 1 -name "*.la" 2>/dev/null | while read -r _la; do
+      sed -i 's/^dependency_libs=/#dependency_libs=/' "$_la"
+      # 幂等: 只给裸 /usr/ 或 /usr/local/ 开头的 libdir 加前缀(已带 $XX_SYSROOT 的跳过, 防重复叠加)
+      sed -i "s|^libdir='/usr/|libdir='$XX_SYSROOT/usr/|" "$_la"
+      sed -i "s|^libdir='/lib/|libdir='$XX_SYSROOT/lib/|" "$_la"
+    done
+    log "openbox: sysroot .la 清洗完成(dependency_libs 注释 + libdir 加 sysroot 前缀)"
+  fi
   env |egrep "FLAGS|clang"
   rm -rf /tmp/openbox; mkdir -p /tmp/openbox
   log "Downloading Openbox..."
@@ -296,7 +355,10 @@ function openbox(){
             -ljpeg -lturbojpeg -ltiff -lwebp -lwebpdecoder -lwebpdemux -lwebpmux -lXdamage \
             -lrsvg-2 -lcroco-0.6 -lgmodule-2.0 -lmount -lblkid -lpixman-1 -lpangocairo-1.0"
           # LDFLAGS=
-          LDFLAGS="$LDFLAGS -Wl,--start-group $OB_LIBS -Wl,--end-group" LIBS="$LDFLAGS" ./configure \
+          # 交叉: rsvg-2/croco-0.6 等 .a 在 $XX_SYSROOT/usr/LOCAL/lib(非 usr/lib), xx-clang --sysroot 默认不搜
+          #   usr/local/lib → link-test 报 cannot find -lrsvg-2 → "C compiler cannot create executables"。
+          #   故 cross 下给 LDFLAGS 前置 sysroot usr/lib + usr/local/lib 两个 -L(native 空 → 原路径零影响)。
+          LDFLAGS="${XX_CROSS_FILE:+-L$XX_SYSROOT/usr/lib -L$XX_SYSROOT/usr/local/lib }$LDFLAGS -Wl,--start-group $OB_LIBS -Wl,--end-group" LIBS="$LDFLAGS" ./configure \
           --build=$(TARGETPLATFORM= xx-clang --print-target-triple) \
           --host=$(xx-clang --print-target-triple) \
           --prefix=$INS_PREFIX \
