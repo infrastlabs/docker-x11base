@@ -299,3 +299,98 @@ function ensure_gtk_libs(){
   mkdir -p $ST; echo "$CUR" > $ST/gtk.sha
   log "ensure_gtk_libs: gtk2 rebuilt, marker updated"
 }
+
+# XX_X11_PKGS: X11 静态库/头的公共最小集（2026-11-25，方案二交叉共享清单）。
+# 背景：xx-cross 下交叉 sysroot 由 xx-apk 现建，只含显式装的包；native amd64 靠 gtk224 镜像烘焙的 X11，
+#   交叉 sysroot 无 → 凡链 X11 的组件都需先补装（xdpyprobe CI 首踩：X11/Xlib.h file not found）。
+# 用法：xx-apk add $XX_X11_PKGS [<本组件额外包>]；native 已装 → 幂等零影响。
+#   libx11 的 .a 在 libx11-static；xcb/xau/xdmcp 的 .a 在各自 -dev（无 -static 变体）；xorgproto 作依赖自动拉。
+#   需额外扩展（xext/xrender/xcomposite/xfixes/xrandr/xdamage…）的组件在此基线后追加。
+export XX_X11_PKGS="libx11-dev libx11-static libxcb-dev libxcb-static libxau-dev libxdmcp-dev"
+
+# xx_cross_init: 交叉编译初始化（2026-11-24，方案二）。
+# is-cross=true（编译 stage 在 build 平台跑、TARGETPLATFORM 指 target）时：生成 meson cross-file +
+#   导出 XX_SYSROOT/XX_CROSS_FILE/XX_TRIPLE/XX_MARCH，供 build.sh 交叉（meson --cross-file、.a 落 sysroot）。
+# is-cross=false（native/qemu/未设 TARGETPLATFORM）：变量留空 → build.sh 走原路径（旧构建模式不变）。
+# 兼容：xx-info 不存在 或 is-cross 非 0 → 直接 return（native 原路径，零影响）。
+# 判据=执行 arch(uname -m) vs target arch（xx-info is-cross）——非 BUILDPLATFORM!=TARGETPLATFORM（qemu 下后者恒真会误判）。
+# cross-file 要点：pkgconfig key 无连字符；cpu_family 用 march(aarch64 非 arm64)；sys_root 使 meson 设 PKG_CONFIG_SYSROOT_DIR。
+# 2026-11-26(3.1.2): 并行工作区隔离——UGTK_NS(per-arch 名) + WS(工作区根 = ${WS_BASE:-/tmp/ws}-$UGTK_NS)。
+#   native 也设(函数外，native 无 XX_MARCH → UGTK_NS=native)，交叉在 xx_cross_init 内按 march 覆盖。
+#   调用方(Dockerfile 分支)设 WS_BASE=/tmp/ws-gtk224 区分链路，本脚本只追加 -$UGTK_NS → 三分支各用
+#   /tmp/ws-gtk224-{native,aarch64,armv7l}，互不影响；串行(PARALLEL_BUILD=0)同样走 $WS(单分支，行为不变)。
+#   供 u-gtk/u-gtkmm/xx-clear 把源码树/日志/中间产物/xx-cross-file 全收进 $WS 子目录。
+export UGTK_NS="${UGTK_NS:-native}"
+export WS_BASE="${WS_BASE:-/tmp/ws}"
+export WS="$WS_BASE-${UGTK_NS}"
+mkdir -p "$WS" 2>/dev/null || true
+xx_cross_init(){
+  command -v xx-info >/dev/null 2>&1 || return 0
+  xx-info is-cross >/dev/null 2>&1 || return 0
+  export XX_SYSROOT=$(xx-info sysroot)
+  export XX_TRIPLE=$(xx-info triple)
+  export XX_MARCH=$(xx-info march)
+  export UGTK_NS="$XX_MARCH"
+  export WS_BASE="${WS_BASE:-/tmp/ws}"
+  export WS="$WS_BASE-${UGTK_NS}"
+  mkdir -p "$WS" 2>/dev/null || true
+  export XX_CROSS_FILE=$WS/xx-cross-${XX_MARCH}.ini
+  cat > "$XX_CROSS_FILE" <<EOF
+[binaries]
+c = '/usr/bin/xx-clang'
+cpp = '/usr/bin/xx-clang++'
+ar = 'ar'
+pkgconfig = '/usr/bin/pkg-config'
+
+[properties]
+needs_exe_wrapper = true
+sys_root = '$XX_SYSROOT'
+pkg_config_libdir = '$XX_SYSROOT/usr/lib/pkgconfig:$XX_SYSROOT/usr/local/lib/pkgconfig:$XX_SYSROOT/usr/share/pkgconfig'
+
+[host_machine]
+system = 'linux'
+cpu_family = '$XX_MARCH'
+cpu = '$XX_MARCH'
+endian = 'little'
+EOF
+  log "xx_cross_init: CROSS -> $XX_TRIPLE (sysroot=$XX_SYSROOT cross-file=$XX_CROSS_FILE)"
+}
+
+# xx_meson_crossfix: meson 交叉 native 依赖头泄漏修复（2026-11-24，方案二 armv7 gdk_pixbuf 阻塞根因）。
+# meson 0.59 交叉会把 BUILD 机(native pkg-config) 与 HOST 机(sysroot) 的依赖 cflags 合并进 host 目标编译命令，
+# native -I/usr/include(glibconfig.h 等 LP64 头) 在前 → ILP32(armv7) 下 sizeof 断言失败；LP64(arm64) 掩盖。
+# 交叉构建所有目标本就该用 sysroot 头 → meson 后把 build.ninja 的 native /usr(/usr/local) -I/-L 重映射到 sysroot。
+# 用法: xx_meson_crossfix <builddir>（仅 is-cross 时生效；native 原路径不处理零影响）。
+xx_meson_crossfix(){
+  [ -n "$XX_CROSS_FILE" ] || return 0
+  local bd="$1" f="$1/build.ninja" S="${XX_SYSROOT%/}"
+  test -f "$f" || { log "xx_meson_crossfix: no $f"; return 0; }
+  sed -i "s|-I/usr/local/|-I$S/usr/local/|g; s|-I/usr/|-I$S/usr/|g; s|-L/usr/local/|-L$S/usr/local/|g; s|-L/usr/|-L$S/usr/|g" "$f"
+  log "xx_meson_crossfix: remapped native /usr -> $S in $f"
+}
+
+# xx_la_fix: 交叉 .la libdir/dependency_libs 修复（2026-11-24 方案二 pangomm 交叉阻塞根因；
+# 2026-11-25 补 dependency_libs——gdkmm/gtkmm generate_extra_defs 找不到 /usr/lib/libglibmm-2.4.la 根因）。
+# `make install DESTDIR=$XX_SYSROOT` 会把 .la 的 libdir 写成目标绝对路径(/usr/lib)，
+# 下游按名 -lfoo 时 libtool 读到 libdir=/usr/lib → 解析到 native(错架构) 的 .a → "file in wrong format"。
+# 修复①：把 sysroot 里 .la 的 libdir 改为 sysroot 相对路径（$XX_SYSROOT/usr/lib、/usr/local/lib）。
+# 修复②（2026-11-25）：dependency_libs 里对兄弟 .la 的引用可能仍是 native 绝对路径
+#   （实测 libgiomm-2.4.la 带 /usr/lib/libglibmm-2.4.la、librsvg-2.la 带 /usr/local/lib/libcroco-0.6.la）。
+#   libtool 对 dependency_libs 的裸 .la 绝对路径按字面解析（不走 -L），找不到即
+#   "cannot find the library '/usr/lib/xxx.la'" → 重写成 sysroot 前缀。已 sysroot 化的先保护防重复加前缀。
+# 用法: xx_la_fix（仅 is-cross 时生效；native 零影响）。每次 make install 后调用。
+xx_la_fix(){
+  [ -n "$XX_CROSS_FILE" ] || return 0
+  local S="${XX_SYSROOT%/}"
+  local n=0
+  for f in "$S"/usr/lib/*.la "$S"/usr/local/lib/*.la; do
+    [ -f "$f" ] || continue
+    local d="$S/usr/lib"; case "$f" in *"/usr/local/"*) d="$S/usr/local/lib";; esac
+    sed -i "s|^libdir=.*|libdir='$d'|" "$f"
+    # 修复②: 裸 /usr(/lib|/local/lib) -> sysroot 前缀; 先保护已 sysroot 的 $S/usr 防双前缀
+    sed -i "s|$S/usr|@XX_SYSROOT_USR@|g; s|/usr|$S/usr|g; s|@XX_SYSROOT_USR@|$S/usr|g" "$f"
+    n=$((n+1))
+  done
+  log "xx_la_fix: $n .la libdir/dependency_libs -> sysroot 相对"
+}
+xx_cross_init
