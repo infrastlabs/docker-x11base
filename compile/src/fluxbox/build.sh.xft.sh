@@ -127,11 +127,21 @@ function fluxbox(){
     # 交叉: 静态传递依赖 --start-group 解循环; 不 clobber LDFLAGS(用 $LDFLAGS 追加 sysroot -L)。
     FB_LIBS="-Wl,--start-group -lX11 -lXext -lXrandr -lXrender -lxcb -lXau -lXdmcp -lXinerama \
       -lImlib2 -lX11-xcb -lxcb-shm -lfribidi -lfontconfig -lfreetype -lXft -lXpm \
-      -lexpat -lxml2 -luuid -lpng -lz -lbz2 -lbrotlidec -lbrotlicommon -lpthread -lm -Wl,--end-group"
+      -lexpat -lxml2 -luuid -lpng -ljpeg -lz -lbz2 -lbrotlidec -lbrotlicommon -lpthread -lm -Wl,--end-group"
     make $MAKE_CC LDFLAGS="$LDFLAGS -static" LIBS="$FB_LIBS" \
       || { log "FLUXBOX cross build FAILED"; exit 1; }
   else
-    make LDFLAGS="-static" LIBS="-lxcb -lXdmcp -lXau -lpthread $EX_LIBS"
+    # 2026-11-30(4.4.1.4): native 与 cross 同 base 镜像(alpine-builder-gtk224-3)，用同一组静态传递依赖
+    #   --start-group 解循环。实测 native 缺 libxcb-util.a/libXi.a(→ cannot find -l…，链接整体中断→
+    #   海量 undefined 级联)，故**不**含这两个。loader_svg.c 需 librsvg/cairo/pango/glib 全静态传递链
+    #   (pkg-config --static 展开，与 w-feh/w-scrot 同法)——CI 日志 rsvg_handle_new_from_data/cairo_create
+    #   undefined 即此。不覆盖 LDFLAGS：用 $LDFLAGS 追加(保留 common.sh 的 --strip-all/--as-needed/-L)。
+    FB_LIBS_NATIVE="-Wl,--start-group -lX11 -lXext -lXrandr -lXrender -lxcb -lXau -lXdmcp \
+      -lXinerama -lImlib2 -lX11-xcb -lxcb-shm -lfribidi -lfontconfig -lfreetype -lXft -lXpm \
+      -lexpat -lxml2 -luuid -lpng -ljpeg -lz -lbz2 -lbrotlidec -lbrotlicommon -lpthread -lm"
+    RSVG_LIBS=$(pkg-config --static --libs librsvg-2.0 cairo pangocairo 2>/dev/null | tr ' ' '\n' | grep -vE '^-l(zstd|tiff|webp)$' | tr '\n' ' ')
+    make LDFLAGS="$LDFLAGS -static" LIBS="$FB_LIBS_NATIVE $RSVG_LIBS -Wl,--end-group" \
+      || { log "FLUXBOX native build FAILED"; exit 1; }
   fi
 
   log "Install FLUXBOX..."
@@ -165,7 +175,7 @@ cache)
     # down_catfile ${FDKAAC_URL} > /dev/null
     ;;
 full)
-    fluxbox
+    doExec fluxbox || exit 1
     ;;
 *) #compile
     oneBuild $1
@@ -173,28 +183,28 @@ full)
 esac
 exit 0
 
-# STEPS
-docker run -it --rm -v /mnt:/mnt2  infrastlabs/x11-base:builder sh
-apk add git gawk
-cd /mnt2/docker-x11base/compile/src/
-git pull
+# # STEPS
+# docker run -it --rm -v /mnt:/mnt2  infrastlabs/x11-base:builder sh
+# apk add git gawk
+# cd /mnt2/docker-x11base/compile/src/
+# git pull
 
-export TARGETPATH=/usr
-bash _ex/fontconfig/build.sh 
-# bash _ex/fontconfig/build.sh
-cp $SRCROOT/fontconfig-install/usr/lib/libfontconfig.a /usr/lib/
-bash x-xrdp/build.sh libxrandr #不指定，内部即需要
-bash fluxbox/build.sh.xft.sh fluxbox
+# export TARGETPATH=/usr
+# bash _ex/fontconfig/build.sh 
+# # bash _ex/fontconfig/build.sh
+# cp $SRCROOT/fontconfig-install/usr/lib/libfontconfig.a /usr/lib/
+# bash x-xrdp/build.sh libxrandr #不指定，内部即需要
+# bash fluxbox/build.sh.xft.sh fluxbox
 
 
-# RUN
-mkdir -p /usr/local/static
-ln -s  /mnt2/usr-local-static-cp/tigervnc /usr/local/static/tigervnc
-/usr/local/static/tigervnc/bin/Xvnc :21 &
-export DISPLAY=:21
+# # RUN
+# mkdir -p /usr/local/static
+# ln -s  /mnt2/usr-local-static-cp/tigervnc /usr/local/static/tigervnc
+# /usr/local/static/tigervnc/bin/Xvnc :21 &
+# export DISPLAY=:21
 
-# 启动OK; 无font错 (fluxbox@alpine: 之前已装??:未装 @buidler)
-# 之前的export TARGETPATH=/usr<< fontconfig; 导致直接装在usr下面了
-/mnt2/docker-x11base/compile/src # ls -lh $SRCROOT/fluxbox/fluxbox
--rwxr-xr-x    1 root     root       12.0M Nov  7 14:59 $SRCROOT/fluxbox/fluxbox
-/mnt2/docker-x11base/compile/src # $SRCROOT/fluxbox/fluxbox
+# # 启动OK; 无font错 (fluxbox@alpine: 之前已装??:未装 @buidler)
+# # 之前的export TARGETPATH=/usr<< fontconfig; 导致直接装在usr下面了
+# /mnt2/docker-x11base/compile/src # ls -lh $SRCROOT/fluxbox/fluxbox
+# -rwxr-xr-x    1 root     root       12.0M Nov  7 14:59 $SRCROOT/fluxbox/fluxbox
+# /mnt2/docker-x11base/compile/src # $SRCROOT/fluxbox/fluxbox
