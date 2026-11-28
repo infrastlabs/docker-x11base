@@ -71,7 +71,7 @@ core-opensuse-15.6 | ![pic](https://img.shields.io/docker/image-size/opensuse/le
 - https://github.com/adi1090x/rofi `style collection`
 - https://github.com/axyl-os/axyl-iso `i3wm(c@2009), bspwm(c@2012), dwm(c@2008), xmonad(haskel@2007), qtile(py@2008) @Arch`
 - chadwm/pdwm
-  - https://github.com/siduck/chadwm/graphs/contributors `Jul 18, 2021` `FT-Labs/pdwm`
+  - https://github.com/siduck/chadwm/graphs/contributors?all=1 `Jul 18, 2021` `FT-Labs/pdwm`
   - https://github.com/siduck/dotfiles `bspwm, fluxbox, openbox`
   - https://github.com/FT-Labs/phyOS-iso `pdwm @Arch`
 
@@ -208,92 +208,95 @@ SAKURA_2_3_7 315 @2010.3.4
 - [**conn**]
 - remote: `frp/chisel-poll`, `bind_uds:dropbear,xrdp,webhookd`
 - ~~webhookd/noVNC~~ https://gitee.com/infrastlabs/fk-webhookd `+wsvnc,bcs`
-- ~~mstsc/remoteNG~~ https://github.com/mRemoteNG/mRemoteNG/graphs/contributors `2010年1月3日`
-- ~~go-supervisor~~ https://github.com/ochinchina/supervisord/graphs/contributors `v073@May 3, 2021;` `armv7 err binary.`
+- ~~mstsc/remoteNG~~ https://github.com/mRemoteNG/mRemoteNG/graphs/contributors?all=1 `2010年1月3日`
+- ~~go-supervisor~~ https://github.com/ochinchina/supervisord/graphs/contributors?all=1 `v073@May 3, 2021;` `armv7 err binary.`
   - https://gitee.com/g-golang/fk-supervisord `master's build @armv7`
 - [**cmisc**]
-- ~~n2n~~ https://github.com/lucktu/cnn2n/graphs/contributors `2016年10月23日+`
-- ~~tinc~~ https://github.com/gsliepen/tinc/graphs/contributors `2000年3月26日+`
-- ~~lrzsz~~ https://github.com/UweOhse/lrzsz/graphs/contributors `2020年3月1日+; jnavila/lrzsz:2013年2月17日+`
-- ~~su-exec~~ https://github.com/ncopa/su-exec/graphs/contributors `2015年12月6日+`
-- aria2c https://github.com/aria2/aria2/graphs/contributors `2006年2月12日+; cpp`
+- ~~n2n~~ https://github.com/lucktu/cnn2n/graphs/contributors?all=1 `2016年10月23日+`
+- ~~tinc~~ https://github.com/gsliepen/tinc/graphs/contributors?all=1 `2000年3月26日+`
+- ~~lrzsz~~ https://github.com/UweOhse/lrzsz/graphs/contributors?all=1 `2020年3月1日+; jnavila/lrzsz:2013年2月17日+`
+- ~~su-exec~~ https://github.com/ncopa/su-exec/graphs/contributors?all=1 `2015年12月6日+`
+- aria2c https://github.com/aria2/aria2/graphs/contributors?all=1 `2006年2月12日+; cpp`
 - [**x11**]
-- ~~dropbear~~ https://github.com/mkj/dropbear/graphs/contributors `1,914 commits; May 30, 2004+`
-- ~~xrdp~~ https://github.com/neutrinolabs/xrdp/graphs/contributors `4,522 commits; Oct 2, 2010+ ff:Jul 4, 2004+`
-- ~~tigervnc/xorg-server~~  https://github.com/TigerVNC/tigervnc/graphs/contributors `4,793 commits; Jan 29, 2009+ ff:May 19, 2002+`
-- ~~pulseaudio~~ https://github.com/pulseaudio/pulseaudio/graphs/contributors `Jun 6, 2004+`
-  - pavucontrol https://github.com/pulseaudio/pavucontrol/graphs/contributors `Apr 16, 2006`
-  - pasystray https://github.com/christophgysin/pasystray/graphs/contributors `2011年10月2日+; c`
-  - pnmixer https://github.com/nicklan/pnmixer/graphs/contributors `2011年5月8日+; c`
+- ~~dropbear~~ https://github.com/mkj/dropbear/graphs/contributors?all=1 `1,914 commits; May 30, 2004+`
+- ~~xrdp~~ https://github.com/neutrinolabs/xrdp/graphs/contributors?all=1 `4,522 commits; Oct 2, 2010+ ff:Jul 4, 2004+`
+- ~~tigervnc/xorg-server~~  https://github.com/TigerVNC/tigervnc/graphs/contributors?all=1 `4,793 commits; Jan 29, 2009+ ff:May 19, 2002+`
+- ~~pulseaudio~~ https://github.com/pulseaudio/pulseaudio/graphs/contributors?all=1 `Jun 6, 2004+`
+  - pavucontrol https://github.com/pulseaudio/pavucontrol/graphs/contributors?all=1 `Apr 16, 2006`
+  - pasystray https://github.com/christophgysin/pasystray/graphs/contributors?all=1 `2011年10月2日+; c`
+  - pnmixer https://github.com/nicklan/pnmixer/graphs/contributors?all=1 `2011年5月8日+; c`
 - [**wm**]
-- ~~openbox~~ https://github.com/codic12/openbox/graphs/contributors `7605commits, Apr 7, 2002+`
-- ~~fluxbox~~ https://github.com/fluxbox/fluxbox/graphs/contributors `6207commits@23.11, Feb 8, 2007+; pre v0.9.11: Dec 9, 2001+` `base Blackbox 0.61.1`
+- ~~openbox~~ https://github.com/codic12/openbox/graphs/contributors?all=1 `7605commits, Apr 7, 2002+`
+- ~~fluxbox~~ https://github.com/fluxbox/fluxbox/graphs/contributors?all=1 `6207commits@23.11, Feb 8, 2007+; pre v0.9.11: Dec 9, 2001+` `base Blackbox 0.61.1`
 - ~~suckless~~ https://suckless.org/ `st, dwm+dmenu+bar`
-  - ~~st~~ https://github.com/siduck/st/graphs/contributors `0.8.4@alpine_315`
+  - ~~st~~ https://github.com/siduck/st/graphs/contributors?all=1 `0.8.4@alpine_315`
 - [**Att**]
-- ~~upx~~ https://github.com/upx/upx/graphs/contributors `May 14, 2000+` 下载二进制
-- ~~perp~~ http://b0llix.net/perp/ https://github.com/infrastlabs/fk-perp/graphs/contributors `2010年1月10日+; perp-2.04> perp-2.07.tar.gz@2013.01.11`
-- tmux https://github.com/tmux/tmux/graphs/contributors `2007年7月8日+`
-- ~~fontconfig~~ https://github.com/behdad/fontconfig/graphs/contributors `Feb 10, 2002 – Nov 13, 2018`; just `fontconfig-dev(with static); +hand:/usr/share/fonts/xx`
-- xbindkeys https://github.com/IonicaBizau/xbindkeys/graphs/contributors `2009年5月17日+; c`
-- xrandr https://github.com/raboof/xrandr/graphs/contributors `2003年11月9日; c |ARandR:py`;
+- ~~upx~~ https://github.com/upx/upx/graphs/contributors?all=1 `May 14, 2000+` 下载二进制
+- ~~perp~~ http://b0llix.net/perp/ https://github.com/infrastlabs/fk-perp/graphs/contributors?all=1 `2010年1月10日+; perp-2.04> perp-2.07.tar.gz@2013.01.11`
+- tmux https://github.com/tmux/tmux/graphs/contributors?all=1 `2007年7月8日+`
+- ~~fontconfig~~ https://github.com/behdad/fontconfig/graphs/contributors?all=1 `Feb 10, 2002 – Nov 13, 2018`; just `fontconfig-dev(with static); +hand:/usr/share/fonts/xx`
+- xbindkeys https://github.com/IonicaBizau/xbindkeys/graphs/contributors?all=1 `2009年5月17日+; c`
+- xrandr https://github.com/raboof/xrandr/graphs/contributors?all=1 `2003年11月9日; c |ARandR:py`;
 - ~~xcompmgr~~, picom, compton https://github.com/invisikey/xcompmgr `Nov 9, 2003 – May 16, 2015` `github:rnz/xcompmgr`
   - git://anongit.freedesktop.org/git/xorg/app/xcompmgr
-  - https://github.com/yshui/picom/graphs/contributors `Nov 9, 2003 – Nov 6, 2023`
-  - https://github.com/chjj/compton/graphs/contributors `Nov 9, 2003 – Jun 5, 2017`
+  - https://github.com/yshui/picom/graphs/contributors?all=1 `Nov 9, 2003 – Nov 6, 2023`
+  - https://github.com/chjj/compton/graphs/contributors?all=1 `Nov 9, 2003 – Jun 5, 2017`
 - ibus
-  - https://github.com/rime/ibus-rime/graphs/contributors `2011年10月2日+; c`
-  - https://github.com/phuang/ibus/graphs/contributors `2008年5月11日; c/py`
-  - https://github.com/phuang/ibus-pinyin/graphs/contributors `2008年6月29日+; c/cpp/py`
+  - https://github.com/rime/ibus-rime/graphs/contributors?all=1 `2011年10月2日+; c`
+  - https://github.com/phuang/ibus/graphs/contributors?all=1 `2008年5月11日; c/py`
+  - https://github.com/phuang/ibus-pinyin/graphs/contributors?all=1 `2008年6月29日+; c/cpp/py`
 - fcitx
-  - https://github.com/fcitx/fcitx5/graphs/contributors `2015年12月20日+; cpp`
-  - https://github.com/fcitx/fcitx/graphs/contributors `2004年1月25日+; c`
-  - https://github.com/fcitx/fcitx-rime/graphs/contributors `2012年4月22日+' c`
-- [**lxde**]
-- ~~lxtask~~ https://github.com/lxde/lxtask/graphs/contributors `Apr 20, 2008`
-- ~~lxappearance~~ https://github.com/lxde/lxappearance/graphs/contributors `Mar 23, 2008+`
-- ~~pcmanfm~~ https://github.com/lxde/pcmanfm/graphs/contributors `Dec 20, 2009`
-- gpicview/ristretto https://github.com/lxde/gpicview/graphs/contributors `Sep 9, 2007`
-  - feh https://github.com/derf/feh/graphs/contributors `2010年1月31日+`
-  - ristretto https://github.com/xfce-mirror/ristretto/graphs/contributors `Nov 5, 2006+`
-- [**xfce4**] `xfce4.12/thunar1.6.18 => gtk2.24.0`
-- xfwm4 https://github.com/xfce-mirror/xfwm4/graphs/contributors `Apr 28, 2002`
-- thunar https://github.com/xfce-mirror/thunar/graphs/contributors `9721commits, Feb 13, 2005+` `thunar-4.16.11/thunar-1.8.14@ubt2004`
-- xfdesktop https://github.com/xfce-mirror/xfdesktop/graphs/contributors `Jan 12, 2003`
-- xfce4-settings https://github.com/xfce-mirror/xfce4-settings/graphs/contributors `Jun 15, 2008`
+  - https://github.com/fcitx/fcitx5/graphs/contributors?all=1 `2015年12月20日+; cpp`
+  - https://github.com/fcitx/fcitx/graphs/contributors?all=1 `2004年1月25日+; c`
+  - https://github.com/fcitx/fcitx-rime/graphs/contributors?all=1 `2012年4月22日+' c`
 - [**Misc**]
-- sakura https://github.com/dabisu/sakura/graphs/contributors `Dec 30, 2007+` `SAKURA_2_3_7:vte` `GNOME/gtk` `GNOME/vte` `PCRE2Project/pcre2`
-- ~~tint2~~ https://github.com/o9000/tint2/graphs/contributors `Sep 28, 2008` `Mar 18, 2015 – Mar 13, 2019` `imlib2`
-- plank https://github.com/ricotz/plank/graphs/contributors `2011年1月16日+` `vala`
-- jgmenu https://github.com/jgmenu/jgmenu/graphs/contributors `Jan 25, 2015+` `heavy-too[sakura]`
-- ~rofi~ https://github.com/davatorium/rofi/graphs/contributors `Jun 24, 2012+` `xcb-ewmh/icccm/cursor`
-- ~~xlunch~~ https://github.com/Tomas-M/xlunch/graphs/contributors `Dec 4, 2016`
-- parcellite https://github.com/rickyrockrat/parcellite/graphs/contributors `2008年8月10日+; c,perl`
-- deadbeef https://github.com/DeaDBeeF-Player/deadbeef/graphs/contributors `2009年6月28日+; c/cpp`
-- playerctl https://github.com/altdesktop/playerctl/graphs/contributors `2014年4月13日+; c`
-- pac/asbru-cm https://github.com/asbru-cm/asbru-cm/graphs/contributors `2011年2月27日+; perl`
-- gimp https://github.com/GNOME/gimp/graphs/contributors `50969commits, Jan 18, 1998+`
-- geany https://github.com/geany/geany/graphs/contributors `Nov 20, 2005+`
-  - mousepad https://github.com/xfce-mirror/mousepad/graphs/contributors `2005年3月6日+; 3.6k; c`
-  - leafpad https://github.com/stevenhoneyman/l3afpad/graphs/contributors `2011年12月11日+; x78; c`
-- engrampa https://github.com/mate-desktop/engrampa/graphs/contributors `2011年5月22日+; c`
-  - xarchiver https://github.com/ib/xarchiver/graphs/contributors `2006年3月26日+; c`
-- scrot https://github.com/resurrecting-open-source-projects/scrot/graphs/contributors `2019年2月10日+; c`
-  - https://github.com/dreamer/scrot/graphs/contributors `2004年8月29日+; c`
-  - flameshot https://github.com/flameshot-org/flameshot/graphs/contributors `2017年5月7日+; cpp,qt`
-- conky https://github.com/brndnmtthws/conky/graphs/contributors `2005年7月17日+; cpp`
+- sakura https://github.com/dabisu/sakura/graphs/contributors?all=1 `Dec 30, 2007+` `SAKURA_2_3_7:vte` `GNOME/gtk` `GNOME/vte` `PCRE2Project/pcre2`
+- plank https://github.com/ricotz/plank/graphs/contributors?all=1 `2011年1月16日+` `vala`
+- jgmenu https://github.com/jgmenu/jgmenu/graphs/contributors?all=1 `Jan 25, 2015+` `heavy-too[sakura]`
+- ~rofi~ https://github.com/davatorium/rofi/graphs/contributors?all=1 `Jun 24, 2012+` `xcb-ewmh/icccm/cursor`
+- flameshot https://github.com/flameshot-org/flameshot/graphs/contributors?all=1 `2017年5月7日+; cpp,qt`
+- pac/asbru-cm https://github.com/asbru-cm/asbru-cm/graphs/contributors?all=1 `2011年2月27日+; perl`
+- gimp https://github.com/GNOME/gimp/graphs/contributors?all=1 `50969commits, Jan 18, 1998+`
+- lxde
+  - ~~lxtask~~ https://github.com/lxde/lxtask/graphs/contributors?all=1 `Apr 20, 2008`
+  - ~~lxappearance~~ https://github.com/lxde/lxappearance/graphs/contributors?all=1 `Mar 23, 2008+`
+  - ~~pcmanfm~~ https://github.com/lxde/pcmanfm/graphs/contributors?all=1 `Dec 20, 2009`
+  - gpicview https://github.com/lxde/gpicview/graphs/contributors?all=1 `Sep 9, 2007`
+- xfce4 `xfce4.12.4/thunar1.6.18 => gtk2.24.0`
+  - xfwm4 https://github.com/xfce-mirror/xfwm4/graphs/contributors?all=1 `Apr 28, 2002`
+  - thunar https://github.com/xfce-mirror/thunar/graphs/contributors?all=1 `9721commits, Feb 13, 2005+` `thunar-4.16.11/thunar-1.8.14@ubt2004`
+  - xfdesktop https://github.com/xfce-mirror/xfdesktop/graphs/contributors?all=1 `Jan 12, 2003`
+  - xfce4-settings https://github.com/xfce-mirror/xfce4-settings/graphs/contributors?all=1 `Jun 15, 2008` `xf-display-settings`
+  - ristretto https://github.com/xfce-mirror/ristretto/graphs/contributors?all=1 `Nov 5, 2006+`
+- clipit https://github.com/CristianHenzel/ClipIt/graphs/contributors?all=1 `2010年10月31日+; c`
+  - parcellite https://github.com/rickyrockrat/parcellite/graphs/contributors?all=1 `2008年8月10日+; c,perl`
+- player
+  - deadbeef https://github.com/DeaDBeeF-Player/deadbeef/graphs/contributors?all=1 `2009年6月28日+; c/cpp`
+  - playerctl https://github.com/altdesktop/playerctl/graphs/contributors?all=1 `2014年4月13日+; c`
+- geany https://github.com/geany/geany/graphs/contributors?all=1 `Nov 20, 2005+`
+  - mousepad https://github.com/xfce-mirror/mousepad/graphs/contributors?all=1 `2005年3月6日+; 3.6k; c`
+  - leafpad https://github.com/stevenhoneyman/l3afpad/graphs/contributors?all=1 `2011年12月11日+; x78; c`
+- engrampa https://github.com/mate-desktop/engrampa/graphs/contributors?all=1 `2011年5月22日+; c`
+  - xarchiver https://github.com/ib/xarchiver/graphs/contributors?all=1 `2006年3月26日+; c`
+- conky https://github.com/brndnmtthws/conky/graphs/contributors?all=1 `2005年7月17日+; cpp`
   - theme https://github.com/zagortenay333/conky_themes/tree/master/conky_harmattan
   - https://github.com/addy-dclxvi/conky-theme-collections
+- imlib2-v1.12.7.x5 `curl@sourceforge` repo: https://git.enlightenment.org/old/legacy-imlib2 `legacy-imlib2_loaders`
+  - tint2 https://github.com/o9000/tint2/graphs/contributors?all=1 `Sep 28, 2008` `Mar 18, 2015 – Mar 13, 2019` NEW: https://gitlab.com/o9000/tint2 `v16.7-last-gtk2; v17.0.2-EOF-@gtk3`
+  - scrot https://github.com/resurrecting-open-source-projects/scrot/graphs/contributors?all=1 `2019年2月10日+; c` FF: https://github.com/dreamer/scrot/graphs/contributors?all=1 `2004年8月29日+; c`
+  - feh https://github.com/derf/feh/graphs/contributors?all=1 `2010年1月31日+`
+  - hsr https://github.com/himdel/hsetroot/graphs/contributors?all=1 `2005年4月10日+; c`
+  - xlunch https://github.com/Tomas-M/xlunch/graphs/contributors?all=1 `Dec 4, 2016`
 - Gnome https://github.com/orgs/GNOME/repositories?type=all&q=lib
-  - task-mgr https://github.com/GNOME/gnome-system-monitor/graphs/contributors `2001年6月24日+; cpp`
-  - dconf https://github.com/GNOME/dconf/graphs/contributors `2009年3月15日+; 1.3k; c`
-  - spi2 https://github.com/GNOME/at-spi2-core/graphs/contributors `2001年4月22日; c`
-  - glib https://github.com/GNOME/glib/graphs/contributors `1998年6月7日+; 3.09w; c`
-  - gtk https://github.com/GNOME/gtk/graphs/contributors `1998年3月15日+; 8.2w; c`
-  - vte https://github.com/GNOME/vte/graphs/contributors `2002年2月24日+; cpp`
-  - vala https://github.com/GNOME/vala/graphs/contributors `2006年4月16日; vala`
-  - libwnck https://github.com/GNOME/libwnck/graphs/contributors `2001年9月30日+; 2.2k; c`
-  - librsvg https://github.com/GNOME/librsvg/graphs/contributors `2001年3月25日+; 9.7k; rust`
-  - libxml2 https://github.com/GNOME/libxml2/graphs/contributors `1998年7月19日+; 7.0k; c`
-  - gdk-pixbuf https://github.com/GNOME/gdk-pixbuf/graphs/contributors `1997年11月23日+; 6.2k; c`
-  - pango https://github.com/GNOME/pango/graphs/contributors `1996年12月29日+; 6.4k; c`
+  - task-mgr https://github.com/GNOME/gnome-system-monitor/graphs/contributors?all=1 `2001年6月24日+; cpp`
+  - dconf https://github.com/GNOME/dconf/graphs/contributors?all=1 `2009年3月15日+; 1.3k; c`
+  - spi2 https://github.com/GNOME/at-spi2-core/graphs/contributors?all=1 `2001年4月22日; c`
+  - glib https://github.com/GNOME/glib/graphs/contributors?all=1 `1998年6月7日+; 3.09w; c`
+  - gtk https://github.com/GNOME/gtk/graphs/contributors?all=1 `1998年3月15日+; 8.2w; c`
+  - vte https://github.com/GNOME/vte/graphs/contributors?all=1 `2002年2月24日+; cpp`
+  - vala https://github.com/GNOME/vala/graphs/contributors?all=1 `2006年4月16日; vala`
+  - libwnck https://github.com/GNOME/libwnck/graphs/contributors?all=1 `2001年9月30日+; 2.2k; c`
+  - **librsvg** https://github.com/GNOME/librsvg/graphs/contributors?all=1 `2001年3月25日+; 9.7k; rust`
+  - **gdk-pixbuf** https://github.com/GNOME/gdk-pixbuf/graphs/contributors?all=1 `1997年11月23日+; 6.2k; c`
+  - pango https://github.com/GNOME/pango/graphs/contributors?all=1 `1996年12月29日+; 6.4k; c`
+  - libxml2 https://github.com/GNOME/libxml2/graphs/contributors?all=1 `1998年7月19日+; 7.0k; c`
