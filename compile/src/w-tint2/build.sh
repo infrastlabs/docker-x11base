@@ -227,7 +227,8 @@ function xcbutil(){
   find |grep libxcb-util
   # ./src/.libs/libxcb-util.a
   # ./src/.libs/libxcb-util.so
-  find /usr/lib/ /usr/local/lib |grep libxcb-util |grep "\.a$"
+  # 2026-11-28: 交叉下 .a 装 sysroot 非宿主 /usr——find 交叉感知($XX_SYSROOT), 否则空返 rc=1 假失败。native 零影响。
+  find ${XX_SYSROOT:-}/usr/lib/ ${XX_SYSROOT:-}/usr/local/lib |grep libxcb-util |grep "\.a$"
 }
 
 
@@ -275,7 +276,7 @@ function libxi(){
   else
     make install
   fi
-  find /usr/lib /usr/local/lib |grep libXi.a
+  find ${XX_SYSROOT:-}/usr/lib ${XX_SYSROOT:-}/usr/local/lib |grep libXi.a
   # /usr/local/lib/libXi.a
 }
 
@@ -347,7 +348,10 @@ function tint2(){
   #   toolchain 文件在下方 cmake 前按需生成; native(无 XX_CROSS_FILE) 不生成不传, 零影响。
   # xcomposite-dev gtk+2.0-dev
   # 公共库(pango/librsvg/libxcursor)已由 u-gtk 统一装(1.4.1)
-  apk add startup-notification-dev
+  # 2026-11-29: apk->xx-apk——交叉下 startup-notification-dev 必须装 sysroot(否则 cmake
+  #   pkg_check_modules 找不到 libstartup-notification-1.0.pc -> "Startup notification support enabled
+  #   yet dependency not fulfilled" -> configure 失败 -> 无 tint2); native 回退宿主零影响。
+  xx-apk add startup-notification-dev
   # 
   # apk add imlib2-dev librsvg-dev gtk+2.0-dev  ##本地安装了，则会跳过install;
 
