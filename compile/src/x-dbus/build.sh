@@ -210,9 +210,11 @@ function dbus_launch(){
 # configure PKG_CHECK_MODULES(DBUS) 用 pkg-config --libs dbus-1（非 --static）→ 需 dbus-1.pc 的
 #   Libs 行已补 -lexpat -lpthread -ldl -lm（见 dbus() 的 sed），否则链接测试失败。
 function dbus_glib(){
-  # 调用方须预置 TARGETPATH=/usr/local/static/dbus-glib
+  # dbus-glib 装标准路径（不进 static/temp1 出包目录）：lib→/usr/local/lib、include→/usr/local/include/dbus-1.0/dbus
+  # 2026-12-04 用户拍板「参考其他库装法」：完全不用 TARGETPATH（同 gtop/wnck/startup-notification），改 PREFIX=/usr/local；
+  #   case 加 dbus_glib) doExec dbus_glib 直调（不 oneBuild → 不写 .buildinfo.txt）。
   dbus_cross
-  export TARGETPATH=${TARGETPATH:-/usr/local/static/dbus-glib}
+  PREFIX=/usr/local
   export LDFLAGS="-Wl,--strip-all -Wl,--as-needed"
   # 交叉: dbus-1.pc 经 DESTDIR 落 sysroot /usr/local/static/dbus → PKG_CONFIG_PATH 前缀 sysroot（native 原路径不变）
   export PKG_CONFIG_PATH="${DBUS_PC_PATH:-/usr/local/static/dbus/lib/pkgconfig}:$PKG_CONFIG_PATH"
@@ -223,7 +225,7 @@ function dbus_glib(){
     cd $SRCROOT/dbus-build/dbus-glib-$DBUS_GLIB_VER
 
   log "Configuring dbus-glib (static only)..."
-    ./configure --enable-static --disable-shared --prefix=$TARGETPATH $CROSS_HOST \
+    ./configure --enable-static --disable-shared --prefix=$PREFIX $CROSS_HOST \
       >$OTHLOG/dbusglib-cfg.log 2>&1 || true
     test -f Makefile || { log "dbus-glib configure FAILED"; tail -20 $OTHLOG/dbusglib-cfg.log; exit 1; }
 
@@ -235,20 +237,21 @@ function dbus_glib(){
     # 头文件装到 $(includedir)/dbus-1.0/dbus/（= libdbus_glibdir，与 dbus 自身头同目录），
     #   dbus-glib.h 内部 #include <dbus/dbus-gtype-specialized.h> 等用 <dbus/...> 形式，pc Cflags
     #   -I${includedir}/dbus-1.0 即可解析；消费者 #include <dbus/dbus-glib.h>。
-    mkdir -p ${XX_SYSROOT:-}$TARGETPATH/lib/pkgconfig ${XX_SYSROOT:-}$TARGETPATH/include/dbus-1.0/dbus ${XX_SYSROOT:-}$TARGETPATH/bin
-    cp dbus/.libs/libdbus-glib-1.a ${XX_SYSROOT:-}$TARGETPATH/lib/
-    cp dbus-glib-1.pc ${XX_SYSROOT:-}$TARGETPATH/lib/pkgconfig/ 2>/dev/null || cp dbus/dbus-glib-1.pc ${XX_SYSROOT:-}$TARGETPATH/lib/pkgconfig/ 2>/dev/null || true
+    # 2026-11-28(问题③, 用户拍板A): 交叉下库/.pc/头装 sysroot(下游交叉 link), bin 工具装最终 $PREFIX/bin(库默认路径, 用户 2026-12-04 确认用不到)。
+    mkdir -p ${XX_SYSROOT:-}$PREFIX/lib/pkgconfig ${XX_SYSROOT:-}$PREFIX/include/dbus-1.0/dbus $PREFIX/bin
+    cp dbus/.libs/libdbus-glib-1.a ${XX_SYSROOT:-}$PREFIX/lib/
+    cp dbus-glib-1.pc ${XX_SYSROOT:-}$PREFIX/lib/pkgconfig/ 2>/dev/null || cp dbus/dbus-glib-1.pc ${XX_SYSROOT:-}$PREFIX/lib/pkgconfig/ 2>/dev/null || true
     # 上游 pc Requires 漏 gio-2.0（configure 却检测 gio>=2.40），libdbus-glib-1.a 引用 g_dbus_is_member_name
     #   （gio 提供）；静态链需 gio 在链接行 → Requires 补 gio-2.0。
-    sed -i "s/^Requires: .*/& gio-2.0/" ${XX_SYSROOT:-}$TARGETPATH/lib/pkgconfig/dbus-glib-1.pc 2>/dev/null || true
-    cp dbus/*.h ${XX_SYSROOT:-}$TARGETPATH/include/dbus-1.0/dbus/ 2>/dev/null || true
+    sed -i "s/^Requires: .*/& gio-2.0/" ${XX_SYSROOT:-}$PREFIX/lib/pkgconfig/dbus-glib-1.pc 2>/dev/null || true
+    cp dbus/*.h ${XX_SYSROOT:-}$PREFIX/include/dbus-1.0/dbus/ 2>/dev/null || true
     # dbus-glib-tool / dbus-binding-tool（构建时生成，供下游 glib 绑定 + 运行调试）
-    [ -f dbus/dbus-glib-tool ] && cp dbus/dbus-glib-tool ${XX_SYSROOT:-}$TARGETPATH/bin/ 2>/dev/null || true
-    [ -f dbus/dbus-binding-tool ] && cp dbus/dbus-binding-tool ${XX_SYSROOT:-}$TARGETPATH/bin/ 2>/dev/null || true
+    [ -f dbus/dbus-glib-tool ] && cp dbus/dbus-glib-tool $PREFIX/bin/ 2>/dev/null || true
+    [ -f dbus/dbus-binding-tool ] && cp dbus/dbus-binding-tool $PREFIX/bin/ 2>/dev/null || true
 
   log "Verify dbus-glib..."
-    nm ${XX_SYSROOT:-}$TARGETPATH/lib/libdbus-glib-1.a 2>/dev/null | grep -q "T dbus_g_bus_get" && echo "nm: dbus_g_bus_get OK"
-    ls -lh ${XX_SYSROOT:-}$TARGETPATH/lib/libdbus-glib-1.a
+    nm ${XX_SYSROOT:-}$PREFIX/lib/libdbus-glib-1.a 2>/dev/null | grep -q "T dbus_g_bus_get" && echo "nm: dbus_g_bus_get OK"
+    ls -lh ${XX_SYSROOT:-}$PREFIX/lib/libdbus-glib-1.a
 }
 
 # 新方法（2026-11-23，方案C 升最新）：dbus 1.16.4 Meson 静态构建。
@@ -301,31 +304,49 @@ function dbus_1_16_4(){
     ninja -C build bus/dbus-daemon tools/dbus-send tools/dbus-launch dbus/libdbus-1.a >$OTHLOG/dbus164-ninja.log 2>&1 \
       || { log "dbus 1.16.4 ninja FAILED"; tail -30 $OTHLOG/dbus164-ninja.log; exit 1; }
 
-  log "Install dbus 1.16.4 (ninja install, ${XX_SYSROOT:-native}...)"
-    env ${XX_DESTDIR:-} ninja -C build install >$OTHLOG/dbus164-inst.log 2>&1 \
+  log "Install dbus 1.16.4 (ninja install, 最终 $TARGETPATH...)"
+    # 2026-11-28(问题③, 用户拍板A): 交叉下 ninja install 不带 DESTDIR→工具+数据装最终 $TARGETPATH
+    #   (否则落 sysroot 路径→最终镜像 /usr/local/static/dbus 空)。仅 .a/.pc/头装 sysroot(下方)。
+    ninja -C build install >$OTHLOG/dbus164-inst.log 2>&1 \
       || { log "dbus 1.16.4 install FAILED"; tail -20 $OTHLOG/dbus164-inst.log; exit 1; }
 
   log "Patch dbus-1.pc Libs.private (expat/pthread/dl/m)..."
-    PC=${XX_SYSROOT:-}$TARGETPATH/lib/pkgconfig/dbus-1.pc
+    PC=$TARGETPATH/lib/pkgconfig/dbus-1.pc
     if [ -f "$PC" ]; then
       sed -i "s/^Libs: .*/& -lexpat -lpthread -ldl -lm/" "$PC"
       sed -i "s/^Libs.private:.*/Libs.private: -lexpat -lpthread -ldl -lm/" "$PC"
     fi
 
+  # 仅 .a/.pc/头装 sysroot(下游 xfce/ibus 交叉 link 用; native XX_SYSROOT 空则跳过)。
+  if [ -n "$XX_SYSROOT" ]; then
+    mkdir -p $XX_SYSROOT$TARGETPATH/lib $XX_SYSROOT$TARGETPATH/lib/pkgconfig \
+      $XX_SYSROOT$TARGETPATH/include $XX_SYSROOT$TARGETPATH/lib/dbus-1.0/include
+    cp -a $TARGETPATH/lib/libdbus-1.a $XX_SYSROOT$TARGETPATH/lib/ 2>/dev/null || true
+    cp -a $TARGETPATH/lib/pkgconfig/dbus-1.pc $XX_SYSROOT$TARGETPATH/lib/pkgconfig/ 2>/dev/null || true
+    cp -a $TARGETPATH/include/dbus-1.0 $XX_SYSROOT$TARGETPATH/include/ 2>/dev/null || true
+    # 2026-11-30(4.4.1): dbus-glib 交叉编译 dbus.h 内 #include <dbus/dbus-arch-deps.h>——该头
+    #   ninja install 实际落 ${libdir}/dbus-1.0/include/dbus/（含 dbus/ 子目录），不在 ${includedir}/dbus-1.0/dbus/；
+    #   dbus-1.pc Cflags 只 -I${includedir}/dbus-1.0 → <dbus/dbus-arch-deps.h> 解析到后者，
+    #   sysroot 缺该处 → arm64 v-xfce4 dbus_glib rc=1。补齐：lib/.../include/dbus/ 整树 → 两处。
+    cp -a $TARGETPATH/lib/dbus-1.0/include/. $XX_SYSROOT$TARGETPATH/include/dbus-1.0/ 2>/dev/null || true
+    cp -a $TARGETPATH/lib/dbus-1.0/include/. $XX_SYSROOT$TARGETPATH/lib/dbus-1.0/include/ 2>/dev/null || true
+    log "dbus 库/头已装 sysroot ($XX_SYSROOT$TARGETPATH/lib)"
+  fi
+
   log "Verify dbus 1.16.4..."
-    file ${XX_SYSROOT:-}$TARGETPATH/bin/dbus-daemon | grep -q "statically linked" || { log "dbus-daemon not static"; exit 1; }
-    xx-verify --static ${XX_SYSROOT:-}$TARGETPATH/bin/dbus-daemon || { log "dbus-daemon xx-verify FAILED"; exit 1; }
+    file $TARGETPATH/bin/dbus-daemon | grep -q "statically linked" || { log "dbus-daemon not static"; exit 1; }
+    xx-verify --static $TARGETPATH/bin/dbus-daemon || { log "dbus-daemon xx-verify FAILED"; exit 1; }
     # 交叉: target 二进制不能在 build 宿主跑（无 qemu-user）→ 跳过 run 测试（file/xx-verify 已证静态+arch）
     if [ -z "$XX_CROSS_FILE" ]; then
-      ${XX_SYSROOT:-}$TARGETPATH/bin/dbus-daemon --version >/dev/null 2>&1 || { log "dbus-daemon run FAILED"; exit 1; }
+      $TARGETPATH/bin/dbus-daemon --version >/dev/null 2>&1 || { log "dbus-daemon run FAILED"; exit 1; }
     else
       log "dbus-daemon run SKIP (cross)"
     fi
-    xx-verify --static ${XX_SYSROOT:-}$TARGETPATH/bin/dbus-send 2>/dev/null && echo "dbus-send static OK" || echo "!! dbus-send not static"
-    xx-verify --static ${XX_SYSROOT:-}$TARGETPATH/bin/dbus-launch 2>/dev/null && echo "dbus-launch static OK" || echo "!! dbus-launch not static"
-    nm ${XX_SYSROOT:-}$TARGETPATH/lib/libdbus-1.a 2>/dev/null | grep -q "T dbus_bus_get" && echo "nm: dbus_bus_get OK"
-    strings ${XX_SYSROOT:-}$TARGETPATH/bin/dbus-daemon | grep -q "1.16.4" && echo "strings: version 1.16.4 OK"
-    ls -lh ${XX_SYSROOT:-}$TARGETPATH/bin/dbus-daemon ${XX_SYSROOT:-}$TARGETPATH/bin/dbus-send ${XX_SYSROOT:-}$TARGETPATH/bin/dbus-launch ${XX_SYSROOT:-}$TARGETPATH/lib/libdbus-1.a
+    xx-verify --static $TARGETPATH/bin/dbus-send 2>/dev/null && echo "dbus-send static OK" || echo "!! dbus-send not static"
+    xx-verify --static $TARGETPATH/bin/dbus-launch 2>/dev/null && echo "dbus-launch static OK" || echo "!! dbus-launch not static"
+    nm $TARGETPATH/lib/libdbus-1.a 2>/dev/null | grep -q "T dbus_bus_get" && echo "nm: dbus_bus_get OK"
+    strings $TARGETPATH/bin/dbus-daemon | grep -q "1.16.4" && echo "strings: version 1.16.4 OK"
+    ls -lh $TARGETPATH/bin/dbus-daemon $TARGETPATH/bin/dbus-send $TARGETPATH/bin/dbus-launch $TARGETPATH/lib/libdbus-1.a
 }
 
 # 旧方法别名（1.12.26 Autotools，保留可调；默认入口走 dbus_1_16_4）
@@ -346,6 +367,11 @@ full-send)
 dbus|dbus-send|dbus-launch)
     # 默认走新 1.16.4（Meson 全建 daemon/send/launch/lib）；旧 1.12.26 方法保留可调（dbus_1_12_26）
     oneBuild dbus_1_16_4
+    ;;
+dbus_glib)
+    # 2026-12-04 用户拍板「参考其他库装法」：库走 doExec 直调（同 gtop/wnck/startup-notification），
+    #   不 oneBuild → 不写 .buildinfo.txt（TARGETPATH 已去，装 /usr/local 标准位）。
+    doExec dbus_glib || exit 1
     ;;
 full-glib)
     doExec dbus_glib || exit 1

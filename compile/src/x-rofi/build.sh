@@ -108,6 +108,13 @@ build_dep(){
   mkdir -p $SRCROOT/build-$srcdir
   tar xzf /tmp/$tarball -C $SRCROOT/build-$srcdir --strip-components=1
   cd $SRCROOT/build-$srcdir
+  # 2026-11-27 修复: 老 config.sub 不认 *-alpine-linux-musl (startup-notification-0.12 arm64 挂) → 交叉换 automake 1.16 新版。
+  # 新版向后兼容; native 无需替换. 作用于本函数所有依赖, 安全。
+  if [ -n "$XX_CROSS_FILE" ]; then
+    for f in config.sub config.guess; do
+      test -f /usr/share/automake-1.16/$f && cp -f /usr/share/automake-1.16/$f ./$f
+    done
+  fi
   test -x ./configure || { autoreconf -fi 2>&1 || { log "autoreconf FAILED: $srcdir"; return 1; }; }
   # 2026-11-25 交叉: --host + DESTDIR 落 sysroot; native CROSS_HOST/XX_DESTDIR 空零影响.
   ./configure --enable-static --disable-shared --prefix=/usr/local $CROSS_HOST 2>&1 \
@@ -161,7 +168,7 @@ b_deps(){
   if [ -n "$XX_CROSS_FILE" ]; then
     build_xkbcommon_cross || { log "b_deps FAILED: xkbcommon (cross)"; exit 1; }
   else
-    # 临时补装(2026-11-27 19:50): native 缺 libxkbcommon → libnkutils disabler → meson 静默丢 rofi 目标(四章2.2)。
+    # TODO2611 临时补装(2026-11-27 19:50): native 缺 libxkbcommon → libnkutils disabler → meson 静默丢 rofi 目标(四章2.2)。
     #   根因=方案B 公共库 native/cross 差异: u-gtk native apkdeps 未装 libxkbcommon(仅 cross xx-apk 装)。
     #   TEMP(专题): 公共库 native/cross 对称处理后再移除本补装, 恢复 ": # 公共库统一装" 原逻辑。
     apk add --no-cache libxkbcommon-dev libxkbcommon-static
