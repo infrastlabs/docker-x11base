@@ -228,8 +228,22 @@ function pulseaudio(){
 
   log "Install PULSEAUDIO..."
   # make;
-  make install ${XX_DESTDIR:-};
-  for _a in $(find $SRCROOT/pulseaudio/src -name 'libpulse*.a' 2>/dev/null); do cp "$_a" ${XX_SYSROOT:-}/usr/lib/ 2>/dev/null || true; done
+  # 2026-11-28 拍板A：运行时数据装最终 $TARGETPATH（去 DESTDIR——交叉下 ${XX_DESTDIR:-} 会把全部产物
+  #   推入 $XX_SYSROOT 前缀，最终镜像 $TARGETPATH 空→arm64 无程序）。
+  #   make install 无 DESTDIR → 全部产物落 $TARGETPATH（bin/share=运行时 进最终镜像；lib/include/.pc=构建产物）。
+  # 2026-11-29 补（06b69236 漏项回归）：.a/.pc/头 须另 cp 进 sysroot 供下游交叉构建
+  #   （pasystray/pavucontrol 经 PULSE_PC=$XX_SYSROOT$TARGETPATH/lib/pkgconfig、XX_LIBS_PREFIX=$XX_SYSROOT
+  #   找 libpulse——06b69236 只 cp .a 到 $XX_SYSROOT/usr/lib（路径错）且漏 .pc/头，下游 configure
+  #   报 "Package libpulse not found" 回归。此处按 x-dbus 同款拍板A 把 lib+include 复制到
+  #   $XX_SYSROOT$TARGETPATH（=修复前 DESTDIR 落点），lib 内含 .a/.pc/lib/pulseaudio 相对结构全保）。
+  make install;
+  if [ -n "$XX_SYSROOT" ]; then
+    mkdir -p $XX_SYSROOT$TARGETPATH
+    cp -a $TARGETPATH/lib $TARGETPATH/include $XX_SYSROOT$TARGETPATH/ 2>/dev/null || true
+    log "pulseaudio 库/头已装 sysroot ($XX_SYSROOT$TARGETPATH/lib)"
+    ls $XX_SYSROOT$TARGETPATH/lib/pkgconfig/*.pc 2>/dev/null | head -5
+    ls $XX_SYSROOT$TARGETPATH/lib/libpulse*.a 2>/dev/null
+  fi
   xx_la_fix
 
   # view
