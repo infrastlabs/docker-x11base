@@ -404,7 +404,8 @@ cache)
     ;;
 b_deps)
     # gtk2 静态库：确保最新（base 镜像 builder-gtk224 可能旧，u-gtk 有更新则重编）。
-    doExec ensure_gtk_libs || exit 1
+    # doExec ensure_gtk_libs || exit 1        ##261130:交叉编译模式后，img瘦身不留中间产物。旧增量模式已废弃无用了;
+    
     # dbus / dbus-glib（xfce 库栈与 app 静态链依赖，x-dbus 建到 /usr/local/static/dbus[/-glib]）。
     # 注意：x-dbus 的 ${TARGETPATH:-...} 回退会被 common.sh 默认(static_temp1)/调用方污染——必须显式传对。
     # 注意：TARGETPATH=... doExec func 不生效(dash 函数前缀 env 不传到子进程)，故经 env 显式传（env 前缀在 doExec 内仍会 word-split，但 TARGETPATH=... 无空格，安全）。
