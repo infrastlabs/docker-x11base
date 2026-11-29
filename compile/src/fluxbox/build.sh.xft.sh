@@ -165,7 +165,7 @@ cache)
     # down_catfile ${FDKAAC_URL} > /dev/null
     ;;
 full)
-    fluxbox
+    doExec fluxbox || exit 1
     ;;
 *) #compile
     oneBuild $1
@@ -173,28 +173,28 @@ full)
 esac
 exit 0
 
-# STEPS
-docker run -it --rm -v /mnt:/mnt2  infrastlabs/x11-base:builder sh
-apk add git gawk
-cd /mnt2/docker-x11base/compile/src/
-git pull
+# # STEPS
+# docker run -it --rm -v /mnt:/mnt2  infrastlabs/x11-base:builder sh
+# apk add git gawk
+# cd /mnt2/docker-x11base/compile/src/
+# git pull
 
-export TARGETPATH=/usr
-bash _ex/fontconfig/build.sh 
-# bash _ex/fontconfig/build.sh
-cp $SRCROOT/fontconfig-install/usr/lib/libfontconfig.a /usr/lib/
-bash x-xrdp/build.sh libxrandr #不指定，内部即需要
-bash fluxbox/build.sh.xft.sh fluxbox
+# export TARGETPATH=/usr
+# bash _ex/fontconfig/build.sh 
+# # bash _ex/fontconfig/build.sh
+# cp $SRCROOT/fontconfig-install/usr/lib/libfontconfig.a /usr/lib/
+# bash x-xrdp/build.sh libxrandr #不指定，内部即需要
+# bash fluxbox/build.sh.xft.sh fluxbox
 
 
-# RUN
-mkdir -p /usr/local/static
-ln -s  /mnt2/usr-local-static-cp/tigervnc /usr/local/static/tigervnc
-/usr/local/static/tigervnc/bin/Xvnc :21 &
-export DISPLAY=:21
+# # RUN
+# mkdir -p /usr/local/static
+# ln -s  /mnt2/usr-local-static-cp/tigervnc /usr/local/static/tigervnc
+# /usr/local/static/tigervnc/bin/Xvnc :21 &
+# export DISPLAY=:21
 
-# 启动OK; 无font错 (fluxbox@alpine: 之前已装??:未装 @buidler)
-# 之前的export TARGETPATH=/usr<< fontconfig; 导致直接装在usr下面了
-/mnt2/docker-x11base/compile/src # ls -lh $SRCROOT/fluxbox/fluxbox
--rwxr-xr-x    1 root     root       12.0M Nov  7 14:59 $SRCROOT/fluxbox/fluxbox
-/mnt2/docker-x11base/compile/src # $SRCROOT/fluxbox/fluxbox
+# # 启动OK; 无font错 (fluxbox@alpine: 之前已装??:未装 @buidler)
+# # 之前的export TARGETPATH=/usr<< fontconfig; 导致直接装在usr下面了
+# /mnt2/docker-x11base/compile/src # ls -lh $SRCROOT/fluxbox/fluxbox
+# -rwxr-xr-x    1 root     root       12.0M Nov  7 14:59 $SRCROOT/fluxbox/fluxbox
+# /mnt2/docker-x11base/compile/src # $SRCROOT/fluxbox/fluxbox
