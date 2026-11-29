@@ -148,11 +148,13 @@ RUN mkdir -p $TARGETPATH; \
   test "yes" != "$COMPILE_FLUX" && exit 0 || echo doMake; \
   sh /src/x-xrdp/build.sh libxrandr; \
   # sh /src/fluxbox/build.sh fluxbox; \
-    export TARGETPATH=/usr; \
-    bash /src/_ex/fontconfig/build.sh ; \
-    # bash _ex/fontconfig/build.sh
-    cp /tmp/fontconfig-install/usr/lib/libfontconfig.a /usr/lib/; \
-    export TARGETPATH=/usr/local/static/fluxbox; \
+    \
+    ##_ex/fontconfig
+    # export TARGETPATH=/usr; \
+    # bash /src/_ex/fontconfig/build.sh ; \
+    # cp /tmp/fontconfig-install/usr/lib/libfontconfig.a /usr/lib/; \
+    # export TARGETPATH=/usr/local/static/fluxbox; \
+    \
     bash /src/fluxbox/build.sh.xft.sh fluxbox; \
   \
   find ${TARGETPATH} -type f |grep -E "/bin|/sbin" |sort |head -3; 
@@ -602,7 +604,7 @@ RUN export domain="mirrors.ustc.edu.cn"; \
 
 # Add files.
 # COPY --link --from=tigervnc /tmp/tigervnc-install/usr/bin/Xvnc /rootfs/usr/bin/
-# COPY --from=ff /rootfs /rootfs
+COPY --from=ff /rootfs /rootfs
 
 # view01
 # find |while read one; do md5sum..; echo "$md5|$one" > list-$rq-f.txt; done
