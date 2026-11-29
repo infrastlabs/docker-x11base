@@ -322,7 +322,12 @@ function dbus_1_16_4(){
     cp -a $TARGETPATH/lib/libdbus-1.a $XX_SYSROOT$TARGETPATH/lib/ 2>/dev/null || true
     cp -a $TARGETPATH/lib/pkgconfig/dbus-1.pc $XX_SYSROOT$TARGETPATH/lib/pkgconfig/ 2>/dev/null || true
     cp -a $TARGETPATH/include/dbus-1.0 $XX_SYSROOT$TARGETPATH/include/ 2>/dev/null || true
-    cp -a $TARGETPATH/lib/dbus-1.0/include/dbus-arch-deps.h $XX_SYSROOT$TARGETPATH/lib/dbus-1.0/include/ 2>/dev/null || true
+    # 2026-11-30(4.4.1): dbus-glib 交叉编译 dbus.h 内 #include <dbus/dbus-arch-deps.h>——该头
+    #   ninja install 实际落 ${libdir}/dbus-1.0/include/dbus/（含 dbus/ 子目录），不在 ${includedir}/dbus-1.0/dbus/；
+    #   dbus-1.pc Cflags 只 -I${includedir}/dbus-1.0 → <dbus/dbus-arch-deps.h> 解析到后者，
+    #   sysroot 缺该处 → arm64 v-xfce4 dbus_glib rc=1。补齐：lib/.../include/dbus/ 整树 → 两处。
+    cp -a $TARGETPATH/lib/dbus-1.0/include/. $XX_SYSROOT$TARGETPATH/include/dbus-1.0/ 2>/dev/null || true
+    cp -a $TARGETPATH/lib/dbus-1.0/include/. $XX_SYSROOT$TARGETPATH/lib/dbus-1.0/include/ 2>/dev/null || true
     log "dbus 库/头已装 sysroot ($XX_SYSROOT$TARGETPATH/lib)"
   fi
 
