@@ -10,7 +10,9 @@ cat $cur/*file*.txt |grep -Ev "^#|^$" |while read one; do
 done
 
 # upx ###########################################
-ln -s /rootfs/usr/local/static/3rd/bin/upx /bin/upx
+# 261130: UPX_BIN 可env覆盖(默认shipped的3rd/bin/upx); files1 跑amd64时注入 /tmp/upx-amd64
+UPX_BIN=${UPX_BIN:-/rootfs/usr/local/static/3rd/bin/upx}
+ln -s "$UPX_BIN" /bin/upx
 upx -V
 # root@tenvm2:/usr/local/static/3rd# tree -h
 # |-- [4.0K]  bin
@@ -21,18 +23,19 @@ upx -V
 #     |-- [ 13M]  frpc
 #     |-- [ 15M]  frps
 #     `-- [ 24K]  tini
+ulog=/rootfs/usr/local/static/upx.log; : > $ulog
 find /rootfs/usr/local/static -type f |grep -E "/sbin/|/bin/" |grep -v "/3rd/bin/upx" |sort |while read one; do
   # 只 upx ELF 二进制；脚本(shebang #!)跳过——UPX --shell 压 bash/sh 脚本运行会坏(genentries 报 can: command not found)
   # 纯 bash 内置判文件头魔数(零外部命令, 不依赖 file/od): read -N4 读前4字节, = \177ELF 才是 ELF
   magic=""; IFS= read -r -N4 magic < "$one" 2>/dev/null || true
   test "$magic" = "$(printf '\177ELF')" || { echo -e "\n[skip script] $one"; continue; }
-  echo -e "\n[upx] $one"
-  du -sh $one
+  s1=$(du -sh $one |awk '{print $1}')
   upx -7 $one > /dev/null 2>&1 #-7: ref webhookd
-  du -sh $one
+  s2=$(du -sh $one |awk '{print $1}')
+  echo "[upx] $one {$s1>$s2}" >> $ulog
 done
 
-# link-bin,sbin ###########################################
+# link-bin,sbin applications,desktop-directories##################
   rm -rf  /rootfs/usr/bin /rootfs/usr/sbin
   rfs=/rootfs/; mkdir -p ${rfs}usr/bin ${rfs}usr/sbin
   cd ${rfs}; echo -e "\n[link] ${rfs}usr/sbin/ ${rfs}usr/bin/"
@@ -42,6 +45,10 @@ done
   mkdir -p usr/share/applications; \
   find usr/local/static/ -type f |grep "/applications/" |grep -E "\.desktop$" |sort | \
     while read one; do ln -s /$one usr/share/applications/; done; 
+  # link usr/share/desktop-directories (261130: OpenWith 分组名——.directory 里才有组标题 Name=)
+  mkdir -p usr/share/desktop-directories; \
+  find usr/local/static/ -type f |grep "/desktop-directories/" |grep -E "\.directory$" |sort | \
+    while read one; do ln -s /$one usr/share/desktop-directories/; done; 
 
 # link-openbox-theme ###########################################
 find  /rootfs/usr/local/static/openbox/share/ -type d |grep openbox-3 |while read one; do
