@@ -107,7 +107,7 @@ FROM scratch AS res
 # ARG COMPILE_IMG=alpine-compile
 # FROM registry.cn-shenzhen.aliyuncs.com/infrastlabs/x11-base:${COMPILE_IMG} AS bin2
 FROM ${REPO}infrastlabs/x11-base:${COMPILE_IMG} AS bin2
-FROM registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:library--alpine---3.13.12 AS files1
+FROM --platform=linux/amd64 registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:library--alpine---3.13.12 AS files1
   # files1: 三方文件, files2: src编译
   # xz-utils > xz
   ARG TARGETPLATFORM
@@ -152,6 +152,11 @@ FROM registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:library--alpine---3.13.12
   cd /tmp; curl -fSL -k -O https://github.com/upx/upx/releases/download/v4.2.2/$file; \
   upack=/tmp/unpack-upx; mkdir -p $upack; tar -Jxf $file -C $upack --strip-components 1; \
   \cp -a $upack/upx $third/bin/; rm -rf $file $upack; $third/bin/upx -V; \
+  # 261130: files1 跑 amd64(见 FROM), 压缩upx须amd64(目标arch upx在amd64宿主不能执行); 目标arch upx仍shipped(上方), amd64 upx给clear.sh(UPX_BIN=/tmp/upx-amd64)
+  file=upx-4.2.2-amd64_linux.tar.xz; \
+  cd /tmp; curl -fSL -k -O https://github.com/upx/upx/releases/download/v4.2.2/$file; \
+  upack=/tmp/unpack-upx-amd64; mkdir -p $upack; tar -Jxf $file -C $upack --strip-components 1; \
+  \cp -a $upack/upx /tmp/upx-amd64; rm -rf $file $upack; /tmp/upx-amd64 -V; \
   # curl-static
   # https://github.com/moparisthebest/static-curl/releases/download/v7.69.1/curl-aarch64
   case ${TARGETPLATFORM} in \
@@ -194,7 +199,7 @@ FROM registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:library--alpine---3.13.12
   COPY --from=bin2 /rootfs /rootfs/
   RUN rm -rf /rootfs/usr/local/xrdp /rootfs/usr/local/tigervnc
   ADD src/static/clear /tmp/static-clear
-  RUN bash /tmp/static-clear/clear.sh
+  RUN export UPX_BIN=/tmp/upx-amd64; bash /tmp/static-clear/clear.sh
   
 
 
