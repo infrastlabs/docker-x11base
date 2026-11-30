@@ -1,9 +1,9 @@
 #!/bin/sh
-# analyze.sh — 静态产物分析 + 报告（单架构, 事后快照）
-# 与 xx-clear.sh 同目录；给 Dockerfile.builder.gtk224.xx 构建后调用，判定该架构产物成败。
+# report-lib.sh — 静态产物分析 + 报告（单架构, 事后快照）
+# 位于 compile/src/ 根(原 u-gtk/analyze.sh, 2026-11-30 迁出)；给 Dockerfile.builder.gtk224.xx 构建后调用，判定该架构产物成败。
 #
 # 用法:
-#   analyze.sh <chain> <arch>            # 输出到 stdout; Dockerfile 重定向 /report/u-gtk-$tag.txt
+#   report-lib.sh <chain> <arch>         # 输出到 stdout; Dockerfile 重定向 /report/u-gtk-$tag.txt
 #     chain: gtk224 (关键产物 libgtk-x11-2.0.a) / gtkmm224 (libgtkmm-2.4.a)
 #     arch:  amd64 | arm64 | arm/v7      # tag 自动映射 amd64/arm64/arm-v7(除斜杠)
 #
@@ -13,8 +13,8 @@
 #   - 容错: 分析不因单步失败中断(仅记录); 关闭 set -e(common.sh 内开启)。
 #   - 调用方(Dockerfile)已 export WS=/tmp/ws-<链>-$tag + WS_LOCK=1, 本脚本尊重不覆盖。
 
-chain=${1:?usage: analyze.sh <chain> <arch>}
-arch=${2:?usage: analyze.sh <chain> <arch>}
+chain=${1:?usage: report-lib.sh <chain> <arch>}
+arch=${2:?usage: report-lib.sh <chain> <arch>}
 SRC=$(dirname "$0")
 
 case "$chain" in
@@ -32,7 +32,8 @@ esac
 # 交叉环境初始化得 XX_SYSROOT/UGTK_NS(WS 由调用方 export, 尊重不覆盖)
 unset XX_SYSROOT XX_CROSS_FILE XX_TRIPLE XX_MARCH
 export TARGETPLATFORM=linux/$arch
-. "$SRC/../common.sh" 2>/dev/null || true
+# 位于 /src 根: common.sh 同级, xx-clear.sh 在 u-gtk/ 下
+. "$SRC/common.sh" 2>/dev/null || true
 xx_cross_init 2>/dev/null || true
 set +e   # 分析容错: 关闭 set -e(common.sh 内开启)
 
@@ -44,7 +45,7 @@ echo "date: $(date '+%Y-%m-%d %H:%M')   tag: $tag   target: linux/$arch   sysroo
 
 ok=0
 if [ -f "$KEY" ]; then
-  ac=$(sh "$SRC/xx-clear.sh" archcheck "$KEY" "$want" 2>&1)
+  ac=$(sh "$SRC/u-gtk/xx-clear.sh" archcheck "$KEY" "$want" 2>&1)
   if [ $? -eq 0 ]; then
     ok=1; echo "KEY  $KEY  OK (archcheck $want)"
   else
