@@ -227,6 +227,28 @@ function apk {
 # export CC=clang
 # export CXX=clang++
 # 通过$1, 调用各xx/build.sh内对应的: imlib2, xlunch等方法块;
+# buildinfo_write: 写 $TARGETPATH/.buildinfo.txt —— 构建批次信息 + 完整产物 md5 清单。
+#   供 view02 report-app.sh 判 new/old：build_id == 本轮 BUILDID 者为「本轮重建」。逻辑外置，
+#   report-app.sh 本身不改（2.4 拍板）。
+#   在 amd64 构建阶段执行（各组件交叉编译产物已就位），统计快，可写全量 md5。
+function buildinfo_write(){
+  [ -d "${TARGETPATH:-}" ] || return 0
+  local bi=$TARGETPATH/.buildinfo.txt
+  local comp=${1:-$(basename "$TARGETPATH")}
+  {
+    echo "# .buildinfo.txt — 构建批次信息（common.sh oneBuild 生成；view02 report-app.sh 判 new/old 用）"
+    echo "build_id=${BUILDID:-}"
+    echo "build_time=$(date '+%Y-%m-%d %H:%M:%S')"
+    echo "component=$comp"
+    echo "arch=${UGTK_NS:-native}"
+    echo "targetpath=$TARGETPATH"
+    echo "# md5  <relative-path>  (产物全量文件摘要; 排除本文件)"
+    find "$TARGETPATH" -type f ! -name '.buildinfo.txt' 2>/dev/null | sort \
+      | while read -r f; do
+          printf '%s  %s\n' "$(md5sum "$f" 2>/dev/null | cut -d' ' -f1)" "${f#$TARGETPATH/}"
+        done
+  } > "$bi" 2>/dev/null || true
+}
 function oneBuild(){
     # 2026-11-26(3.1.5): ${LOGS:-...} 尊重外部已导出 LOGS(全仓无此用法, 仅防御)；回退值加 /$UGTK_NS 区分架构,
     #   并行三分支各自 .logs/<arch>/doExec 树, 根治 doExec_check 串味; 不再无条件覆盖(原 LOGS=$TARGETPATH/../.logs)。
@@ -247,6 +269,7 @@ function oneBuild(){
     else
         echo "err 0, pass"
     fi
+    buildinfo_write "$1"   # 2026-11-30: 写 .buildinfo.txt（build_id+时间+md5 清单），供 view02 报告判 new/old
     print_time_cost "$1" $begin_time || true
     return $rc
 }
