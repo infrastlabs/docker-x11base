@@ -41,7 +41,7 @@
          /* Replace spaces with underscore in name for xfconf compatibility */
          g_strcanon(randr->priv->output_info[m]->name, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_<>", '_');
      }
-@@ -396,100 +399,86 @@
+@@ -396,100 +399,109 @@
                          XfconfChannel *channel,
                          guint          output)
  {
@@ -57,6 +57,7 @@
 -    g_return_if_fail (XFCONF_IS_CHANNEL (channel));
      g_return_if_fail (output < randr->noutput);
 +}
++
  
 -    /* save the device name */
 -    g_snprintf (property, sizeof (property), "/%s/%s", scheme,
@@ -70,9 +71,21 @@
 -    g_snprintf (property, sizeof (property), "/%s/%s/Active", scheme,
 -                randr->priv->output_info[output]->name);
 -    xfconf_channel_set_bool (channel, property, mode != NULL);
--
+ 
 -    if (mode == NULL)
--        return;
++static void
++xfce_randr_apply_native (XfceRandr *randr)
++{
++    Display *xdisplay;
++    XRRScreenResources *resources;
++    guint m;
++    int fb_w = 0, fb_h = 0;
++
++    g_return_if_fail (randr != NULL);
++    xdisplay = GDK_DISPLAY_XDISPLAY (randr->priv->display);
++    resources = randr->priv->resources;
++    if (G_UNLIKELY (xdisplay == NULL || resources == NULL || randr->priv->output_ids == NULL))
+         return;
  
 -    /* save the resolution */
 -    str_value = g_strdup_printf ("%dx%d", mode->width, mode->height);
@@ -85,7 +98,7 @@
 -    g_snprintf (property, sizeof (property), "/%s/%s/RefreshRate", scheme,
 -                randr->priv->output_info[output]->name);
 -    xfconf_channel_set_double (channel, property, mode->rate);
- 
+-
 -    /* convert the rotation into degrees */
 -    switch (randr->rotation[output] & XFCE_RANDR_ROTATIONS_MASK)
 -    {
@@ -94,33 +107,28 @@
 -        case RR_Rotate_270: degrees = 270; break;
 -        default:            degrees = 0;   break;
 -    }
-+static void
-+xfce_randr_apply_native (XfceRandr *randr)
-+{
-+    Display *xdisplay;
-+    XRRScreenResources *resources;
-+    guint m;
-+    int fb_w = 0, fb_h = 0;
- 
+-
 -    /* save the rotation in degrees */
 -    g_snprintf (property, sizeof (property), "/%s/%s/Rotation", scheme,
 -                randr->priv->output_info[output]->name);
 -    xfconf_channel_set_int (channel, property, degrees);
-+    g_return_if_fail (randr != NULL);
-+    xdisplay = GDK_DISPLAY_XDISPLAY (randr->priv->display);
-+    resources = randr->priv->resources;
-+    if (G_UNLIKELY (xdisplay == NULL || resources == NULL || randr->priv->output_ids == NULL))
-+        return;
- 
+-
 -    /* convert the reflection into a string */
 -    switch (randr->rotation[output] & XFCE_RANDR_REFLECTIONS_MASK)
-+    /* 计算新 fb 尺寸（所有启用 output 的 mode 并集，仿 xrandr fb_width/fb_height） */
-+    for (m = 0; m < randr->noutput; m++)
-     {
+-    {
 -        case RR_Reflect_X:              str_value = "X";  break;
 -        case RR_Reflect_Y:              str_value = "Y";  break;
 -        case RR_Reflect_X|RR_Reflect_Y: str_value = "XY"; break;
 -        default:                        str_value = "0";  break;
+-    }
+-
+-    /* save the reflection string */
+-    g_snprintf (property, sizeof (property), "/%s/%s/Reflection", scheme,
+-                randr->priv->output_info[output]->name);
+-    xfconf_channel_set_string (channel, property, str_value);
++    /* 计算新 fb 尺寸（所有启用 output 的 mode 并集，仿 xrandr fb_width/fb_height） */
++    for (m = 0; m < randr->noutput; m++)
++    {
 +        const XfceRRMode *mode;
 +        if (randr->mode[m] == None)
 +            continue;
@@ -131,18 +139,9 @@
 +            fb_w = (int) mode->width;
 +        if (fb_h < (int) mode->height)
 +            fb_h = (int) mode->height;
-     }
++    }
 +    if (G_UNLIKELY (fb_w <= 0 || fb_h <= 0))
 +        return;
- 
--    /* save the reflection string */
--    g_snprintf (property, sizeof (property), "/%s/%s/Reflection", scheme,
--                randr->priv->output_info[output]->name);
--    xfconf_channel_set_string (channel, property, str_value);
-+    /* 先设 screen 尺寸（仿 xrandr screen_apply；Xvnc 改分辨率必需） */
-+    XRRSetScreenSize (xdisplay, DefaultRootWindow (xdisplay),
-+                      fb_w, fb_h,
-+                      DisplayWidthMM (xdisplay, 0), DisplayHeightMM (xdisplay, 0));
  
 -#ifdef HAS_RANDR_ONE_POINT_THREE
 -    /* is it the primary output? */
@@ -151,12 +150,28 @@
 -    xfconf_channel_set_bool (channel, property,
 -                             randr->status[output] == XFCE_OUTPUT_STATUS_PRIMARY);
 -#endif
-+    /* 再设每个开启 output 的 mode/position/rotation（免 xfsettingsd 中转） */
++    /* 先禁用"新几何不 fits 新屏"的 crtc（仿 xrandr crtc_disable + xfsettingsd workaround_crtc_size）。
++     * 否则往小了改（旧 crtc 尺寸 > 新 fb 尺寸）时 Xvnc 拒绝缩屏 → XRRSetScreenSize 无效（看似不生效）；
++     * 且 GDK 处理 RRScreenChangeNotify 用陈旧 RROutput 缓存调 XRRListOutputProperties → BadMatch minor 7
++     * （被 xds_x_error_handler 捕获并 ignored，打印 "xds: ignored RandR BadMatch"）。 */
 +    for (m = 0; m < randr->noutput; m++)
 +    {
-+        RROutput out_id;
 +        RRCrtc crtc;
-+        guint n;
++        XRRCrtcInfo *crtc_info;
++        if (randr->mode[m] == None)
++            continue;
++        crtc = randr->priv->output_info[m]->crtc;
++        if (crtc == None)
++            continue;
++        crtc_info = XRRGetCrtcInfo (xdisplay, resources, crtc);
++        if (crtc_info == NULL)
++            continue;
++        if ((int) (crtc_info->x + crtc_info->width) > fb_w ||
++            (int) (crtc_info->y + crtc_info->height) > fb_h)
++            XRRSetCrtcConfig (xdisplay, resources, crtc, CurrentTime,
++                              0, 0, None, RR_Rotate_0, NULL, 0);
++        XRRFreeCrtcInfo (crtc_info);
++    }
  
 -    /* save the position */
 -    g_snprintf (property, sizeof (property), "/%s/%s/Position/X", scheme,
@@ -165,6 +180,19 @@
 -    g_snprintf (property, sizeof (property), "/%s/%s/Position/Y", scheme,
 -                randr->priv->output_info[output]->name);
 -    xfconf_channel_set_int (channel, property, MAX (randr->position[output].y, 0));
+-}
++    /* 先设 screen 尺寸（仿 xrandr screen_apply；Xvnc 改分辨率必需） */
++    XRRSetScreenSize (xdisplay, DefaultRootWindow (xdisplay),
++                      fb_w, fb_h,
++                      DisplayWidthMM (xdisplay, 0), DisplayHeightMM (xdisplay, 0));
+ 
++    /* 再设每个开启 output 的 mode/position/rotation（免 xfsettingsd 中转） */
++    for (m = 0; m < randr->noutput; m++)
++    {
++        RROutput out_id;
++        RRCrtc crtc;
++        guint n;
+ 
 +        if (randr->mode[m] == None)
 +            continue;
 +        n = randr->priv->output_ids[m];
@@ -180,10 +208,8 @@
 +                          &out_id, 1);
 +    }
 +    XFlush (xdisplay);
- }
++}
  
--
--
  void
  xfce_randr_apply (XfceRandr     *randr,
                    const gchar   *scheme,
