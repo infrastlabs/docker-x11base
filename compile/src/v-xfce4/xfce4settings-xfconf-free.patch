@@ -66,7 +66,7 @@
      g_return_if_fail (output < randr->noutput);
  
      /* save the device name */
-@@ -480,16 +495,56 @@
+@@ -480,16 +495,79 @@
  
  
  
@@ -76,6 +76,7 @@
 +    Display *xdisplay;
 +    XRRScreenResources *resources;
 +    guint m;
++    int fb_w = 0, fb_h = 0;
 +
 +    g_return_if_fail (randr != NULL);
 +    xdisplay = GDK_DISPLAY_XDISPLAY (randr->priv->display);
@@ -83,7 +84,29 @@
 +    if (G_UNLIKELY (xdisplay == NULL || resources == NULL || randr->priv->output_ids == NULL))
 +        return;
 +
-+    /* 直接应用每个开启 output 的 mode/position/rotation（免 xfsettingsd 中转） */
++    /* 计算新 fb 尺寸（所有启用 output 的 mode 并集，仿 xrandr fb_width/fb_height） */
++    for (m = 0; m < randr->noutput; m++)
++    {
++        const XfceRRMode *mode;
++        if (randr->mode[m] == None)
++            continue;
++        mode = xfce_randr_find_mode_by_id (randr, m, randr->mode[m]);
++        if (mode == NULL)
++            continue;
++        if (fb_w < (int) mode->width)
++            fb_w = (int) mode->width;
++        if (fb_h < (int) mode->height)
++            fb_h = (int) mode->height;
++    }
++    if (G_UNLIKELY (fb_w <= 0 || fb_h <= 0))
++        return;
++
++    /* 先设 screen 尺寸（仿 xrandr screen_apply；Xvnc 改分辨率必需） */
++    XRRSetScreenSize (xdisplay, DefaultRootWindow (xdisplay),
++                      fb_w, fb_h,
++                      DisplayWidthMM (xdisplay, 0), DisplayHeightMM (xdisplay, 0));
++
++    /* 再设每个开启 output 的 mode/position/rotation（免 xfsettingsd 中转） */
 +    for (m = 0; m < randr->noutput; m++)
 +    {
 +        RROutput out_id;
