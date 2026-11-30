@@ -688,6 +688,8 @@ RUN rm -rf  /rootfs/bin /rootfs/sbin;
 # RUN find /rootfs${STATIC} -type f |sort
 # 2026-11-30(2.7 定案): 两份报告统一在此出。BUILDID 判 new/old，EX_REPORT_APP 双向互补，report-app.sh 零改动。
 #   app-new = 本轮重建(build_id==$BUILDID)；app-old = 全量 − new。原 find|wc / du / NOCACHE 保留，往后追加。
+# 2026-11-30(2.9 定案): app-new 事后滤掉逐组件 `-- SKIP <c> (EX_REPORT_APP)` 行；表头/汇总 EXCLUDED 保留(2.9 ③)。
+#   old 报告不过滤(保留 SKIP 记录)；report-app.sh 零改动。LIB-SKIP/SKIP-JUNK 是 SKIP- 不受影响。
 RUN find /rootfs${STATIC} -type f |sort |wc; \
   du -sh /rootfs${STATIC}/*; \
   cat /tmp/NOCACHE; \
@@ -698,6 +700,7 @@ RUN find /rootfs${STATIC} -type f |sort |wc; \
   OLDLIST=$(comm -23 /tmp/.full.txt /tmp/.new.txt | paste -sd,); \
   echo "[report] BUILDID=$BUILDID"; echo "[report] NEW=[$NEWLIST]"; echo "[report] OLD=[$OLDLIST]"; \
   EX_REPORT_APP="$OLDLIST" sh /usr/local/bin/report-app.sh amd64 $S > $RPT/app-new.txt 2>&1; \
+  grep -v 'SKIP .*EX_REPORT_APP' $RPT/app-new.txt > $RPT/.t && mv $RPT/.t $RPT/app-new.txt; \
   EX_REPORT_APP="$NEWLIST" sh /usr/local/bin/report-app.sh amd64 $S > $RPT/app-old.txt 2>&1; \
   echo "[report] app-new: $(tail -1 $RPT/app-new.txt)"; \
   echo "[report] app-old: $(tail -1 $RPT/app-old.txt)"
@@ -707,7 +710,7 @@ RUN find /rootfs${STATIC} -type f |sort |wc; \
 ARG BUILDDATE
 LABEL \
   github.com.infrastlabs.docker-x11base.vendor=Infrastlabs \
-  github.com.infrastlabs.docker-x11base.release="production" \
+  github.com.infrastlabs.docker-x11base.release="prod" \
   github.com.infrastlabs.docker-x11base.version="v26.11" \
   github.com.infrastlabs.docker-x11base.maintainer="sam <sldevsir@126.com>" \
   github.com.infrastlabs.docker-x11base.builtdate="$BUILDDATE"
