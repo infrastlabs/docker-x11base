@@ -84,6 +84,8 @@ function libfm(){
     git apply /src/v-pcmanfm/libfm-quickexec.patch
     # 2026-11-23 项目场景: 屏蔽 cdrom/usb 侧栏设备（当下及项目用不着，按名称/挂载点过滤）
     git apply /src/v-pcmanfm/libfm-hide-cdrom-usb.patch
+    # 261130: OpenWith 对话框默认展开所有顶级分组（组默认折叠，一进来只见三角箭头没名字）
+    git apply /src/v-pcmanfm/libfm-app-menu-expand.patch
     # attempted static link of dynamic object `/usr/lib/libmenu-cache.so'
     #ref_pcmanfm.md>> # 改动态编译：OK
     export LDFLAGS="-Wl,--strip-all -Wl,--as-needed"
