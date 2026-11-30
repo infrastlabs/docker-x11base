@@ -1,12 +1,17 @@
 ARG COMPILE_IMG=alpine-compile
 ARG REPO=
+# BUILDID: 构建批次号（buildx --build-arg 传入，取 gh actions run id 或时间串；唯一+递增）。写到各组件
+#   .buildinfo.txt（见 common.sh oneBuild），供 view02 report-app.sh 判定 new/old（本轮重建 = build_id 相同）。
+ARG BUILDID
 # BUILDPLATFORM: global-scope 声明(不给默认值)——FROM --platform=$BUILDPLATFORM 需其解析。
 # buildx(CI)自动注入真实 build 平台;本地 docker build 用 --build-arg BUILDPLATFORM=linux/amd64 传入。
 ARG BUILDPLATFORM
 # split to basemm, for former validate: like geany with gtk's theme/icon/print/input/..
 FROM --platform=$BUILDPLATFORM ${REPO}infrastlabs/x11-base:alpine-builder-gtk224-3 AS base
   ARG TARGETPLATFORM
+  ARG BUILDID
   ENV CACHE=/usr/local/static/.cache
+  ENV BUILDID=${BUILDID}
   RUN apk update; apk add gawk git; \
     xx-apk add musl-dev gcc
   ##Close SSL Verify, for hubProxy's clone; ref x-pulseaudio/build.sh
@@ -18,7 +23,9 @@ FROM --platform=$BUILDPLATFORM ${REPO}infrastlabs/x11-base:alpine-builder-gtk224
     ls -lh /src/**/*.sh
 FROM --platform=$BUILDPLATFORM ${REPO}infrastlabs/x11-base:alpine-builder-gtkmm224-3 AS basemm
   ARG TARGETPLATFORM
+  ARG BUILDID
   ENV CACHE=/usr/local/static/.cache
+  ENV BUILDID=${BUILDID}
   RUN apk update; apk add gawk git; \
     xx-apk add musl-dev gcc
   ##Close SSL Verify, for hubProxy's clone; ref x-pulseaudio/build.sh
@@ -593,6 +600,8 @@ FROM ${REPO}infrastlabs/x11-base:${COMPILE_IMG} AS ff
 # FROM alpine:3.15
 # FROM registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:library--alpine---3.15 #not-exist
 FROM registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:library--alpine---3.13.12
+ARG BUILDID
+ENV BUILDID=${BUILDID}
 ENV STATIC=/usr/local/static
 WORKDIR ${STATIC}
 RUN export domain="mirrors.ustc.edu.cn"; \
@@ -663,6 +672,8 @@ COPY --from=clipit ${STATIC} /rootfs${STATIC}
 COPY --from=dbus ${STATIC} /rootfs${STATIC}
 # COPY --from=ibus ${STATIC} /rootfs${STATIC}
 COPY --from=base /tmp/NOCACHE /tmp/
+# report-app.sh: 集成后应用产物分析报告（view02 调用，判 new/old）。集成段为裸 alpine，无 /src，须单独 COPY。
+COPY ./src/report-app.sh /usr/local/bin/report-app.sh
 
 # clear lib,share/man; create links: (ubt/deb: bin> /usr/bin)
 RUN rm -rf  /rootfs/bin /rootfs/sbin;
@@ -675,9 +686,21 @@ RUN rm -rf  /rootfs/bin /rootfs/sbin;
 #   upx /rootfs${STATIC}/suckless/bin/dmenu
 # view02
 # RUN find /rootfs${STATIC} -type f |sort
+# 2026-11-30(2.7 定案): 两份报告统一在此出。BUILDID 判 new/old，EX_REPORT_APP 双向互补，report-app.sh 零改动。
+#   app-new = 本轮重建(build_id==$BUILDID)；app-old = 全量 − new。原 find|wc / du / NOCACHE 保留，往后追加。
 RUN find /rootfs${STATIC} -type f |sort |wc; \
   du -sh /rootfs${STATIC}/*; \
-  cat /tmp/NOCACHE
+  cat /tmp/NOCACHE; \
+  S=/rootfs${STATIC}; RPT=$S/.report; mkdir -p $RPT; \
+  ls -d $S/*/ 2>/dev/null | sed "s#^$S/##; s#/\$##" | sort > /tmp/.full.txt; \
+  grep -l "build_id=$BUILDID" $S/*/.buildinfo.txt 2>/dev/null | sed "s#^$S/##; s#/.buildinfo.txt\$##" | sort -u > /tmp/.new.txt; \
+  NEWLIST=$(paste -sd, /tmp/.new.txt); \
+  OLDLIST=$(comm -23 /tmp/.full.txt /tmp/.new.txt | paste -sd,); \
+  echo "[report] BUILDID=$BUILDID"; echo "[report] NEW=[$NEWLIST]"; echo "[report] OLD=[$OLDLIST]"; \
+  EX_REPORT_APP="$OLDLIST" sh /usr/local/bin/report-app.sh amd64 $S > $RPT/app-new.txt 2>&1; \
+  EX_REPORT_APP="$NEWLIST" sh /usr/local/bin/report-app.sh amd64 $S > $RPT/app-old.txt 2>&1; \
+  echo "[report] app-new: $(tail -1 $RPT/app-new.txt)"; \
+  echo "[report] app-old: $(tail -1 $RPT/app-old.txt)"
 # RUN rm -rf ${STATIC}; ln -s /rootfs${STATIC} ${STATIC}
 
 # Set multiple labels at once, author,builtdate
