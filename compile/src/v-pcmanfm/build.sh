@@ -233,6 +233,22 @@ function menu_cache(){ ##依赖libfm-extra @libfm
   else
     log "menu-cached.o 缺失, 跳过静态链"
   fi
+
+  # 2026-11-30: 静态链接 menu-cache-gen(缓存生成器)——libtool 产物动态链接 glib, rootfs 无共享库起不来;
+  #   daemon regenerate_cache fork 调 $libexecdir/menu-cache-gen(menu-cached.c:228), 漏静态链则缓存生成失败
+  #   → OpenWith 列表空(1130 实测: 对话框弹出但清单空)。与 menu-cached 同手法手动 gcc -static 重链。
+  log "static link menu-cache-gen (cache generator)..."
+  MCGEN_OBJS=$(ls menu-cache-gen/*.o 2>/dev/null | grep -vE "\.libs|\.lo$" | tr '\n' ' ')
+  if [ -n "$MCGEN_OBJS" ]; then
+    mkdir -p $TARGETPATH/libexec/menu-cache
+    ${CC:-gcc} -static -Wl,--strip-all -o $TARGETPATH/libexec/menu-cache/menu-cache-gen \
+      $MCGEN_OBJS \
+      $(${PKG_CONFIG:-pkg-config} --libs --static glib-2.0 gio-2.0 libfm-extra 2>/dev/null) \
+      || log "menu-cache-gen static link fail"
+    file $TARGETPATH/libexec/menu-cache/menu-cache-gen 2>/dev/null | head -1
+  else
+    log "menu-cache-gen .o 缺失, 跳过静态链"
+  fi
 }
 
 #
