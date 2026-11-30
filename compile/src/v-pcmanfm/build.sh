@@ -84,6 +84,8 @@ function libfm(){
     git apply /src/v-pcmanfm/libfm-quickexec.patch
     # 2026-11-23 项目场景: 屏蔽 cdrom/usb 侧栏设备（当下及项目用不着，按名称/挂载点过滤）
     git apply /src/v-pcmanfm/libfm-hide-cdrom-usb.patch
+    # 261130: OpenWith 对话框默认展开所有顶级分组（组默认折叠，一进来只见三角箭头没名字）
+    git apply /src/v-pcmanfm/libfm-app-menu-expand.patch
     # attempted static link of dynamic object `/usr/lib/libmenu-cache.so'
     #ref_pcmanfm.md>> # 改动态编译：OK
     export LDFLAGS="-Wl,--strip-all -Wl,--as-needed"
@@ -143,6 +145,11 @@ function libfm(){
     cp -f $SRCROOT/libfm/data/ui/*.ui $TARGETPATH/share/libfm/ui/ 2>/dev/null \
       || log "manual libfm ui copy warn"
     ls $TARGETPATH/share/libfm/ui/ 2>/dev/null | head
+
+  log "Install libfm archivers/terminals list (PACKAGE_DATA_DIR=$TARGETPATH/share/libfm；make install 交叉不可靠漏装 data，漏 archivers.list 则右键无压缩项/压缩管理器列表空)..."
+    cp -f $SRCROOT/libfm/data/archivers.list $SRCROOT/libfm/data/terminals.list $TARGETPATH/share/libfm/ 2>/dev/null \
+      || log "manual libfm .list copy warn"
+    ls -la $TARGETPATH/share/libfm/ 2>/dev/null | head
 
   log "Install libfm locale (静态 LOCALEDIR=$TARGETPATH/share/locale；libfm 域=libfm，右键菜单由 libfm 构建，漏装则菜单英文)..."
     if [ -d $SRCROOT/libfm/po ]; then
@@ -233,6 +240,66 @@ function menu_cache(){ ##依赖libfm-extra @libfm
   else
     log "menu-cached.o 缺失, 跳过静态链"
   fi
+
+  # 2026-11-30: 静态链接 menu-cache-gen(缓存生成器)——libtool 产物动态链接 glib, rootfs 无共享库起不来;
+  #   daemon regenerate_cache fork 调 $libexecdir/menu-cache-gen(menu-cached.c:228), 漏静态链则缓存生成失败
+  #   → OpenWith 列表空(1130 实测: 对话框弹出但清单空)。与 menu-cached 同手法手动 gcc -static 重链。
+  log "static link menu-cache-gen (cache generator)..."
+  MCGEN_OBJS=$(ls menu-cache-gen/*.o 2>/dev/null | grep -vE "\.libs|\.lo$" | tr '\n' ' ')
+  if [ -n "$MCGEN_OBJS" ]; then
+    mkdir -p $TARGETPATH/libexec/menu-cache
+    ${CC:-gcc} -static -Wl,--strip-all -o $TARGETPATH/libexec/menu-cache/menu-cache-gen \
+      $MCGEN_OBJS \
+      $(${PKG_CONFIG:-pkg-config} --libs --static glib-2.0 gio-2.0 libfm-extra 2>/dev/null) \
+      || log "menu-cache-gen static link fail"
+    file $TARGETPATH/libexec/menu-cache/menu-cache-gen 2>/dev/null | head -1
+  else
+    log "menu-cache-gen .o 缺失, 跳过静态链"
+  fi
+}
+
+# 2026-12-06: libfm EXTRA_PROGRAMS(libfm-pref-apps/lxshortcut) 默认 make 不编(只在 GTK 使能时
+#   bin_PROGRAMS 有, 但 clone 自带 Makefile.in 无规则/autogen 未重生成), 而其 desktop 启动器
+#   (libfm-pref-apps.desktop/lxshortcut.desktop) 已被 make install 装到 share/applications →
+#   hdmi 实测 bin/ 缺这两程序、启动器空。手动 gcc -static 编+链(menu-cached/menu-cache-gen 同法)。
+#   闭包 = pcmanfm() LIBS0 去掉 -lfm/-lfm-gtk(本函数 .a 直链); 全 .a 进 --start-group 防回扫顺序。
+#   交叉: GTK_CFLAGS/MENU_CACHE_CFLAGS 取 configure 生成的 src/Makefile(per-arch 已 sysroot 前缀),
+#   .a 在 $XX_SYSROOT/usr/local|usr/lib, 头在 $XX_SYSROOT/usr/local/include, $CC=xx-clang。
+function libfm_tools(){
+  fm_cross
+  export TARGETPATH=${TARGETPATH:-/usr/local/static/pcmanfm}
+  local S=$SRCROOT/libfm
+  local L=/usr/local; local U=/usr
+  [ -n "$XX_SYSROOT" ] && L=$XX_SYSROOT/usr/local && U=$XX_SYSROOT/usr
+  log "Build libfm-pref-apps + lxshortcut (EXTRA_PROGRAMS, static)..."
+  [ -f $S/src/Makefile ] || { log "libfm src/Makefile 缺失, 跳过工具构建"; return; }
+  cd $S
+  local GTKC=$(grep '^GTK_CFLAGS' src/Makefile | sed 's/^GTK_CFLAGS = //')
+  local MCC=$(grep '^MENU_CACHE_CFLAGS' src/Makefile | sed 's/^MENU_CACHE_CFLAGS = //')
+  local CF="-include $S/config.h -I$S/src -I$S/src/gtk -I$L/include/libfm-1.0 $GTKC $MCC -DPACKAGE_UI_DIR=\"$TARGETPATH/share/libfm/ui\" -DPACKAGE_LOCALE_DIR=\"$TARGETPATH/share/locale\""
+  local OUT=/tmp/lfm-tools; rm -rf $OUT; mkdir -p $OUT
+  ${CC:-gcc} -O2 $CF -c $S/src/glib-compat.c -o $OUT/glib-compat.o 2>/dev/null \
+    || { log "libfm-pref-apps 编译失败(glib-compat)"; return; }
+  ${CC:-gcc} -O2 $CF -c $S/src/gtk-compat.c -o $OUT/gtk-compat.o 2>/dev/null \
+    || { log "libfm-pref-apps 编译失败(gtk-compat)"; return; }
+  ${CC:-gcc} -O2 $CF -c $S/src/tools/libfm-pref-apps.c -o $OUT/libfm-pref-apps.o 2>/dev/null \
+    || { log "libfm-pref-apps 编译失败"; return; }
+  ${CC:-gcc} -O2 $CF -c $S/src/tools/lxshortcut.c -o $OUT/lxshortcut.o 2>/dev/null \
+    || { log "lxshortcut 编译失败"; return; }
+  # 2026-12-07: 交叉缺 -L$L/lib——librsvg/croco 在 sysroot /usr/local/lib（非 xx-clang 默认 sysroot /usr/lib），
+  #   pcmanfm 主程序链接(行 LIBS0)有 -L${XX_SYSROOT:-}/usr/local/lib 而本函数漏 → arm64 链接失败（x64 成功）。
+  local SYS="-L$L/lib -lXinerama -lXfixes -lXrandr -lgdk-x11-2.0 -lgtk-x11-2.0 -latk-1.0 -lgdk_pixbuf-2.0 -lrsvg-2 -lcroco-0.6 -lpangocairo-1.0 -lpangoft2-1.0 -lpango-1.0 -lfontconfig -lcairo -lX11 -lxcb -lXdmcp -lXau -lXext -lXft -lfreetype -lpng -lXrender -lXcursor -lexpat -lxml2 -lz -lbz2 -llzma -lbrotlidec -lbrotlicommon -lintl -lfribidi -lharfbuzz -lgio-2.0 -lgobject-2.0 -lglib-2.0 -lpcre -lgraphite2 -lffi -lgmodule-2.0 -lgpg-error -lpixman-1 -ljpeg -lmenu-cache -luuid -lmount -lblkid -lXcomposite -lXdamage"
+  local ARCH="-Wl,--start-group $L/lib/libfm.a $L/lib/libfm-gtk.a $L/lib/libfm-extra.a $U/lib/libmenu-cache.a $SYS -Wl,--end-group"
+  mkdir -p $TARGETPATH/bin
+  # 2026-12-07: 去 2>/dev/null——交叉链接失败曾被吞（仅 log "静态链接失败" 无原因），去重定向让 ld 错误可见。
+  ${CC:-gcc} -static -Wl,--strip-all -o $TARGETPATH/bin/libfm-pref-apps \
+    $OUT/libfm-pref-apps.o $OUT/glib-compat.o $OUT/gtk-compat.o $ARCH \
+    || log "libfm-pref-apps 静态链接失败"
+  ${CC:-gcc} -static -Wl,--strip-all -o $TARGETPATH/bin/lxshortcut \
+    $OUT/lxshortcut.o $ARCH \
+    || log "lxshortcut 静态链接失败"
+  ls -lh $TARGETPATH/bin/libfm-pref-apps $TARGETPATH/bin/lxshortcut 2>/dev/null
+  file $TARGETPATH/bin/libfm-pref-apps $TARGETPATH/bin/lxshortcut 2>/dev/null | head -2
 }
 
 #
@@ -366,6 +433,7 @@ full)
     doExec gtk || exit 1 ##long-cost: 共历时766秒 (比首次手动长??)
     doExec libfm || exit 1
     doExec menu_cache || exit 1
+    doExec libfm_tools || exit 1
     doExec pcmanfm || exit 1
     ;;
 b_deps)
@@ -382,6 +450,7 @@ b_deps)
     # bash /src/v-pcmanfm/build.sh gtk
     doExec bash /src/v-pcmanfm/build.sh libfm || exit 1
     doExec bash /src/v-pcmanfm/build.sh menu_cache || exit 1 #在libfm之后
+    doExec bash /src/v-pcmanfm/build.sh libfm_tools || exit 1 #tools: libfm-pref-apps/lxshortcut 静态
 
     # view x8; +libgdk
     # lost: Xrandr, atk, gtk
