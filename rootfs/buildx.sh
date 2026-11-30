@@ -60,8 +60,9 @@ function doBuildx(){
     # output="--push -t $repo/$ns/$img"
     # registry.insecure=true,
     # ERROR: "docker buildx build" requires exactly 1 argument.
+    repo=$REPO_TEN_HK #261201: ALI stuck fail? temp push to TEN_HK
     output="--output type=image,name=$repo/$ns/$img,push=true,oci-mediatypes=true,annotation.author=sam"
-    docker buildx build $cache $plat $args $output -f $dockerfile . 
+    docker buildx build --progress=plain $cache $plat $args $output -f $dockerfile . 
 
     # ref :3000/sam/quickstart-dockerfile//README
     # buildctl build \
