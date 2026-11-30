@@ -1,19 +1,6 @@
 --- a/dialogs/display-settings/xfce-randr.c
 +++ b/dialogs/display-settings/xfce-randr.c
-@@ -34,9 +34,12 @@
- #include "xfce-randr.h"
- #include "edid.h"
- 
-+/* FIXME(xfconf-free): xfconf daemon 可用标志（main.c 定义；无 daemon 时降级不崩溃） */
-+extern gboolean xfconf_ok;
- 
- 
- 
-+
- struct _XfceRandrPrivate
- {
-     /* xrandr 1.3 capable */
-@@ -48,6 +51,9 @@
+@@ -48,6 +48,9 @@
      /* cache for the output/mode info */
      XRROutputInfo      **output_info;
      XfceRRMode         **modes;
@@ -23,20 +10,16 @@
  };
  
  
-@@ -163,7 +169,11 @@
+@@ -163,8 +166,6 @@
      guint           m, connected;
      guint          *output_ids = NULL;
  
 -    XfconfChannel *display_channel = xfconf_channel_new ("displays");
-+    /* FIXME(xfconf-free): 仅 xfconf daemon 可用时才建 channel；否则留 NULL，
-+     * 避免 xfconf_channel_new 在 init 失败时返回坏对象导致后续 set_* 崩溃 */
-+    XfconfChannel *display_channel = NULL;
-+    if (xfconf_ok)
-+        display_channel = xfconf_channel_new ("displays");
- 
+-
      g_return_if_fail (randr != NULL);
      g_return_if_fail (randr->priv != NULL);
-@@ -200,6 +210,8 @@
+     g_return_if_fail (randr->priv->resources != NULL);
+@@ -200,6 +201,8 @@
      /* migrate the temporary cache */
      randr->noutput = outputs->len;
      randr->priv->output_info = (XRROutputInfo **) g_ptr_array_free (outputs, FALSE);
@@ -45,51 +28,101 @@
  
      /* allocate final space for the settings */
      randr->mode = g_new0 (RRMode, randr->noutput);
-@@ -248,7 +260,8 @@
+@@ -247,9 +250,9 @@
+         /* fill in the name used by the UI */
          randr->friendly_name[m] = xfce_randr_friendly_name (randr, m, output_ids[m]);
  
-         /* Update display info, primary display may have changed. */
+-        /* Update display info, primary display may have changed. */
 -        xfce_randr_save_output (randr, "Default", display_channel, m);
-+        if (display_channel != NULL)
-+            xfce_randr_save_output (randr, "Default", display_channel, m);
-         
+-        
++        /* FIXME(xfconf-free): 不再写 xfconf（save_output 为 no-op，免 xfconfd 依赖）
++         * 原 save_output("Default", channel, m) 调用已移除 */
++
          /* Replace spaces with underscore in name for xfconf compatibility */
          g_strcanon(randr->priv->output_info[m]->name, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_<>", '_');
-@@ -402,7 +415,9 @@
-     gint              degrees;
- 
+     }
+@@ -396,100 +399,272 @@
+                         XfconfChannel *channel,
+                         guint          output)
+ {
+-    gchar             property[512];
+-    gchar            *str_value;
+-    const XfceRRMode *mode;
+-    gint              degrees;
+-
++    /* FIXME(xfconf-free): xfconf 依赖已彻底移除——不再写 xfconf（no-op）；
++     * 保留参数以兼容调用方（display_channel 恒 NULL）。 */
++    (void) channel;
      g_return_if_fail (randr != NULL && scheme != NULL);
 -    g_return_if_fail (XFCONF_IS_CHANNEL (channel));
-+    /* FIXME(xfconf-free): 容忍 channel==NULL（无 daemon 时仅硬件应用，不落 xfconf） */
-+    if (channel == NULL || !XFCONF_IS_CHANNEL (channel))
-+        return;
      g_return_if_fail (output < randr->noutput);
++}
  
-     /* save the device name */
-@@ -480,16 +495,56 @@
+-    /* save the device name */
+-    g_snprintf (property, sizeof (property), "/%s/%s", scheme,
+-                randr->priv->output_info[output]->name);
+-    xfconf_channel_set_string (channel, property, randr->friendly_name[output]);
  
+-    /* find the resolution and refresh rate */
+-    mode = xfce_randr_find_mode_by_id (randr, output, randr->mode[output]);
  
+-    /* if no resolution was found, mark it as inactive and stop */
+-    g_snprintf (property, sizeof (property), "/%s/%s/Active", scheme,
+-                randr->priv->output_info[output]->name);
+-    xfconf_channel_set_bool (channel, property, mode != NULL);
++typedef struct
++{
++    RRCrtc id;
++    gint x, y, width, height;
++    RRMode mode;
++    Rotation rotation;
++    RROutput *outputs;
++    gint noutput;
++    gboolean changed;
++}
++XdsCrtcApply;
  
+-    if (mode == NULL)
 +static void
 +xfce_randr_apply_native (XfceRandr *randr)
 +{
 +    Display *xdisplay;
 +    XRRScreenResources *resources;
++    Window root;
 +    guint m;
++    gint k, ncrtc = 0;
++    gint fb_w = 0, fb_h = 0, mm_w = 0, mm_h = 0;
++    gint min_x = 32768, min_y = 32768;
++    gint min_w, min_h, max_w, max_h;
++    XdsCrtcApply *crtcs;
 +
 +    g_return_if_fail (randr != NULL);
 +    xdisplay = GDK_DISPLAY_XDISPLAY (randr->priv->display);
 +    resources = randr->priv->resources;
 +    if (G_UNLIKELY (xdisplay == NULL || resources == NULL || randr->priv->output_ids == NULL))
-+        return;
-+
-+    /* 直接应用每个开启 output 的 mode/position/rotation（免 xfsettingsd 中转） */
+         return;
++    root = DefaultRootWindow (xdisplay);
+ 
+-    /* save the resolution */
+-    str_value = g_strdup_printf ("%dx%d", mode->width, mode->height);
+-    g_snprintf (property, sizeof (property), "/%s/%s/Resolution", scheme,
+-                randr->priv->output_info[output]->name);
+-    xfconf_channel_set_string (channel, property, str_value);
+-    g_free (str_value);
++    /* 第 0 步：构建 crtc 应用列表（按 crtc id 合并 outputs + changed 对比当前 + rotation 宽高互换） */
++    crtcs = g_new0 (XdsCrtcApply, randr->noutput);
 +    for (m = 0; m < randr->noutput; m++)
 +    {
-+        RROutput out_id;
 +        RRCrtc crtc;
++        XRRCrtcInfo *ci;
++        const XfceRRMode *md;
++        RROutput out_id;
 +        guint n;
-+
+ 
+-    /* save the refresh rate */
+-    g_snprintf (property, sizeof (property), "/%s/%s/RefreshRate", scheme,
+-                randr->priv->output_info[output]->name);
+-    xfconf_channel_set_double (channel, property, mode->rate);
 +        if (randr->mode[m] == None)
 +            continue;
 +        n = randr->priv->output_ids[m];
@@ -99,12 +132,233 @@
 +        crtc = randr->priv->output_info[m]->crtc;
 +        if (crtc == None)
 +            continue;
-+        XRRSetCrtcConfig (xdisplay, resources, crtc, CurrentTime,
-+                          randr->position[m].x, randr->position[m].y,
-+                          randr->mode[m], randr->rotation[m],
-+                          &out_id, 1);
++        md = xfce_randr_find_mode_by_id (randr, m, randr->mode[m]);
++        if (md == NULL)
++            continue;
++        for (k = 0; k < ncrtc; k++)
++            if (crtcs[k].id == crtc)
++                break;
++        if (k == ncrtc)
++        {
++            crtcs[k].id = crtc;
++            crtcs[k].mode = randr->mode[m];
++            crtcs[k].rotation = randr->rotation[m];
++            crtcs[k].x = randr->position[m].x;
++            crtcs[k].y = randr->position[m].y;
++            crtcs[k].width  = (gint) xfce_randr_mode_width (md, crtcs[k].rotation);
++            crtcs[k].height = (gint) xfce_randr_mode_height (md, crtcs[k].rotation);
++            crtcs[k].outputs = NULL;
++            crtcs[k].noutput = 0;
++            ci = XRRGetCrtcInfo (xdisplay, resources, crtc);
++            crtcs[k].changed = (ci == NULL || ci->mode != crtcs[k].mode ||
++                                ci->x != crtcs[k].x || ci->y != crtcs[k].y ||
++                                ci->rotation != crtcs[k].rotation);
++            if (ci != NULL)
++                XRRFreeCrtcInfo (ci);
++            ncrtc++;
++        }
++        crtcs[k].outputs = g_realloc (crtcs[k].outputs,
++                                      (crtcs[k].noutput + 1) * sizeof (RROutput));
++        crtcs[k].outputs[crtcs[k].noutput++] = out_id;
++        crtcs[k].changed = TRUE;
 +    }
++    if (G_UNLIKELY (ncrtc == 0))
++    {
++        g_free (crtcs);
++        return;
++    }
+ 
+-    /* convert the rotation into degrees */
+-    switch (randr->rotation[output] & XFCE_RANDR_ROTATIONS_MASK)
++    /* 第 1 步：get_topleftmost_pos（找最左上角，为归一化） */
++    for (k = 0; k < ncrtc; k++)
+     {
+-        case RR_Rotate_90:  degrees = 90;  break;
+-        case RR_Rotate_180: degrees = 180; break;
+-        case RR_Rotate_270: degrees = 270; break;
+-        default:            degrees = 0;   break;
++        min_x = MIN (min_x, crtcs[k].x);
++        min_y = MIN (min_y, crtcs[k].y);
+     }
+ 
+-    /* save the rotation in degrees */
+-    g_snprintf (property, sizeof (property), "/%s/%s/Rotation", scheme,
+-                randr->priv->output_info[output]->name);
+-    xfconf_channel_set_int (channel, property, degrees);
++    /* 第 2 步：normalize_crtc（位置归零 + 算 fb 尺寸含位置偏移 + mm=dpi96） */
++    for (k = 0; k < ncrtc; k++)
++    {
++        if (min_x || min_y)
++        {
++            crtcs[k].x -= min_x;
++            crtcs[k].y -= min_y;
++            crtcs[k].changed = TRUE;
++        }
++        fb_w = MAX (fb_w, crtcs[k].x + crtcs[k].width);
++        fb_h = MAX (fb_h, crtcs[k].y + crtcs[k].height);
++    }
++    mm_w = (gint) (fb_w / 96.0 * 25.4 + 0.5);
++    mm_h = (gint) (fb_h / 96.0 * 25.4 + 0.5);
+ 
+-    /* convert the reflection into a string */
+-    switch (randr->rotation[output] & XFCE_RANDR_REFLECTIONS_MASK)
++    /* 第 3 步：server grab（差异 C 选 B——XGrabServer，保留 main.c xds_x_error_handler 处理零星 BadMatch） */
++    XGrabServer (xdisplay);
++
++    /* 第 4 步：workaround_crtc_size（旧 crtc 不 fits 新屏 → 先 disable，往小改关键） */
++    for (k = 0; k < ncrtc; k++)
+     {
+-        case RR_Reflect_X:              str_value = "X";  break;
+-        case RR_Reflect_Y:              str_value = "Y";  break;
+-        case RR_Reflect_X|RR_Reflect_Y: str_value = "XY"; break;
+-        default:                        str_value = "0";  break;
++        XRRCrtcInfo *ci = XRRGetCrtcInfo (xdisplay, resources, crtcs[k].id);
++        if (ci == NULL)
++            continue;
++        if ((gint) (ci->x + ci->width) > fb_w ||
++            (gint) (ci->y + ci->height) > fb_h)
++        {
++            if (XRRSetCrtcConfig (xdisplay, resources, crtcs[k].id, CurrentTime,
++                                  0, 0, None, RR_Rotate_0, NULL, 0) == RRSetConfigSuccess)
++                crtcs[k].changed = TRUE;
++        }
++        XRRFreeCrtcInfo (ci);
+     }
+ 
+-    /* save the reflection string */
+-    g_snprintf (property, sizeof (property), "/%s/%s/Reflection", scheme,
+-                randr->priv->output_info[output]->name);
+-    xfconf_channel_set_string (channel, property, str_value);
++    /* 第 5 步：set_screen_size（范围校验 + 仅 w/h 变化才设；Xvnc mm 恒 0 不参与"变化"判定） */
++    if (XRRGetScreenSizeRange (xdisplay, root, &min_w, &min_h, &max_w, &max_h))
++    {
++        if (fb_w >= min_w && fb_w <= max_w && fb_h >= min_h && fb_h <= max_h
++            && (fb_w != DisplayWidth (xdisplay, 0) || fb_h != DisplayHeight (xdisplay, 0)))
++            XRRSetScreenSize (xdisplay, root, fb_w, fb_h, mm_w, mm_h);
++    }
++    else
++        g_warning ("Unable to get the screen size range. Display settings may fail to apply.");
+ 
+-#ifdef HAS_RANDR_ONE_POINT_THREE
+-    /* is it the primary output? */
+-    g_snprintf (property, sizeof (property), "/%s/%s/Primary", scheme,
+-                randr->priv->output_info[output]->name);
+-    xfconf_channel_set_bool (channel, property,
+-                             randr->status[output] == XFCE_OUTPUT_STATUS_PRIMARY);
+-#endif
++    /* 第 6 步：apply_crtc（仅 changed 才设） */
++    for (k = 0; k < ncrtc; k++)
++    {
++        if (!crtcs[k].changed)
++            continue;
++        if (XRRSetCrtcConfig (xdisplay, resources, crtcs[k].id, CurrentTime,
++                              crtcs[k].x, crtcs[k].y, crtcs[k].mode,
++                              crtcs[k].rotation, crtcs[k].outputs,
++                              crtcs[k].noutput) == RRSetConfigSuccess)
++            crtcs[k].changed = FALSE;
++    }
+ 
+-    /* save the position */
+-    g_snprintf (property, sizeof (property), "/%s/%s/Position/X", scheme,
+-                randr->priv->output_info[output]->name);
+-    xfconf_channel_set_int (channel, property, MAX (randr->position[output].x, 0));
+-    g_snprintf (property, sizeof (property), "/%s/%s/Position/Y", scheme,
+-                randr->priv->output_info[output]->name);
+-    xfconf_channel_set_int (channel, property, MAX (randr->position[output].y, 0));
++    /* 第 7 步：set_primary（RandR 1.3） */
++    if (randr->priv->has_1_3)
++    {
++        RROutput prim = None;
++        for (m = 0; m < randr->noutput; m++)
++        {
++            if (randr->status[m] == XFCE_OUTPUT_STATUS_PRIMARY)
++            {
++                prim = resources->outputs[randr->priv->output_ids[m]];
++                break;
++            }
++        }
++        XRRSetOutputPrimary (xdisplay, root, prim);
++    }
++
++    /* 第 8 步：ungrab + flush + 释放 */
++    XUngrabServer (xdisplay);
 +    XFlush (xdisplay);
++    for (k = 0; k < ncrtc; k++)
++        g_free (crtcs[k].outputs);
++    g_free (crtcs);
+ }
+ 
++/* xfconf-free: 旧配置快照——从 X 读屏幕实际 crtc 状态（mode/x/y/rotation）。
++ * 不能存 randr->mode[] 等 UI 数组：用户改 combobox 时它们已更新为"待应用的新值"，
++ * 存它们等于存新值，回退无效（本次修复的根因）。 */
++static RRMode             *xds_old_mode;
++static Rotation             *xds_old_rotation;
++static XfceOutputPosition   *xds_old_position;
++static guint                xds_old_noutput;
++static gboolean             xds_have_old_config;
+ 
++gboolean
++xfce_randr_save_old_config (XfceRandr *randr)
++{
++    Display  *xdisplay;
++    XRRScreenResources *resources;
++    guint     n, m;
+ 
++    g_return_val_if_fail (randr != NULL, FALSE);
++    if (G_UNLIKELY (randr->noutput == 0 || randr->priv == NULL ||
++                    randr->priv->display == NULL || randr->priv->resources == NULL))
++        return FALSE;
++
++    xdisplay  = GDK_DISPLAY_XDISPLAY (randr->priv->display);
++    resources = randr->priv->resources;
++
++    n = randr->noutput;
++    g_free (xds_old_mode);
++    g_free (xds_old_rotation);
++    g_free (xds_old_position);
++    xds_old_mode        = g_new0 (RRMode, n);
++    xds_old_rotation    = g_new0 (Rotation, n);
++    xds_old_position    = g_new0 (XfceOutputPosition, n);
++    xds_old_noutput     = n;
++    xds_have_old_config = TRUE;
++
++    for (m = 0; m < n; m++)
++    {
++        XRRCrtcInfo *ci;
++
++        if (G_UNLIKELY (randr->priv->output_info[m] == NULL))
++            continue;
++        ci = XRRGetCrtcInfo (xdisplay, resources, randr->priv->output_info[m]->crtc);
++        if (ci == NULL)
++            continue;
++        xds_old_mode[m]      = ci->mode;
++        xds_old_rotation[m]  = ci->rotation;
++        xds_old_position[m].x = ci->x;
++        xds_old_position[m].y = ci->y;
++        XRRFreeCrtcInfo (ci);
++    }
++    return TRUE;
++}
++
++gboolean
++xfce_randr_revert_old_config (XfceRandr *randr)
++{
++    guint n, i;
++
++    g_return_val_if_fail (randr != NULL, FALSE);
++    if (G_UNLIKELY (!xds_have_old_config))
++        return FALSE;
++
++    n = MIN (randr->noutput, xds_old_noutput);
++    for (i = 0; i < n; i++)
++    {
++        randr->mode[i]     = xds_old_mode[i];
++        randr->rotation[i] = xds_old_rotation[i];
++        randr->position[i] = xds_old_position[i];
++    }
++    /* 免 xfconf 直接应用旧配置：apply_native 按 mode/x/y 重算 fb 尺寸并 XRRSetScreenSize */
++    xfce_randr_apply_native (randr);
++    return TRUE;
 +}
 +
  void
@@ -112,84 +366,174 @@
                    const gchar   *scheme,
                    XfconfChannel *channel)
  {
++    /* FIXME(xfconf-free): xfconf 依赖已彻底移除——直接应用 RandR（免 xfsettingsd 中转），
++     * 不再发 /Schemes/Apply（原 channel 写入已删；channel 恒 NULL）。 */
++    (void) channel;
      g_return_if_fail (randr != NULL && scheme != NULL);
 -    g_return_if_fail (XFCONF_IS_CHANNEL (channel));
  
 -    /* tell the helper to apply this theme */
 -    xfconf_channel_set_string (channel, "/Schemes/Apply", scheme);
-+    /* FIXME(xfsettingsd-free): 直接应用 RandR（免 xfsettingsd 中转）；channel 可 NULL */
 +    xfce_randr_apply_native (randr);
-+
-+    /* 若 xfconf daemon 在则写配置（兼容），否则仅直接应用 */
-+    if (channel != NULL && XFCONF_IS_CHANNEL (channel))
-+        xfconf_channel_set_string (channel, "/Schemes/Apply", scheme);
  }
  
  
+--- a/dialogs/display-settings/xfce-randr.h
++++ b/dialogs/display-settings/xfce-randr.h
+@@ -123,6 +123,9 @@
+ void              xfce_randr_apply           (XfceRandr        *randr,
+                                               const gchar      *scheme,
+                                               XfconfChannel    *channel);
++gboolean          xfce_randr_save_old_config   (XfceRandr        *randr);
++gboolean          xfce_randr_revert_old_config (XfceRandr        *randr);
++
+ 
+ void              xfce_randr_load            (XfceRandr        *randr,
+                                               const gchar      *scheme,
 --- a/dialogs/display-settings/main.c
 +++ b/dialogs/display-settings/main.c
-@@ -125,6 +125,9 @@
+@@ -124,7 +124,9 @@
+ };
  
  /* Global xfconf channel */
- static XfconfChannel *display_channel;
-+/* FIXME(xfconf-free): xfconf daemon 可用标志（无 daemon 时降级，不退出）
-+ * 非 static：xfce-randr.c 的 xfce_randr_populate 需据此决定是否建 channel */
-+gboolean xfconf_ok = FALSE;
+-static XfconfChannel *display_channel;
++/* FIXME(xfconf-free): xfconf 已彻底移除——display_channel 恒 NULL（不连 xfconfd/DBUS）；
++ * 保留变量仅为兼容调用方（save_output/apply 的 channel 参数恒 NULL）。 */
++static XfconfChannel *display_channel = NULL;
  
  /* output currently selected in the combobox */
  static guint active_output;
-@@ -1387,8 +1390,9 @@
+@@ -135,6 +137,34 @@
+ /* event base for XRandR notifications */
+ static gint randr_event_base;
+ 
++/* FIXME(xfconf-free): 直接 XRRSetScreenSize 触发 RRScreenChangeNotify，GDK 用陈旧
++ * RROutput 调 XRRListOutputProperties → BadMatch → 默认 X error handler 会 exit()。
++ * 装自定义 handler 忽略 RandR BadMatch（返回 0 继续），防 app 崩溃。 */
++/* xfconf-free: X error 标志（xds_x_error_handler 置位）——Apply 期间出现 X error
++ * 则回退旧配置（失败回滚）。旧配置快照见 xfce-randr.c xfce_randr_save_old_config。 */
++static gboolean               xds_x_error_happened;
++
++static int
++xds_x_error_handler (Display   *display,
++                     XErrorEvent *error)
++{
++    (void) display;
++    if (error->error_code == BadMatch)
++    {
++        g_printerr ("xds: ignored RandR BadMatch (serial %lu req %d minor %d)\n",
++                    error->serial, error->request_code, error->minor_code);
++        return 0;
++    }
++    /* FIXME(xfconf-free): 只对真实 X error 置回退标志——BadMatch(minor 7) 是良性
++     * （v2 起 apply_native 已有 crtc disable workaround，往小改仍偶发 minor 7），
++     * 置位会导致 10 秒确认框误判"失败回退"（假回退）。 */
++    xds_x_error_happened = TRUE;
++    g_printerr ("xds: X error (serial %lu req %d minor %d code %d)\n",
++                error->serial, error->request_code, error->minor_code, error->error_code);
++    return 0;
++}
++
++
+ /* Used to identify the display */
+ static GHashTable *display_popups = NULL;
+ gboolean show_popups = FALSE;
+@@ -289,7 +317,7 @@
+         ConfirmationDialog *confirmation_dialog;
+
+         confirmation_dialog = g_new0 (ConfirmationDialog, 1);
+         confirmation_dialog->builder = builder;
+-        confirmation_dialog->count = 10;
++        confirmation_dialog->count = 20;
+
+         dialog = gtk_builder_get_object (builder, "dialog1");
+@@ -1308,16 +1335,43 @@
+     set_display_popups_visible (show_popups);
+ }
+ 
++static gboolean
++xds_show_confirmation_dialog (gpointer data)
++{
++    GtkBuilder *builder = (GtkBuilder *) data;
++
++    /* apply 期间出现 X error → 立即回退（失败回滚，1.9.4） */
++    if (xds_x_error_happened)
++    {
++        xds_x_error_happened = FALSE;
++        g_printerr ("xds: X error during apply - reverting to previous configuration\n");
++        xfce_randr_revert_old_config (xfce_randr);
++        return FALSE;
++    }
++    /* 10 秒确认框：确认（Keep）保留；超时/选 Restore → 用内存旧配置回退（4.20 机制） */
++    if (!display_setting_timed_confirmation (builder))
++        xfce_randr_revert_old_config (xfce_randr);
++    return FALSE;
++}
++
+ static void
+ display_setting_apply (GtkWidget *widget, GtkBuilder *builder)
+ {
+     guint i = 0;
+ 
++    /* xfconf-free: 存旧配置快照 + 清 X error 标志（供超时/失败回退） */
++    xfce_randr_save_old_config (xfce_randr);
++    xds_x_error_happened = FALSE;
++
+     for (i=0; i < xfce_randr->noutput; i++)
+         xfce_randr_save_output (xfce_randr, "Default", display_channel, i);
+     xfce_randr_apply (xfce_randr, "Default", display_channel);
+ 
+-    /* TODO: Restore Confirmation Dialog */
++    /* xfconf-free: 移植 Xfce 4.20 的 Apply 确认框（10 秒）——确认保留，超时/Restore 用
++     * 内存旧配置回退（原版靠 xfconf /Schemes/Apply="Default" + xfsettingsd 执行，
++     * xfconf-free 无 xfconf 故改用内存）。g_idle 避免在信号处理内弹框 freeze。 */
++    g_idle_add (xds_show_confirmation_dialog, builder);
++
+     gtk_widget_set_sensitive(widget, FALSE);
+ }
+ 
+@@ -1387,8 +1441,7 @@
      g_signal_connect (G_OBJECT (combobox), "changed", G_CALLBACK (display_setting_rotations_changed), builder);
  
      check = gtk_builder_get_object (builder, "minimal-autoshow");
 -    xfconf_g_property_bind (display_channel, "/Notify", G_TYPE_BOOLEAN, check,
 -                            "active");
-+    if (display_channel != NULL)
-+        xfconf_g_property_bind (display_channel, "/Notify", G_TYPE_BOOLEAN, check,
-+                                "active");
++    /* FIXME(xfconf-free): xfconf_g_property_bind 已移除（display_channel 恒 NULL）——不连 xfconfd */
  
      apply_button = GTK_WIDGET(gtk_builder_get_object (builder, "apply"));
      g_signal_connect (G_OBJECT (apply_button), "clicked", G_CALLBACK (display_setting_apply), builder);
-@@ -3140,19 +3144,20 @@
+@@ -3140,19 +3193,11 @@
          return EXIT_FAILURE;
      }
  
 -    /* Initialize xfconf */
 -    if (!xfconf_init (&error))
-+    /* FIXME(xfconf-free): xfconf 初始化容错——无 daemon 时降级（display_channel=NULL），不退出 */
-+    if (xfconf_init (&error))
-     {
+-    {
 -        /* Print error and exit */
 -        g_error ("Failed to connect to xfconf daemon: %s.", error->message);
 -        g_error_free (error);
--
--        return EXIT_FAILURE;
-+        xfconf_ok = TRUE;
-+        /* Open the xsettings channel */
-+        display_channel = xfconf_channel_new ("displays");
-     }
-+    else
-+    {
-+        g_warning ("xfconf daemon not available (%s); running without config storage", error->message);
-+        g_clear_error (&error);
-+    }
++    /* FIXME(xfconf-free): 装 X error handler 忽略 GDK RandR BadMatch（防直接改屏崩溃） */
++    XSetErrorHandler (xds_x_error_handler);
  
+-        return EXIT_FAILURE;
+-    }
+-
 -    /* Open the xsettings channel */
 -    display_channel = xfconf_channel_new ("displays");
 -    if (G_LIKELY (display_channel))
-+    /* FIXME(xfconf-free): display_channel 可 NULL——仍创建 xfce_randr + 显示窗口 */
++    /* FIXME(xfconf-free): xfconf 已彻底移除——不调 xfconf_init（不连 DBUS/xfconfd），
++     * display_channel 恒 NULL；仍创建 xfce_randr + 显示窗口 */
      {
          /* Create a new xfce randr (>= 1.2) for this display
           * this will only work if there is 1 screen on this display */
-@@ -3203,16 +3208,18 @@
+@@ -3203,16 +3248,15 @@
              display_settings_show_minimal_dialog (display);
  
  cleanup:
 -        /* Release the channel */
 -        g_object_unref (G_OBJECT (display_channel));
-+        /* Release the channel（可 NULL） */
-+        if (display_channel != NULL)
-+            g_object_unref (G_OBJECT (display_channel));
++        /* FIXME(xfconf-free): display_channel 恒 NULL，无 channel 需释放（原 g_object_unref 已移除） */
++        ;
      }
  
      /* Free the randr 1.2 backend */
@@ -198,9 +542,21 @@
  
 -    /* Shutdown xfconf */
 -    xfconf_shutdown ();
-+    /* Shutdown xfconf（仅 init 成功时） */
-+    if (xfconf_ok)
-+        xfconf_shutdown ();
++    /* FIXME(xfconf-free): xfconf_shutdown 已移除（未 init 不 shutdown） */
  
      return (succeeded ? EXIT_SUCCESS : EXIT_FAILURE);
  }
+--- a/dialogs/display-settings/confirmation-dialog.glade
++++ b/dialogs/display-settings/confirmation-dialog.glade
+@@ -106,3 +106,3 @@
+                     <property name="yalign">0</property>
+                     <property name="ypad">10</property>
+-                    <property name="label" translatable="yes">The previous configuration will be restored in 10 seconds if you do not reply to this question.</property>
++                    <property name="label" translatable="yes">The previous configuration will be restored in 20 seconds if you do not reply to this question.</property>
+--- a/dialogs/display-settings/confirmation-dialog_ui.h
++++ b/dialogs/display-settings/confirmation-dialog_ui.h
+@@ -64,3 +64,3 @@
+   "gn\">0</property><property name=\"ypad\">10</property><property name=\""
+   "label\" translatable=\"yes\">The previous configuration will be restore"
+-  "d in 10 seconds if you do not reply to this question.</property><proper"
++  "d in 20 seconds if you do not reply to this question.</property><proper"

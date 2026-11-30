@@ -1,0 +1,115 @@
+#!/bin/sh
+#
+# display-restore —— xfce4-display-settings 屏幕配置还原（免 xfsettingsd/xfconf）
+#
+# 读 ~/.config/xfce4/display.conf（由 xfce4-display-settings 在用户确认 Apply 后写出，
+# 每行一个 output：name active mode rate rotate reflect primary x y），用 xrandr 还原。
+#
+# 匹配策略（2026-12-16 用户拍板）：
+#   4a 无配置文件 → 用 X 默认；单屏配置 + 单屏在线 → 还原
+#   4b 多屏配置 + 只接了一个屏（且该屏在配置里）→ 还原该屏，x/y 取配置里最左上（min）位置
+#   4c 多屏配置（≥3）+ 只接了其中部分（如 2 个）→ 不还原，用 X 默认
+#   其余（配置屏与在线屏一一对应）→ 按配置全量还原
+#
+# 用法: display-restore [conf]
+#   退出码: 0 = 成功/无需还原；1 = 参数错误；2 = xrandr 不可用
+#
+set -u
+
+CONF=${1:-${XDG_CONFIG_HOME:-$HOME/.config}/xfce4/display.conf}
+XRANDR=${XRANDR:-xrandr}
+
+log() { printf 'display-restore: %s\n' "$*" >&2; }
+
+[ -r "$CONF" ] || exit 0
+command -v "$XRANDR" >/dev/null 2>&1 || { log "xrandr not found"; exit 2; }
+
+# X 可能还没就绪（会话启动早期调用）→ 最多等 10 秒
+try=0
+while :; do
+    ONLINE=$($XRANDR --query 2>/dev/null | awk '/^[^ \t]+ connected/ {print $1}')
+    [ -n "$ONLINE" ] && break
+    try=$((try + 1))
+    [ "$try" -ge 10 ] && exit 0
+    sleep 1
+done
+
+NONLINE=$(printf '%s\n' "$ONLINE" | wc -l | tr -d ' ')
+NCONF=$(grep -vc '^[[:space:]]*\(#\|$\)' "$CONF" 2>/dev/null || echo 0)
+[ "$NCONF" -gt 0 ] || exit 0
+
+is_online() { printf '%s\n' "$ONLINE" | grep -qx "$1"; }
+
+# 计算还原时要应用的条目：写入 $WORK（同名 conf 行，位置可能被改写）
+WORK=$(mktemp 2>/dev/null || echo /tmp/display-restore.$$)
+trap 'rm -f "$WORK"' EXIT INT TERM
+
+if [ "$NCONF" -eq 1 ]; then
+    # 4a: 单屏配置——只接了一个屏才还原
+    [ "$NONLINE" -eq 1 ] || exit 0
+    name=$(awk '!/^[[:space:]]*#/ && NF {print $1; exit}' "$CONF")
+    is_online "$name" || exit 0
+    cp "$CONF" "$WORK"
+elif [ "$NONLINE" -eq 1 ]; then
+    # 4b: 多屏配置 + 只接一个屏 → 还原该屏，位置取配置里最左上
+    name=$(printf '%s\n' "$ONLINE")
+    grep -q "^$name[[:space:]]" "$CONF" || exit 0
+    # x/y 取配置里所有屏的最前（最小）起始坐标（用户拍板：4b 取最前）
+    min=$(awk '!/^[[:space:]]*#/ && NF {if(!s||$8<mx)mx=$8; if(!s||$9<my)my=$9; s=1} END{if(s) printf "%d %d", mx, my}' "$CONF")
+    [ -n "$min" ] || exit 0
+    awk -v n="$name" -v pos="$min" '!/^[[:space:]]*#/ && NF && $1==n {$8=substr(pos,1,index(pos," ")-1); $9=substr(pos,index(pos," ")+1); print}' "$CONF" > "$WORK"
+else
+    # 4c: 多屏配置（≥3）+ 部分接入 → 不还原
+    if [ "$NCONF" -ge 3 ] && [ "$NONLINE" -lt "$NCONF" ]; then
+        exit 0
+    fi
+    # 其余：只还原在线且在配置里的屏
+    for o in $ONLINE; do
+        grep "^$o[[:space:]]" "$CONF" >> "$WORK" || true
+    done
+    [ -s "$WORK" ] || exit 0
+fi
+
+[ -s "$WORK" ] || exit 0
+
+# 位置归一化：整体平移到 (0,0)（apply_native 同样做 min 归一化）
+OFF=$(awk '!/^[[:space:]]*#/ && NF {if(!s||$8<mx)mx=$8; if(!s||$9<my)my=$9; s=1} END{printf "%d %d", (s?mx:0), (s?my:0)}' "$WORK")
+OFFX=${OFF% *}; OFFY=${OFF#* }
+
+# 第一遍：算 framebuffer 尺寸（active 条目，rotation 左/右交换宽高）
+FB=$(awk -v ox="$OFFX" -v oy="$OFFY" '
+!/^[[:space:]]*#/ && NF && $2==1 {
+    split($3, m, "x"); w=m[1]+0; h=m[2]+0;
+    if ($5=="left" || $5=="right") { t=w; w=h; h=t }
+    x=$8-ox; y=$9-oy;
+    if (x+w > fw) fw=x+w; if (y+h > fh) fh=y+h;
+}
+END { if (fw>0 && fh>0) printf "%dx%d", fw, fh }' "$WORK")
+[ -n "$FB" ] || exit 0
+
+# 第二遍：拼 xrandr 参数（--fb 先设，再逐 output）
+ARGS="--fb $FB"
+ARGS="$ARGS $(awk -v ox="$OFFX" -v oy="$OFFY" '
+!/^[[:space:]]*#/ && NF {
+    a="";
+    if ($2==0) { a="--output " $1 " --off" }
+    else {
+        a="--output " $1 " --mode " $3;
+        if ($4+0 > 0) a=a " --rate " $4;
+        a=a " --rotate " $5;
+        if ($6=="x")   a=a " --reflect x";
+        else if ($6=="y")  a=a " --reflect y";
+        else if ($6=="xy") a=a " --reflect xy";
+        if ($7==1) a=a " --primary";
+        a=a " --pos " ($8-ox) "x" ($9-oy);
+    }
+    printf "%s ", a
+}' "$WORK")"
+
+# shellcheck disable=SC2086
+if ! $XRANDR $ARGS; then
+    log "xrandr apply failed: $XRANDR $ARGS"
+    exit 0
+fi
+log "restored from $CONF ($FB)"
+exit 0
