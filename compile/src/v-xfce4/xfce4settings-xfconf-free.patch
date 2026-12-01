@@ -403,7 +403,7 @@
  
  /* output currently selected in the combobox */
  static guint active_output;
-@@ -135,6 +137,31 @@
+@@ -135,6 +137,34 @@
  /* event base for XRandR notifications */
  static gint randr_event_base;
  
