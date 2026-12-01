@@ -107,6 +107,8 @@ FROM scratch AS res
 # ARG COMPILE_IMG=alpine-compile
 # FROM registry.cn-shenzhen.aliyuncs.com/infrastlabs/x11-base:${COMPILE_IMG} AS bin2
 FROM ${REPO}infrastlabs/x11-base:${COMPILE_IMG} AS bin2
+  # ARG NOCACHE
+  # RUN echo "NOCACHE=${NOCACHE}" > /rootfs/NOCACHE.txt; 
 FROM --platform=linux/amd64 registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:library--alpine---3.13.12 AS files1
   # files1: 三方文件, files2: src编译
   # xz-utils > xz
@@ -343,8 +345,8 @@ CMD ["bash", "-c", "test -f /rootfs/.core-init-lock || bash /rootfs/.core-init; 
 ARG BUILDDATE
 LABEL \
   github.com.infrastlabs.docker-x11base.vendor=Infrastlabs \
-  github.com.infrastlabs.docker-x11base.release="production" \
-  github.com.infrastlabs.docker-x11base.version="1.0.1-beta" \
+  github.com.infrastlabs.docker-x11base.release="prod" \
+  github.com.infrastlabs.docker-x11base.version="v26.11" \
   github.com.infrastlabs.docker-x11base.maintainer="sam <sldevsir@126.com>" \
   github.com.infrastlabs.docker-x11base.builtdate="$BUILDDATE"
   # github.com.infrastlabs.docker-x11base.builtdate="$(date -u +'%Y-%m-%d %H:%M:%S')"
