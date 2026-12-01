@@ -438,6 +438,15 @@
  /* Used to identify the display */
  static GHashTable *display_popups = NULL;
  gboolean show_popups = FALSE;
+@@ -289,7 +317,7 @@
+         ConfirmationDialog *confirmation_dialog;
+
+         confirmation_dialog = g_new0 (ConfirmationDialog, 1);
+         confirmation_dialog->builder = builder;
+-        confirmation_dialog->count = 10;
++        confirmation_dialog->count = 20;
+
+         dialog = gtk_builder_get_object (builder, "dialog1");
 @@ -1308,16 +1335,43 @@
      set_display_popups_visible (show_popups);
  }
@@ -537,3 +546,17 @@
  
      return (succeeded ? EXIT_SUCCESS : EXIT_FAILURE);
  }
+--- a/dialogs/display-settings/confirmation-dialog.glade
++++ b/dialogs/display-settings/confirmation-dialog.glade
+@@ -106,3 +106,3 @@
+                     <property name="yalign">0</property>
+                     <property name="ypad">10</property>
+-                    <property name="label" translatable="yes">The previous configuration will be restored in 10 seconds if you do not reply to this question.</property>
++                    <property name="label" translatable="yes">The previous configuration will be restored in 20 seconds if you do not reply to this question.</property>
+--- a/dialogs/display-settings/confirmation-dialog_ui.h
++++ b/dialogs/display-settings/confirmation-dialog_ui.h
+@@ -64,3 +64,3 @@
+   "gn\">0</property><property name=\"ypad\">10</property><property name=\""
+   "label\" translatable=\"yes\">The previous configuration will be restore"
+-  "d in 10 seconds if you do not reply to this question.</property><proper"
++  "d in 20 seconds if you do not reply to this question.</property><proper"
