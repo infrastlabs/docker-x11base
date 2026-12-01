@@ -41,7 +41,7 @@
          /* Replace spaces with underscore in name for xfconf compatibility */
          g_strcanon(randr->priv->output_info[m]->name, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_<>", '_');
      }
-@@ -396,100 +399,109 @@
+@@ -396,100 +399,199 @@
                          XfconfChannel *channel,
                          guint          output)
  {
@@ -73,19 +73,37 @@
 -    xfconf_channel_set_bool (channel, property, mode != NULL);
  
 -    if (mode == NULL)
++typedef struct
++{
++    RRCrtc id;
++    gint x, y, width, height;
++    RRMode mode;
++    Rotation rotation;
++    RROutput *outputs;
++    gint noutput;
++    gboolean changed;
++}
++XdsCrtcApply;
++
 +static void
 +xfce_randr_apply_native (XfceRandr *randr)
 +{
 +    Display *xdisplay;
 +    XRRScreenResources *resources;
++    Window root;
 +    guint m;
-+    int fb_w = 0, fb_h = 0;
++    gint k, ncrtc = 0;
++    gint fb_w = 0, fb_h = 0, mm_w = 0, mm_h = 0;
++    gint min_x = 32768, min_y = 32768;
++    gint min_w, min_h, max_w, max_h;
++    XdsCrtcApply *crtcs;
 +
 +    g_return_if_fail (randr != NULL);
 +    xdisplay = GDK_DISPLAY_XDISPLAY (randr->priv->display);
 +    resources = randr->priv->resources;
 +    if (G_UNLIKELY (xdisplay == NULL || resources == NULL || randr->priv->output_ids == NULL))
          return;
++    root = DefaultRootWindow (xdisplay);
  
 -    /* save the resolution */
 -    str_value = g_strdup_printf ("%dx%d", mode->width, mode->height);
@@ -126,22 +144,15 @@
 -    g_snprintf (property, sizeof (property), "/%s/%s/Reflection", scheme,
 -                randr->priv->output_info[output]->name);
 -    xfconf_channel_set_string (channel, property, str_value);
-+    /* 计算新 fb 尺寸（所有启用 output 的 mode 并集，仿 xrandr fb_width/fb_height） */
++    /* 第 0 步：构建 crtc 应用列表（按 crtc id 合并 outputs + changed 对比当前 + rotation 宽高互换） */
++    crtcs = g_new0 (XdsCrtcApply, randr->noutput);
 +    for (m = 0; m < randr->noutput; m++)
 +    {
-+        const XfceRRMode *mode;
-+        if (randr->mode[m] == None)
-+            continue;
-+        mode = xfce_randr_find_mode_by_id (randr, m, randr->mode[m]);
-+        if (mode == NULL)
-+            continue;
-+        if (fb_w < (int) mode->width)
-+            fb_w = (int) mode->width;
-+        if (fb_h < (int) mode->height)
-+            fb_h = (int) mode->height;
-+    }
-+    if (G_UNLIKELY (fb_w <= 0 || fb_h <= 0))
-+        return;
++        RRCrtc crtc;
++        XRRCrtcInfo *ci;
++        const XfceRRMode *md;
++        RROutput out_id;
++        guint n;
  
 -#ifdef HAS_RANDR_ONE_POINT_THREE
 -    /* is it the primary output? */
@@ -150,27 +161,49 @@
 -    xfconf_channel_set_bool (channel, property,
 -                             randr->status[output] == XFCE_OUTPUT_STATUS_PRIMARY);
 -#endif
-+    /* 先禁用"新几何不 fits 新屏"的 crtc（仿 xrandr crtc_disable + xfsettingsd workaround_crtc_size）。
-+     * 否则往小了改（旧 crtc 尺寸 > 新 fb 尺寸）时 Xvnc 拒绝缩屏 → XRRSetScreenSize 无效（看似不生效）；
-+     * 且 GDK 处理 RRScreenChangeNotify 用陈旧 RROutput 缓存调 XRRListOutputProperties → BadMatch minor 7
-+     * （被 xds_x_error_handler 捕获并 ignored，打印 "xds: ignored RandR BadMatch"）。 */
-+    for (m = 0; m < randr->noutput; m++)
-+    {
-+        RRCrtc crtc;
-+        XRRCrtcInfo *crtc_info;
 +        if (randr->mode[m] == None)
 +            continue;
++        n = randr->priv->output_ids[m];
++        if (n >= resources->noutput)
++            continue;
++        out_id = resources->outputs[n];
 +        crtc = randr->priv->output_info[m]->crtc;
 +        if (crtc == None)
 +            continue;
-+        crtc_info = XRRGetCrtcInfo (xdisplay, resources, crtc);
-+        if (crtc_info == NULL)
++        md = xfce_randr_find_mode_by_id (randr, m, randr->mode[m]);
++        if (md == NULL)
 +            continue;
-+        if ((int) (crtc_info->x + crtc_info->width) > fb_w ||
-+            (int) (crtc_info->y + crtc_info->height) > fb_h)
-+            XRRSetCrtcConfig (xdisplay, resources, crtc, CurrentTime,
-+                              0, 0, None, RR_Rotate_0, NULL, 0);
-+        XRRFreeCrtcInfo (crtc_info);
++        for (k = 0; k < ncrtc; k++)
++            if (crtcs[k].id == crtc)
++                break;
++        if (k == ncrtc)
++        {
++            crtcs[k].id = crtc;
++            crtcs[k].mode = randr->mode[m];
++            crtcs[k].rotation = randr->rotation[m];
++            crtcs[k].x = randr->position[m].x;
++            crtcs[k].y = randr->position[m].y;
++            crtcs[k].width  = (gint) xfce_randr_mode_width (md, crtcs[k].rotation);
++            crtcs[k].height = (gint) xfce_randr_mode_height (md, crtcs[k].rotation);
++            crtcs[k].outputs = NULL;
++            crtcs[k].noutput = 0;
++            ci = XRRGetCrtcInfo (xdisplay, resources, crtc);
++            crtcs[k].changed = (ci == NULL || ci->mode != crtcs[k].mode ||
++                                ci->x != crtcs[k].x || ci->y != crtcs[k].y ||
++                                ci->rotation != crtcs[k].rotation);
++            if (ci != NULL)
++                XRRFreeCrtcInfo (ci);
++            ncrtc++;
++        }
++        crtcs[k].outputs = g_realloc (crtcs[k].outputs,
++                                      (crtcs[k].noutput + 1) * sizeof (RROutput));
++        crtcs[k].outputs[crtcs[k].noutput++] = out_id;
++        crtcs[k].changed = TRUE;
++    }
++    if (G_UNLIKELY (ncrtc == 0))
++    {
++        g_free (crtcs);
++        return;
 +    }
  
 -    /* save the position */
@@ -181,33 +214,90 @@
 -                randr->priv->output_info[output]->name);
 -    xfconf_channel_set_int (channel, property, MAX (randr->position[output].y, 0));
 -}
-+    /* 先设 screen 尺寸（仿 xrandr screen_apply；Xvnc 改分辨率必需） */
-+    XRRSetScreenSize (xdisplay, DefaultRootWindow (xdisplay),
-+                      fb_w, fb_h,
-+                      DisplayWidthMM (xdisplay, 0), DisplayHeightMM (xdisplay, 0));
- 
-+    /* 再设每个开启 output 的 mode/position/rotation（免 xfsettingsd 中转） */
-+    for (m = 0; m < randr->noutput; m++)
++    /* 第 1 步：get_topleftmost_pos（找最左上角，为归一化） */
++    for (k = 0; k < ncrtc; k++)
 +    {
-+        RROutput out_id;
-+        RRCrtc crtc;
-+        guint n;
- 
-+        if (randr->mode[m] == None)
-+            continue;
-+        n = randr->priv->output_ids[m];
-+        if (n >= resources->noutput)
-+            continue;
-+        out_id = resources->outputs[n];
-+        crtc = randr->priv->output_info[m]->crtc;
-+        if (crtc == None)
-+            continue;
-+        XRRSetCrtcConfig (xdisplay, resources, crtc, CurrentTime,
-+                          randr->position[m].x, randr->position[m].y,
-+                          randr->mode[m], randr->rotation[m],
-+                          &out_id, 1);
++        min_x = MIN (min_x, crtcs[k].x);
++        min_y = MIN (min_y, crtcs[k].y);
 +    }
+ 
++    /* 第 2 步：normalize_crtc（位置归零 + 算 fb 尺寸含位置偏移 + mm=dpi96） */
++    for (k = 0; k < ncrtc; k++)
++    {
++        if (min_x || min_y)
++        {
++            crtcs[k].x -= min_x;
++            crtcs[k].y -= min_y;
++            crtcs[k].changed = TRUE;
++        }
++        fb_w = MAX (fb_w, crtcs[k].x + crtcs[k].width);
++        fb_h = MAX (fb_h, crtcs[k].y + crtcs[k].height);
++    }
++    mm_w = (gint) (fb_w / 96.0 * 25.4 + 0.5);
++    mm_h = (gint) (fb_h / 96.0 * 25.4 + 0.5);
++
++    /* 第 3 步：server grab（差异 C 选 B——XGrabServer，保留 main.c xds_x_error_handler 处理零星 BadMatch） */
++    XGrabServer (xdisplay);
++
++    /* 第 4 步：workaround_crtc_size（旧 crtc 不 fits 新屏 → 先 disable，往小改关键） */
++    for (k = 0; k < ncrtc; k++)
++    {
++        XRRCrtcInfo *ci = XRRGetCrtcInfo (xdisplay, resources, crtcs[k].id);
++        if (ci == NULL)
++            continue;
++        if ((gint) (ci->x + ci->width) > fb_w ||
++            (gint) (ci->y + ci->height) > fb_h)
++        {
++            if (XRRSetCrtcConfig (xdisplay, resources, crtcs[k].id, CurrentTime,
++                                  0, 0, None, RR_Rotate_0, NULL, 0) == RRSetConfigSuccess)
++                crtcs[k].changed = TRUE;
++        }
++        XRRFreeCrtcInfo (ci);
++    }
++
++    /* 第 5 步：set_screen_size（范围校验 + 仅 w/h 变化才设；Xvnc mm 恒 0 不参与"变化"判定） */
++    if (XRRGetScreenSizeRange (xdisplay, root, &min_w, &min_h, &max_w, &max_h))
++    {
++        if (fb_w >= min_w && fb_w <= max_w && fb_h >= min_h && fb_h <= max_h
++            && (fb_w != DisplayWidth (xdisplay, 0) || fb_h != DisplayHeight (xdisplay, 0)))
++            XRRSetScreenSize (xdisplay, root, fb_w, fb_h, mm_w, mm_h);
++    }
++    else
++        g_warning ("Unable to get the screen size range. Display settings may fail to apply.");
+ 
++    /* 第 6 步：apply_crtc（仅 changed 才设） */
++    for (k = 0; k < ncrtc; k++)
++    {
++        if (!crtcs[k].changed)
++            continue;
++        if (XRRSetCrtcConfig (xdisplay, resources, crtcs[k].id, CurrentTime,
++                              crtcs[k].x, crtcs[k].y, crtcs[k].mode,
++                              crtcs[k].rotation, crtcs[k].outputs,
++                              crtcs[k].noutput) == RRSetConfigSuccess)
++            crtcs[k].changed = FALSE;
++    }
++
++    /* 第 7 步：set_primary（RandR 1.3） */
++    if (randr->priv->has_1_3)
++    {
++        RROutput prim = None;
++        for (m = 0; m < randr->noutput; m++)
++        {
++            if (randr->status[m] == XFCE_OUTPUT_STATUS_PRIMARY)
++            {
++                prim = resources->outputs[randr->priv->output_ids[m]];
++                break;
++            }
++        }
++        XRRSetOutputPrimary (xdisplay, root, prim);
++    }
++
++    /* 第 8 步：ungrab + flush + 释放 */
++    XUngrabServer (xdisplay);
 +    XFlush (xdisplay);
++    for (k = 0; k < ncrtc; k++)
++        g_free (crtcs[k].outputs);
++    g_free (crtcs);
 +}
  
  void
