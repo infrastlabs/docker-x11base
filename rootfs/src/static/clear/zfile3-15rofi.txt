@@ -1,0 +1,48 @@
+# bash-5.2# find /usr/local/static/rofi/ -type f |sort 
+# /usr/local/static/rofi/bin/rofi
+# /usr/local/static/rofi/bin/rofi-sensible-terminal
+# /usr/local/static/rofi/bin/rofi-theme-selector
+/usr/local/static/rofi/include/rofi/helper.h
+/usr/local/static/rofi/include/rofi/mode-private.h
+/usr/local/static/rofi/include/rofi/mode.h
+/usr/local/static/rofi/include/rofi/rofi-icon-fetcher.h
+/usr/local/static/rofi/include/rofi/rofi-types.h
+/usr/local/static/rofi/lib/pkgconfig/rofi.pc
+# /usr/local/static/rofi/share/applications/rofi-theme-selector.desktop
+# /usr/local/static/rofi/share/applications/rofi.desktop
+/usr/local/static/rofi/share/icons/hicolor/scalable/apps/rofi.svg
+# /usr/local/static/rofi/share/rofi/themes/Adapta-Nokto.rasi
+# /usr/local/static/rofi/share/rofi/themes/Arc-Dark.rasi
+# /usr/local/static/rofi/share/rofi/themes/Arc.rasi
+# /usr/local/static/rofi/share/rofi/themes/DarkBlue.rasi
+# /usr/local/static/rofi/share/rofi/themes/Indego.rasi
+# /usr/local/static/rofi/share/rofi/themes/Monokai.rasi
+# /usr/local/static/rofi/share/rofi/themes/Paper.rasi
+# /usr/local/static/rofi/share/rofi/themes/android_notification.rasi
+# /usr/local/static/rofi/share/rofi/themes/arthur.rasi
+# /usr/local/static/rofi/share/rofi/themes/blue.rasi
+# /usr/local/static/rofi/share/rofi/themes/c64.rasi
+# /usr/local/static/rofi/share/rofi/themes/dmenu.rasi
+# /usr/local/static/rofi/share/rofi/themes/docu.rasi
+# /usr/local/static/rofi/share/rofi/themes/fancy.rasi
+# /usr/local/static/rofi/share/rofi/themes/fancy2.rasi
+# /usr/local/static/rofi/share/rofi/themes/fullscreen-preview.rasi
+# /usr/local/static/rofi/share/rofi/themes/glue_pro_blue.rasi
+# /usr/local/static/rofi/share/rofi/themes/gruvbox-common.rasinc
+# /usr/local/static/rofi/share/rofi/themes/gruvbox-dark-hard.rasi
+# /usr/local/static/rofi/share/rofi/themes/gruvbox-dark-soft.rasi
+# /usr/local/static/rofi/share/rofi/themes/gruvbox-dark.rasi
+# /usr/local/static/rofi/share/rofi/themes/gruvbox-light-hard.rasi
+# /usr/local/static/rofi/share/rofi/themes/gruvbox-light-soft.rasi
+# /usr/local/static/rofi/share/rofi/themes/gruvbox-light.rasi
+# /usr/local/static/rofi/share/rofi/themes/iggy.jpg
+# /usr/local/static/rofi/share/rofi/themes/iggy.rasi
+# /usr/local/static/rofi/share/rofi/themes/lb.rasi
+# /usr/local/static/rofi/share/rofi/themes/material.rasi
+# /usr/local/static/rofi/share/rofi/themes/paper-float.rasi
+# /usr/local/static/rofi/share/rofi/themes/purple.rasi
+# /usr/local/static/rofi/share/rofi/themes/sidebar-v2.rasi
+# /usr/local/static/rofi/share/rofi/themes/sidebar.rasi
+# /usr/local/static/rofi/share/rofi/themes/solarized.rasi
+# /usr/local/static/rofi/share/rofi/themes/solarized_alternate.rasi
+# /usr/local/static/rofi/share/rofi/themes/transparent.rasi

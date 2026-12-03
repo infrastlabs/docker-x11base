@@ -1,0 +1,7 @@
+# bash-5.2# find /usr/local/static/clipit/ -type f |sort
+# /usr/local/static/clipit/bin/clipit
+/usr/local/static/clipit/share/applications/clipit-startup.desktop
+# /usr/local/static/clipit/share/applications/clipit.desktop
+/usr/local/static/clipit/share/icons/hicolor/scalable/apps/clipit-trayicon-offline.svg
+/usr/local/static/clipit/share/icons/hicolor/scalable/apps/clipit-trayicon.svg
+# /usr/local/static/clipit/share/locale/zh_CN/LC_MESSAGES/clipit.mo

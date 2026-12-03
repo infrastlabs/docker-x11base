@@ -1,0 +1,5 @@
+# bash-5.2# find /usr/local/static/pasystray/ -type f |sort
+# /usr/local/static/pasystray/bin/pasystray
+# /usr/local/static/pasystray/share/applications/pasystray.desktop
+# /usr/local/static/pasystray/share/locale/zh_CN/LC_MESSAGES/pasystray.mo
+# /usr/local/static/pasystray/share/pasystray/pasystray.gtk2.glade

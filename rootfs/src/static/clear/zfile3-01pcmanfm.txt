@@ -1,0 +1,180 @@
+# bash-5.2# find /usr/local/static/pcmanfm/ -type f |sort
+# /usr/local/static/pcmanfm/.buildinfo.txt
+# /usr/local/static/pcmanfm/bin/pcmanfm
+# /usr/local/static/pcmanfm/etc/xdg/libfm/libfm.conf
+# /usr/local/static/pcmanfm/etc/xdg/menus/lxde-applications.menu
+# /usr/local/static/pcmanfm/etc/xdg/pcmanfm/default/pcmanfm.conf
+# /usr/local/static/pcmanfm/libexec/menu-cache/menu-cache-gen
+# /usr/local/static/pcmanfm/libexec/menu-cache/menu-cached
+# /usr/local/static/pcmanfm/share/applications/libfm-pref-apps.desktop
+# /usr/local/static/pcmanfm/share/applications/lxshortcut.desktop
+# /usr/local/static/pcmanfm/share/applications/pcmanfm-desktop-pref.desktop
+# /usr/local/static/pcmanfm/share/applications/pcmanfm.desktop
+# /usr/local/static/pcmanfm/share/desktop-directories/lxde-audio-video.directory
+# /usr/local/static/pcmanfm/share/desktop-directories/lxde-debian.directory
+# /usr/local/static/pcmanfm/share/desktop-directories/lxde-development.directory
+# /usr/local/static/pcmanfm/share/desktop-directories/lxde-education.directory
+# /usr/local/static/pcmanfm/share/desktop-directories/lxde-game.directory
+# /usr/local/static/pcmanfm/share/desktop-directories/lxde-graphics.directory
+# /usr/local/static/pcmanfm/share/desktop-directories/lxde-hardware.directory
+# /usr/local/static/pcmanfm/share/desktop-directories/lxde-internet-and-network.directory
+# /usr/local/static/pcmanfm/share/desktop-directories/lxde-look-and-feel.directory
+# /usr/local/static/pcmanfm/share/desktop-directories/lxde-menu-applications.directory
+# /usr/local/static/pcmanfm/share/desktop-directories/lxde-menu-system.directory
+# /usr/local/static/pcmanfm/share/desktop-directories/lxde-network.directory
+# /usr/local/static/pcmanfm/share/desktop-directories/lxde-office.directory
+# /usr/local/static/pcmanfm/share/desktop-directories/lxde-other.directory
+# /usr/local/static/pcmanfm/share/desktop-directories/lxde-personal.directory
+# /usr/local/static/pcmanfm/share/desktop-directories/lxde-science-math.directory
+# /usr/local/static/pcmanfm/share/desktop-directories/lxde-settings-system.directory
+# /usr/local/static/pcmanfm/share/desktop-directories/lxde-settings.directory
+# /usr/local/static/pcmanfm/share/desktop-directories/lxde-system-tools.directory
+# /usr/local/static/pcmanfm/share/desktop-directories/lxde-system.directory
+# /usr/local/static/pcmanfm/share/desktop-directories/lxde-utility-accessibility.directory
+# /usr/local/static/pcmanfm/share/desktop-directories/lxde-utility.directory
+# /usr/local/static/pcmanfm/share/desktop-directories/xfce-accessories.directory
+# /usr/local/static/pcmanfm/share/desktop-directories/xfce-development.directory
+# /usr/local/static/pcmanfm/share/desktop-directories/xfce-education.directory
+# /usr/local/static/pcmanfm/share/desktop-directories/xfce-games.directory
+# /usr/local/static/pcmanfm/share/desktop-directories/xfce-graphics.directory
+# /usr/local/static/pcmanfm/share/desktop-directories/xfce-hardware.directory
+# /usr/local/static/pcmanfm/share/desktop-directories/xfce-multimedia.directory
+# /usr/local/static/pcmanfm/share/desktop-directories/xfce-network.directory
+# /usr/local/static/pcmanfm/share/desktop-directories/xfce-office.directory
+# /usr/local/static/pcmanfm/share/desktop-directories/xfce-other.directory
+# /usr/local/static/pcmanfm/share/desktop-directories/xfce-personal.directory
+# /usr/local/static/pcmanfm/share/desktop-directories/xfce-screensavers.directory
+# /usr/local/static/pcmanfm/share/desktop-directories/xfce-settings.directory
+# /usr/local/static/pcmanfm/share/desktop-directories/xfce-system.directory
+# /usr/local/static/pcmanfm/share/libfm/archivers.list
+# /usr/local/static/pcmanfm/share/libfm/images/folder.png
+# /usr/local/static/pcmanfm/share/libfm/images/unknown.png
+# /usr/local/static/pcmanfm/share/libfm/terminals.list
+# /usr/local/static/pcmanfm/share/libfm/ui/app-chooser.ui
+# /usr/local/static/pcmanfm/share/libfm/ui/ask-rename.ui
+# /usr/local/static/pcmanfm/share/libfm/ui/choose-icon.ui
+# /usr/local/static/pcmanfm/share/libfm/ui/exec-file.ui
+# /usr/local/static/pcmanfm/share/libfm/ui/file-prop.ui
+# /usr/local/static/pcmanfm/share/libfm/ui/filesearch.ui
+# /usr/local/static/pcmanfm/share/libfm/ui/preferred-apps.ui
+# /usr/local/static/pcmanfm/share/libfm/ui/progress.ui
+/usr/local/static/pcmanfm/share/locale/af/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/ar/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/ar/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/be/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/be/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/bg/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/bg/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/bn/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/bn/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/bn_IN/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/ca/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/ca/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/cs/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/cs/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/da/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/da/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/de/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/de/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/el/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/el/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/en_GB/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/en_GB/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/es/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/es/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/et/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/et/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/eu/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/eu/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/fa/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/fa/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/fi/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/fi/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/fo/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/fo/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/fr/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/fr/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/gl/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/gl/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/he/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/he/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/hr/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/hr/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/hu/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/hu/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/id/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/id/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/is/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/is/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/it/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/it/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/ja/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/ja/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/ka/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/kk/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/kk/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/km/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/ko/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/ko/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/lg/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/lg/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/lt/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/lt/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/lv/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/ml/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/ms/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/ms/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/nb/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/nl/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/nl/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/nn/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/pa/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/pa/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/pl/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/pl/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/ps/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/pt/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/pt/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/pt_BR/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/pt_BR/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/ro/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/ro/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/ru/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/ru/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/si/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/sk/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/sk/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/sl/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/sl/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/sr/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/sr/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/sr@latin/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/sr@latin/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/sv/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/sv/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/te/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/te/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/th/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/th/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/tr/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/tr/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/tt_RU/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/tt_RU/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/ug/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/ug/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/uk/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/uk/LC_MESSAGES/pcmanfm.mo
+/usr/local/static/pcmanfm/share/locale/ur/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/ur_PK/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/vi/LC_MESSAGES/libfm.mo
+/usr/local/static/pcmanfm/share/locale/vi/LC_MESSAGES/pcmanfm.mo
+# /usr/local/static/pcmanfm/share/locale/zh_CN/LC_MESSAGES/libfm.mo
+# /usr/local/static/pcmanfm/share/locale/zh_CN/LC_MESSAGES/pcmanfm.mo
+# /usr/local/static/pcmanfm/share/locale/zh_TW/LC_MESSAGES/libfm.mo
+# /usr/local/static/pcmanfm/share/locale/zh_TW/LC_MESSAGES/pcmanfm.mo
+# /usr/local/static/pcmanfm/share/mime/packages/libfm.xml
+# /usr/local/static/pcmanfm/share/pcmanfm/ui/about.ui
+# /usr/local/static/pcmanfm/share/pcmanfm/ui/autorun.ui
+# /usr/local/static/pcmanfm/share/pcmanfm/ui/connect.ui
+# /usr/local/static/pcmanfm/share/pcmanfm/ui/desktop-pref.ui
+# /usr/local/static/pcmanfm/share/pcmanfm/ui/pref.ui
