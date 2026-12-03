@@ -20,11 +20,11 @@ source /src/common.sh
 #   - ristretto：前置 libexif 静态库（Alpine 无 -static 包，源码自建）；UI 手写+UIManager 内嵌
 #   - 两者均：disable 可选依赖（exif/notify/gudev/startup-notification），LOCALEDIR 方案 A
 #
-PKGCONF="/usr/local/static/xfce/lib/pkgconfig:/usr/local/static/exif/lib/pkgconfig:/usr/local/static/dbus/lib/pkgconfig:/usr/local/static/dbus-glib/lib/pkgconfig"
+PKGCONF="/usr/local/static/xfce/lib/pkgconfig:/usr/local/static/exif/lib/pkgconfig:/usr/local/static/dbus/lib/pkgconfig:/usr/local/lib/pkgconfig"
 
 # 静态链库集（thunar/ristretto 共用；含 -lexif 对 thunar 无害——未引用不拉入）
 static_gtk_libs() {
-  LIBS="-L${XX_LIBS_PREFIX:-}/usr/local/static/xfce/lib -L${XX_LIBS_PREFIX:-}/usr/local/static/exif/lib -L${XX_LIBS_PREFIX:-}/usr/local/static/dbus/lib -L${XX_LIBS_PREFIX:-}/usr/local/static/dbus-glib/lib -L${XX_LIBS_PREFIX:-}/usr/local/lib"
+  LIBS="-L${XX_LIBS_PREFIX:-}/usr/local/static/xfce/lib -L${XX_LIBS_PREFIX:-}/usr/local/static/exif/lib -L${XX_LIBS_PREFIX:-}/usr/local/static/dbus/lib -L${XX_LIBS_PREFIX:-}/usr/local/lib"
   LIBS="$LIBS -Wl,--start-group -lexo-1 -lxfce4ui-1 -lxfconf-0 -lxfce4util -lexif -ldbus-glib-1 -ldbus-1"
   LIBS="$LIBS -lgtk-x11-2.0 -lgdk-x11-2.0 -latk-1.0 -lgdk_pixbuf-2.0 -lpangocairo-1.0 -lpangoft2-1.0 -lpango-1.0"
   LIBS="$LIBS -lgio-2.0 -lgobject-2.0 -lglib-2.0 -lgthread-2.0 -lgmodule-2.0 -lcairo -lfontconfig -lfreetype"
@@ -147,7 +147,7 @@ function xfce4settings(){
 
   log "Static-link 1 binary (xx-clang -static)..."
   mkdir -p $TARGETPATH/bin
-  LIBS="-L${XX_LIBS_PREFIX:-}/usr/local/static/xfce/lib -L${XX_LIBS_PREFIX:-}/usr/local/static/dbus/lib -L${XX_LIBS_PREFIX:-}/usr/local/static/dbus-glib/lib -L${XX_LIBS_PREFIX:-}/usr/local/lib"
+  LIBS="-L${XX_LIBS_PREFIX:-}/usr/local/static/xfce/lib -L${XX_LIBS_PREFIX:-}/usr/local/static/dbus/lib -L${XX_LIBS_PREFIX:-}/usr/local/lib"
   LIBS="$LIBS -Wl,--start-group -lexo-1 -lgarcon-gtk2-1 -lgarcon-1 -lxfce4ui-1 -lxfce4kbd-private-2 -lxfconf-0 -lxfce4util -ldbus-glib-1 -ldbus-1"
   LIBS="$LIBS -lgtk-x11-2.0 -lgdk-x11-2.0 -latk-1.0 -lgdk_pixbuf-2.0 -lpangocairo-1.0 -lpangoft2-1.0 -lpango-1.0"
   LIBS="$LIBS -lgio-2.0 -lgobject-2.0 -lglib-2.0 -lgthread-2.0 -lcairo -lfontconfig -lfreetype"
@@ -412,11 +412,11 @@ b_deps)
     if ! test -f /usr/local/static/dbus/lib/libdbus-1.a; then
       doExec env TARGETPATH=/usr/local/static/dbus sh /src/x-dbus/build.sh dbus || exit 1
     fi
-    if ! test -f /usr/local/static/dbus-glib/lib/libdbus-glib-1.a; then
-      doExec env TARGETPATH=/usr/local/static/dbus-glib sh /src/x-dbus/build.sh dbus_glib || exit 1
+    if ! test -f /usr/local/lib/libdbus-glib-1.a; then
+      doExec env TARGETPATH=/usr/local sh /src/x-dbus/build.sh dbus_glib || exit 1
     fi
     # xfce 库栈（依赖序；xfconf 起需 pc 链：xfce + dbus + dbus-glib）。
-    export PKG_CONFIG_PATH="/usr/local/static/xfce/lib/pkgconfig:/usr/local/static/dbus/lib/pkgconfig:/usr/local/static/dbus-glib/lib/pkgconfig"
+    export PKG_CONFIG_PATH="/usr/local/static/xfce/lib/pkgconfig:/usr/local/static/dbus/lib/pkgconfig:/usr/local/lib/pkgconfig"
     doExec xfce_lib libxfce4util-4.12.1 "https://archive.xfce.org/src/xfce/libxfce4util/4.12/libxfce4util-4.12.1.tar.bz2" libxfce4util.a --disable-nls --disable-gtk-doc || exit 1
     doExec xfce_lib xfconf-4.12.1 "https://archive.xfce.org/src/xfce/xfconf/4.12/xfconf-4.12.1.tar.bz2" libxfconf-0.a --disable-nls --disable-perl-bindings || exit 1
     doExec xfce_lib libxfce4ui-4.12.1 "https://archive.xfce.org/src/xfce/libxfce4ui/4.12/libxfce4ui-4.12.1.tar.bz2" libxfce4ui-1.a --disable-nls --disable-gtk3 --disable-startup-notification --disable-gladeui || exit 1
