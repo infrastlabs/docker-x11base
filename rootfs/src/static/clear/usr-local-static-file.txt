@@ -18,3 +18,22 @@
 /usr/local/static/suckless/man1/dwm.1
 /usr/local/static/suckless/man1/st.1
 /usr/local/static/suckless/man1/stest.1
+
+
+#2611Add: 3rd,xcompmgr,x11vnc
+# bash-5.2# find /usr/local/static/3rd/ -type f |sort      
+# /usr/local/static/3rd/bin/bash
+# /usr/local/static/3rd/bin/curl
+# /usr/local/static/3rd/bin/gosu
+# /usr/local/static/3rd/bin/undock
+# /usr/local/static/3rd/bin/upx
+# /usr/local/static/3rd/bin/yq
+# /usr/local/static/3rd/sbin/tini
+# bash-5.2# find /usr/local/static/xcompmgr/ -type f |sor>
+# /usr/local/static/xcompmgr/bin/xcompmgr
+/usr/local/static/xcompmgr/share/man/man1/xcompmgr.1
+# bash-5.2# find /usr/local/static/x11vnc/ -type f |sort     
+/usr/local/static/x11vnc/bin/Xdummy
+/usr/local/static/x11vnc/bin/x11vnc
+/usr/local/static/x11vnc/share/applications/x11vnc.desktop
+# /usr/local/static/x11vnc/share/man/man1/x11vnc.1
