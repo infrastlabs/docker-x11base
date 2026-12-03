@@ -79,7 +79,7 @@ xx_config_sub_fix(){
 build_gtop(){
   set -e   # doExec 调入口子 shell 会 set +e, 重启用保函数内失败即终止(否则吞错)
   sm_cross
-  if [ -s ${XX_SYSROOT:-}/usr/local/static/gtop/lib/libgtop-2.0.a ]; then
+  if [ -s ${XX_SYSROOT:-}/usr/local/lib/libgtop-2.0.a ]; then
     log "reuse existing libgtop-2.0.a (skip build)"; return 0
   fi
   log "Build libgtop-2.40.0 static..."
@@ -87,24 +87,24 @@ build_gtop(){
     fetch libgtop-2.40.0.tar.xz $GNOME/libgtop/2.40/libgtop-2.40.0.tar.xz
     cd $SRCROOT/gsm-build/libgtop-2.40.0
     xx_config_sub_fix
-    ./configure --enable-static --disable-shared --prefix=/usr/local/static/gtop $CROSS_HOST >$OTHLOG/gtop-cfg.log 2>&1 || true
+    ./configure --enable-static --disable-shared --prefix=/usr/local $CROSS_HOST >$OTHLOG/gtop-cfg.log 2>&1 || true
     make -j$(nproc) >$OTHLOG/gtop-make.log 2>&1 || true   # gir/introspect 用静态 glib 缺 -lpcre，会失败但 .a 已产出
     test -f lib/.libs/libgtop-2.0.a || { log "libgtop-2.0.a MISSING"; exit 1; }
-    mkdir -p ${XX_SYSROOT:-}/usr/local/static/gtop/lib/pkgconfig ${XX_SYSROOT:-}/usr/local/static/gtop/include/libgtop-2.0
-    cp lib/.libs/libgtop-2.0.a ${XX_SYSROOT:-}/usr/local/static/gtop/lib/
-    cp libgtop-2.0.pc ${XX_SYSROOT:-}/usr/local/static/gtop/lib/pkgconfig/
-    cp libgtopconfig.h ${XX_SYSROOT:-}/usr/local/static/gtop/include/libgtop-2.0/
-    cp -r include/glibtop ${XX_SYSROOT:-}/usr/local/static/gtop/include/libgtop-2.0/
-    cp glibtop.h ${XX_SYSROOT:-}/usr/local/static/gtop/include/libgtop-2.0/
+    mkdir -p ${XX_SYSROOT:-}/usr/local/lib/pkgconfig ${XX_SYSROOT:-}/usr/local/include/libgtop-2.0
+    cp lib/.libs/libgtop-2.0.a ${XX_SYSROOT:-}/usr/local/lib/
+    cp libgtop-2.0.pc ${XX_SYSROOT:-}/usr/local/lib/pkgconfig/
+    cp libgtopconfig.h ${XX_SYSROOT:-}/usr/local/include/libgtop-2.0/
+    cp -r include/glibtop ${XX_SYSROOT:-}/usr/local/include/libgtop-2.0/
+    cp glibtop.h ${XX_SYSROOT:-}/usr/local/include/libgtop-2.0/
     # glibtop.h:61 用无前缀 #include <glibtop_server.h>; 该头是平台相关(sysdeps/<plat>/), 需显式 cp linux 版。
-    cp sysdeps/linux/glibtop_server.h ${XX_SYSROOT:-}/usr/local/static/gtop/include/libgtop-2.0/
-    ls -lh ${XX_SYSROOT:-}/usr/local/static/gtop/lib/libgtop-2.0.a
+    cp sysdeps/linux/glibtop_server.h ${XX_SYSROOT:-}/usr/local/include/libgtop-2.0/
+    ls -lh ${XX_SYSROOT:-}/usr/local/lib/libgtop-2.0.a
 }
 
 build_wnck(){
   set -e
   sm_cross
-  if [ -s ${XX_SYSROOT:-}/usr/local/static/wnck/lib/libwnck-1.a ]; then
+  if [ -s ${XX_SYSROOT:-}/usr/local/lib/libwnck-1.a ]; then
     log "reuse existing libwnck-1.a (skip build)"; return 0
   fi
   log "Build libwnck-2.30.7 static (no Xres, conditional)..."
@@ -112,7 +112,7 @@ build_wnck(){
     fetch libwnck-2.30.7.tar.xz $GNOME/libwnck/2.30/libwnck-2.30.7.tar.xz
     cd $SRCROOT/gsm-build/libwnck-2.30.7
     xx_config_sub_fix
-    ./configure --enable-static --disable-shared --disable-gtk-doc --prefix=/usr/local/static/wnck $CROSS_HOST >$OTHLOG/wnck-cfg.log 2>&1 || true
+    ./configure --enable-static --disable-shared --disable-gtk-doc --prefix=/usr/local $CROSS_HOST >$OTHLOG/wnck-cfg.log 2>&1 || true
     ./config.status >/dev/null 2>&1 || true
     # 2026-11-24 交叉: apk gdk.h 声明 gdk_error_trap_push/pop 为函数，但交叉 u-gtk 的 libgdk 只导出 IA__gdk_error_trap_push/pop
     #   （GDK_COMPILATION 内部别名）→ libwnck 引用裸 gdk_error_trap_* 在 gsm 链时未定义。编译期 -D 把裸名映射到 IA__（仅 is-cross；native 无此问题）。
@@ -120,11 +120,11 @@ build_wnck(){
     [ -n "$XX_CROSS_FILE" ] && WNCK_CFLAGS="-Dgdk_error_trap_push=IA__gdk_error_trap_push -Dgdk_error_trap_pop=IA__gdk_error_trap_pop"
     make -j$(nproc) CFLAGS="$CFLAGS $WNCK_CFLAGS" >$OTHLOG/wnck-make.log 2>&1 || true  # 测试程序缺 -ljpeg/-lxcb 等会失败，但 libwnck-1.a 已产出
     test -f libwnck/.libs/libwnck-1.a || { log "libwnck-1.a MISSING"; exit 1; }
-    mkdir -p ${XX_SYSROOT:-}/usr/local/static/wnck/lib/pkgconfig ${XX_SYSROOT:-}/usr/local/static/wnck/include/libwnck-1.0/libwnck
-    cp libwnck/.libs/libwnck-1.a ${XX_SYSROOT:-}/usr/local/static/wnck/lib/
-    cp libwnck-1.0.pc ${XX_SYSROOT:-}/usr/local/static/wnck/lib/pkgconfig/
-    cp libwnck/*.h ${XX_SYSROOT:-}/usr/local/static/wnck/include/libwnck-1.0/libwnck/
-    ls -lh ${XX_SYSROOT:-}/usr/local/static/wnck/lib/libwnck-1.a
+    mkdir -p ${XX_SYSROOT:-}/usr/local/lib/pkgconfig ${XX_SYSROOT:-}/usr/local/include/libwnck-1.0/libwnck
+    cp libwnck/.libs/libwnck-1.a ${XX_SYSROOT:-}/usr/local/lib/
+    cp libwnck-1.0.pc ${XX_SYSROOT:-}/usr/local/lib/pkgconfig/
+    cp libwnck/*.h ${XX_SYSROOT:-}/usr/local/include/libwnck-1.0/libwnck/
+    ls -lh ${XX_SYSROOT:-}/usr/local/lib/libwnck-1.a
 }
 
 # startup-notification（libwnck → libstartup-notification → xcb-util/X11-xcb 传递依赖）。
@@ -154,8 +154,8 @@ build_startup_notification(){
 # gnome-icon-theme / gnome-doc-utils 是 data/构建工具，无 .a；pkg-config 检查需 .pc
 stub_pc(){
   log "Create stub pc (gnome-icon-theme, gnome-doc-utils)..."
-    printf "prefix=/usr\nexec_prefix=\${prefix}\ndatadir=\${prefix}/share\nName: GNOME Icon Theme\nDescription: GNOME Icon Theme data\nVersion: 2.15.3\n" > ${XX_SYSROOT:-}/usr/local/static/gtop/lib/pkgconfig/gnome-icon-theme.pc
-    printf "prefix=/usr\nexec_prefix=\${prefix}\ndatadir=\${prefix}/share\nlibdir=\${exec_prefix}/lib\nincludedir=\${prefix}/include\nName: gnome-doc-utils\nDescription: GNOME documentation utilities\nVersion: 0.32.3\n" > ${XX_SYSROOT:-}/usr/local/static/gtop/lib/pkgconfig/gnome-doc-utils.pc
+    printf "prefix=/usr\nexec_prefix=\${prefix}\ndatadir=\${prefix}/share\nName: GNOME Icon Theme\nDescription: GNOME Icon Theme data\nVersion: 2.15.3\n" > ${XX_SYSROOT:-}/usr/local/lib/pkgconfig/gnome-icon-theme.pc
+    printf "prefix=/usr\nexec_prefix=\${prefix}\ndatadir=\${prefix}/share\nlibdir=\${exec_prefix}/lib\nincludedir=\${prefix}/include\nName: gnome-doc-utils\nDescription: GNOME documentation utilities\nVersion: 0.32.3\n" > ${XX_SYSROOT:-}/usr/local/lib/pkgconfig/gnome-doc-utils.pc
 }
 
 function gnome_system_monitor(){
@@ -163,10 +163,10 @@ function gnome_system_monitor(){
   sm_cross
   export TARGETPATH=${TARGETPATH:-/usr/local/static/gsm}
   if [ -n "$XX_CROSS_FILE" ]; then
-    # 交叉: PKG_CONFIG_PATH 已 unset(sm_cross); gtop/wnck .pc 落 sysroot 非标准 pkgconfig 位 → 追加进 PKG_CONFIG_LIBDIR
-    export PKG_CONFIG_LIBDIR="$PKG_CONFIG_LIBDIR:$XX_SYSROOT/usr/local/static/gtop/lib/pkgconfig:$XX_SYSROOT/usr/local/static/wnck/lib/pkgconfig"
+    # 交叉: gtop/wnck .pc 现落 sysroot 标准位 /usr/local/lib/pkgconfig（已在 LIBDIR）→ 无需追加
+    export PKG_CONFIG_LIBDIR="$PKG_CONFIG_LIBDIR"
   else
-    export PKG_CONFIG_PATH="/usr/local/static/gtop/lib/pkgconfig:/usr/local/static/wnck/lib/pkgconfig:$PKG_CONFIG_PATH"
+    export PKG_CONFIG_PATH="/usr/local/lib/pkgconfig:$PKG_CONFIG_PATH"
   fi
   # configure 测试程序用非 -static LDFLAGS（pavucontrol 式）；最终二进制手动 xx-clang++ -static
   export LDFLAGS="-Wl,--strip-all -Wl,--as-needed"
@@ -243,7 +243,7 @@ function gnome_system_monitor(){
       -Wl,-u,_gtk_print_backend_lpr_init -Wl,-u,_gtk_print_backend_lpr_exit -Wl,-u,_gtk_print_backend_lpr_create \
       -Wl,--start-group \
       -lgtkmm-2.4 -latkmm-1.6 -lgdkmm-2.4 -lgiomm-2.4 -lpangomm-1.4 -lglibmm-2.4 -lcairomm-1.0 -lsigc-2.0 \
-      -L${XX_SYSROOT:-}/usr/local/static/gtop/lib -L${XX_SYSROOT:-}/usr/local/static/wnck/lib \
+      -L${XX_SYSROOT:-}/usr/local/lib \
       -lgtop-2.0 -lwnck-1 \
       -L${XX_SYSROOT:-}/usr/local/lib -lstartup-notification-1 -lxcb-util -lX11-xcb \
       -lXinerama -lXrandr -lXfixes -lstdc++ -lsupc++ -lgcc -lgcc_eh -lgthread-2.0 \
@@ -294,7 +294,7 @@ full)
     ;;
 b_deps)
     # 静态库依赖检查
-    echo "== gtop/wnck =="; ls /usr/local/static/gtop/lib/libgtop-2.0.a /usr/local/static/wnck/lib/libwnck-1.a 2>&1
+    echo "== gtop/wnck =="; ls /usr/local/lib/libgtop-2.0.a /usr/local/lib/libwnck-1.a 2>&1
     echo "== gtkmm stack =="; ls /usr/lib/libgtkmm-2.4.a /usr/lib/libglibmm-2.4.a 2>&1
     echo "== xcb-util (startup-notification 依赖) =="; ls $SRCROOT/xcb-util/src/.libs/libxcb-util.a 2>&1
     echo "== startup-notification =="; ls /usr/local/lib/libstartup-notification-1.a 2>&1
