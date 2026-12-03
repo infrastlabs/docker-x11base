@@ -1,3 +1,4 @@
+# bash-5.2# find /usr/local/static/fluxbox/ -type f |sort
 /usr/local/static/fluxbox/bin/fbrun
 /usr/local/static/fluxbox/bin/fluxbox-generate_menu
 /usr/local/static/fluxbox/bin/fluxbox-remote
