@@ -133,10 +133,10 @@ FROM --platform=linux/amd64 registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:li
   # tini armel, armhf
   # https://github.com/krallin/tini/releases/download/v0.19.0/tini-static-amd64
   curl -o $third/sbin/tini -k -fSL https://github.com/krallin/tini/releases/download/v0.19.0/tini-static-$arch; chmod +x $third/sbin/tini; \
-  #gosu-1.10_1.23MB @Sep 29, 2016;  1.16_2.25MB @Dec 20, 2022; armel, armhf
+  #gosu-1.10_1.23MB @Sep 29, 2016;  1.16_2.25MB @Dec 20, 2022; armel, armhf ==> use: su-exec
   # https://github.com/tianon/gosu/issues/93 ##err-with-qemu; >> ok with 1.14+; 1.17@Nov 3, 2023
   # https://github.com/tianon/gosu/releases/download/1.17/gosu-amd64
-  curl -o $third/bin/gosu -k -fSL https://github.com/tianon/gosu/releases/download/1.17/gosu-$arch; chmod +x $third/bin/gosu; \
+  # curl -o $third/bin/gosu -k -fSL https://github.com/tianon/gosu/releases/download/1.17/gosu-$arch; chmod +x $third/bin/gosu; \
   \
   echo a.1; \
   case ${TARGETPLATFORM} in \
@@ -196,7 +196,8 @@ FROM --platform=linux/amd64 registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:li
   curl -o $dst -k -fSL https://github.com/robxu9/bash-static/releases/download/5.2.015-1.2.3-2/bash-linux-$arch; chmod +x $dst; \
   # validate: ref quickstart-dockerfile//env-sdk/ubt20
   export PATH=$third/sbin/:$third/bin/:$PATH; \
-  set -e; yq --version; tini --version; gosu -v; undock --version; 
+  # gosu -v; 
+  set -e; yq --version; tini --version; undock --version; 
 
   COPY --from=bin2 /rootfs /rootfs/
   RUN rm -rf /rootfs/usr/local/xrdp /rootfs/usr/local/tigervnc
