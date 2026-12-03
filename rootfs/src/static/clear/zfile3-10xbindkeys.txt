@@ -1,0 +1,4 @@
+# bash-5.2# find /usr/local/static/xbindkeys/ -type f |sort
+# /usr/local/static/xbindkeys/bin/xbindkeys
+/usr/local/static/xbindkeys/share/man/man1/xbindkeys.1
+# /usr/local/static/xbindkeys/share/xbindkeys/xbindkeysrc

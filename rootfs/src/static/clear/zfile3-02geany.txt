@@ -1,0 +1,254 @@
+# bash-5.2# find /usr/local/static/geany/ -type f |sort
+# /usr/local/static/geany/.buildinfo.txt
+# /usr/local/static/geany/bin/geany
+/usr/local/static/geany/include/geany/app.h
+/usr/local/static/geany/include/geany/build.h
+/usr/local/static/geany/include/geany/dialogs.h
+/usr/local/static/geany/include/geany/document.h
+/usr/local/static/geany/include/geany/editor.h
+/usr/local/static/geany/include/geany/encodings.h
+/usr/local/static/geany/include/geany/filetypes.h
+/usr/local/static/geany/include/geany/geany.h
+/usr/local/static/geany/include/geany/geanyfunctions.h
+/usr/local/static/geany/include/geany/geanyplugin.h
+/usr/local/static/geany/include/geany/gtkcompat.h
+/usr/local/static/geany/include/geany/highlighting.h
+/usr/local/static/geany/include/geany/keybindings.h
+/usr/local/static/geany/include/geany/main.h
+/usr/local/static/geany/include/geany/msgwindow.h
+/usr/local/static/geany/include/geany/navqueue.h
+/usr/local/static/geany/include/geany/plugindata.h
+/usr/local/static/geany/include/geany/pluginutils.h
+/usr/local/static/geany/include/geany/prefs.h
+/usr/local/static/geany/include/geany/project.h
+/usr/local/static/geany/include/geany/scintilla/Compat.h
+/usr/local/static/geany/include/geany/scintilla/SciLexer.h
+/usr/local/static/geany/include/geany/scintilla/Sci_Position.h
+/usr/local/static/geany/include/geany/scintilla/Scintilla.h
+/usr/local/static/geany/include/geany/scintilla/Scintilla.iface
+/usr/local/static/geany/include/geany/scintilla/ScintillaWidget.h
+/usr/local/static/geany/include/geany/sciwrappers.h
+/usr/local/static/geany/include/geany/search.h
+/usr/local/static/geany/include/geany/spawn.h
+/usr/local/static/geany/include/geany/stash.h
+/usr/local/static/geany/include/geany/support.h
+/usr/local/static/geany/include/geany/symbols.h
+/usr/local/static/geany/include/geany/tagmanager/tm_parser.h
+/usr/local/static/geany/include/geany/tagmanager/tm_source_file.h
+/usr/local/static/geany/include/geany/tagmanager/tm_tag.h
+/usr/local/static/geany/include/geany/tagmanager/tm_workspace.h
+/usr/local/static/geany/include/geany/templates.h
+/usr/local/static/geany/include/geany/toolbar.h
+/usr/local/static/geany/include/geany/ui_utils.h
+/usr/local/static/geany/include/geany/utils.h
+/usr/local/static/geany/lib/geany/classbuilder.a
+/usr/local/static/geany/lib/geany/classbuilder.la
+/usr/local/static/geany/lib/geany/export.a
+/usr/local/static/geany/lib/geany/export.la
+/usr/local/static/geany/lib/geany/filebrowser.a
+/usr/local/static/geany/lib/geany/filebrowser.la
+/usr/local/static/geany/lib/geany/htmlchars.a
+/usr/local/static/geany/lib/geany/htmlchars.la
+/usr/local/static/geany/lib/geany/saveactions.a
+/usr/local/static/geany/lib/geany/saveactions.la
+/usr/local/static/geany/lib/geany/splitwindow.a
+/usr/local/static/geany/lib/geany/splitwindow.la
+/usr/local/static/geany/lib/pkgconfig/geany.pc
+# /usr/local/static/geany/share/applications/geany.desktop
+/usr/local/static/geany/share/doc/geany/AUTHORS
+/usr/local/static/geany/share/doc/geany/COPYING
+/usr/local/static/geany/share/doc/geany/ChangeLog
+/usr/local/static/geany/share/doc/geany/NEWS
+/usr/local/static/geany/share/doc/geany/README
+/usr/local/static/geany/share/doc/geany/ScintillaLicense.txt
+/usr/local/static/geany/share/doc/geany/THANKS
+/usr/local/static/geany/share/doc/geany/TODO
+/usr/local/static/geany/share/doc/geany/manual.txt
+/usr/local/static/geany/share/geany/GPL-2
+# /usr/local/static/geany/share/geany/colorschemes/alt.conf
+# /usr/local/static/geany/share/geany/filedefs/filetypes.Arduino.conf
+# /usr/local/static/geany/share/geany/filedefs/filetypes.CUDA.conf
+# /usr/local/static/geany/share/geany/filedefs/filetypes.Clojure.conf
+# /usr/local/static/geany/share/geany/filedefs/filetypes.Cython.conf
+# /usr/local/static/geany/share/geany/filedefs/filetypes.Genie.conf
+# /usr/local/static/geany/share/geany/filedefs/filetypes.Graphviz.conf
+# /usr/local/static/geany/share/geany/filedefs/filetypes.Groovy.conf
+# /usr/local/static/geany/share/geany/filedefs/filetypes.JSON.conf
+# /usr/local/static/geany/share/geany/filedefs/filetypes.Kotlin.conf
+# /usr/local/static/geany/share/geany/filedefs/filetypes.Nim.conf
+# /usr/local/static/geany/share/geany/filedefs/filetypes.Scala.conf
+# /usr/local/static/geany/share/geany/filedefs/filetypes.Swift.conf
+# /usr/local/static/geany/share/geany/filedefs/filetypes.TypeScript.conf
+# /usr/local/static/geany/share/geany/filedefs/filetypes.abaqus
+# /usr/local/static/geany/share/geany/filedefs/filetypes.abc
+# /usr/local/static/geany/share/geany/filedefs/filetypes.actionscript
+# /usr/local/static/geany/share/geany/filedefs/filetypes.ada
+# /usr/local/static/geany/share/geany/filedefs/filetypes.asciidoc
+# /usr/local/static/geany/share/geany/filedefs/filetypes.asm
+# /usr/local/static/geany/share/geany/filedefs/filetypes.batch
+# /usr/local/static/geany/share/geany/filedefs/filetypes.bibtex
+# /usr/local/static/geany/share/geany/filedefs/filetypes.c
+# /usr/local/static/geany/share/geany/filedefs/filetypes.caml
+# /usr/local/static/geany/share/geany/filedefs/filetypes.cmake
+# /usr/local/static/geany/share/geany/filedefs/filetypes.cobol
+# /usr/local/static/geany/share/geany/filedefs/filetypes.coffeescript
+# /usr/local/static/geany/share/geany/filedefs/filetypes.common
+# /usr/local/static/geany/share/geany/filedefs/filetypes.conf
+# /usr/local/static/geany/share/geany/filedefs/filetypes.cpp
+# /usr/local/static/geany/share/geany/filedefs/filetypes.cs
+# /usr/local/static/geany/share/geany/filedefs/filetypes.css
+# /usr/local/static/geany/share/geany/filedefs/filetypes.d
+# /usr/local/static/geany/share/geany/filedefs/filetypes.diff
+# /usr/local/static/geany/share/geany/filedefs/filetypes.docbook
+# /usr/local/static/geany/share/geany/filedefs/filetypes.erlang
+# /usr/local/static/geany/share/geany/filedefs/filetypes.f77
+# /usr/local/static/geany/share/geany/filedefs/filetypes.ferite
+# /usr/local/static/geany/share/geany/filedefs/filetypes.forth
+# /usr/local/static/geany/share/geany/filedefs/filetypes.fortran
+# /usr/local/static/geany/share/geany/filedefs/filetypes.freebasic
+# /usr/local/static/geany/share/geany/filedefs/filetypes.glsl
+# /usr/local/static/geany/share/geany/filedefs/filetypes.go
+# /usr/local/static/geany/share/geany/filedefs/filetypes.haskell
+# /usr/local/static/geany/share/geany/filedefs/filetypes.haxe
+# /usr/local/static/geany/share/geany/filedefs/filetypes.html
+# /usr/local/static/geany/share/geany/filedefs/filetypes.java
+# /usr/local/static/geany/share/geany/filedefs/filetypes.javascript
+# /usr/local/static/geany/share/geany/filedefs/filetypes.latex
+# /usr/local/static/geany/share/geany/filedefs/filetypes.lisp
+# /usr/local/static/geany/share/geany/filedefs/filetypes.lua
+# /usr/local/static/geany/share/geany/filedefs/filetypes.makefile
+# /usr/local/static/geany/share/geany/filedefs/filetypes.markdown
+# /usr/local/static/geany/share/geany/filedefs/filetypes.matlab
+# /usr/local/static/geany/share/geany/filedefs/filetypes.nsis
+# /usr/local/static/geany/share/geany/filedefs/filetypes.objectivec
+# /usr/local/static/geany/share/geany/filedefs/filetypes.pascal
+# /usr/local/static/geany/share/geany/filedefs/filetypes.perl
+# /usr/local/static/geany/share/geany/filedefs/filetypes.php
+# /usr/local/static/geany/share/geany/filedefs/filetypes.po
+# /usr/local/static/geany/share/geany/filedefs/filetypes.powershell
+# /usr/local/static/geany/share/geany/filedefs/filetypes.python
+# /usr/local/static/geany/share/geany/filedefs/filetypes.r
+# /usr/local/static/geany/share/geany/filedefs/filetypes.restructuredtext
+# /usr/local/static/geany/share/geany/filedefs/filetypes.ruby
+# /usr/local/static/geany/share/geany/filedefs/filetypes.rust
+# /usr/local/static/geany/share/geany/filedefs/filetypes.sh
+# /usr/local/static/geany/share/geany/filedefs/filetypes.smalltalk
+# /usr/local/static/geany/share/geany/filedefs/filetypes.sql
+# /usr/local/static/geany/share/geany/filedefs/filetypes.tcl
+# /usr/local/static/geany/share/geany/filedefs/filetypes.txt2tags
+# /usr/local/static/geany/share/geany/filedefs/filetypes.vala
+# /usr/local/static/geany/share/geany/filedefs/filetypes.verilog
+# /usr/local/static/geany/share/geany/filedefs/filetypes.vhdl
+# /usr/local/static/geany/share/geany/filedefs/filetypes.xml
+# /usr/local/static/geany/share/geany/filedefs/filetypes.yaml
+# /usr/local/static/geany/share/geany/filedefs/filetypes.zephir
+# /usr/local/static/geany/share/geany/filetype_extensions.conf
+# /usr/local/static/geany/share/geany/geany.glade
+# /usr/local/static/geany/share/geany/geany.gtkrc
+# /usr/local/static/geany/share/geany/snippets.conf
+# /usr/local/static/geany/share/geany/tags/entities.html.tags
+# /usr/local/static/geany/share/geany/tags/std.pas.tags
+# /usr/local/static/geany/share/geany/tags/std.php.tags
+# /usr/local/static/geany/share/geany/tags/std.py.tags
+# /usr/local/static/geany/share/geany/tags/std99.c.tags
+# /usr/local/static/geany/share/geany/templates/bsd
+# /usr/local/static/geany/share/geany/templates/changelog
+# /usr/local/static/geany/share/geany/templates/fileheader
+# /usr/local/static/geany/share/geany/templates/files/file.html
+# /usr/local/static/geany/share/geany/templates/files/file.php
+# /usr/local/static/geany/share/geany/templates/files/file.rb
+# /usr/local/static/geany/share/geany/templates/files/file.tex
+# /usr/local/static/geany/share/geany/templates/files/file_html5.html
+# /usr/local/static/geany/share/geany/templates/files/main.c
+# /usr/local/static/geany/share/geany/templates/files/main.cxx
+# /usr/local/static/geany/share/geany/templates/files/main.d
+# /usr/local/static/geany/share/geany/templates/files/main.java
+# /usr/local/static/geany/share/geany/templates/files/main.py
+# /usr/local/static/geany/share/geany/templates/files/main.vala
+# /usr/local/static/geany/share/geany/templates/files/module.erl
+# /usr/local/static/geany/share/geany/templates/files/program.pas
+# /usr/local/static/geany/share/geany/templates/function
+# /usr/local/static/geany/share/geany/templates/gpl
+# /usr/local/static/geany/share/geany/ui_toolbar.xml
+/usr/local/static/geany/share/icons/Tango/16x16/actions/geany-save-all.png
+/usr/local/static/geany/share/icons/Tango/24x24/actions/geany-save-all.png
+/usr/local/static/geany/share/icons/Tango/32x32/actions/geany-save-all.png
+/usr/local/static/geany/share/icons/Tango/48x48/actions/geany-save-all.png
+/usr/local/static/geany/share/icons/Tango/icon-theme.cache
+/usr/local/static/geany/share/icons/Tango/scalable/actions/geany-save-all.svg
+/usr/local/static/geany/share/icons/hicolor/16x16/actions/geany-build.png
+/usr/local/static/geany/share/icons/hicolor/16x16/actions/geany-close-all.png
+/usr/local/static/geany/share/icons/hicolor/16x16/actions/geany-save-all.png
+/usr/local/static/geany/share/icons/hicolor/16x16/apps/classviewer-class.png
+/usr/local/static/geany/share/icons/hicolor/16x16/apps/classviewer-macro.png
+/usr/local/static/geany/share/icons/hicolor/16x16/apps/classviewer-member.png
+/usr/local/static/geany/share/icons/hicolor/16x16/apps/classviewer-method.png
+/usr/local/static/geany/share/icons/hicolor/16x16/apps/classviewer-namespace.png
+/usr/local/static/geany/share/icons/hicolor/16x16/apps/classviewer-other.png
+/usr/local/static/geany/share/icons/hicolor/16x16/apps/classviewer-struct.png
+/usr/local/static/geany/share/icons/hicolor/16x16/apps/classviewer-var.png
+/usr/local/static/geany/share/icons/hicolor/16x16/apps/geany.png
+/usr/local/static/geany/share/icons/hicolor/24x24/actions/geany-build.png
+/usr/local/static/geany/share/icons/hicolor/24x24/actions/geany-close-all.png
+/usr/local/static/geany/share/icons/hicolor/24x24/actions/geany-save-all.png
+/usr/local/static/geany/share/icons/hicolor/32x32/actions/geany-build.png
+/usr/local/static/geany/share/icons/hicolor/32x32/actions/geany-close-all.png
+/usr/local/static/geany/share/icons/hicolor/32x32/actions/geany-save-all.png
+/usr/local/static/geany/share/icons/hicolor/32x32/apps/geany.png
+/usr/local/static/geany/share/icons/hicolor/48x48/actions/geany-build.png
+/usr/local/static/geany/share/icons/hicolor/48x48/actions/geany-close-all.png
+/usr/local/static/geany/share/icons/hicolor/48x48/actions/geany-save-all.png
+/usr/local/static/geany/share/icons/hicolor/48x48/apps/geany.png
+/usr/local/static/geany/share/icons/hicolor/icon-theme.cache
+/usr/local/static/geany/share/icons/hicolor/scalable/actions/geany-build.svg
+/usr/local/static/geany/share/icons/hicolor/scalable/actions/geany-close-all.svg
+/usr/local/static/geany/share/icons/hicolor/scalable/actions/geany-save-all.svg
+/usr/local/static/geany/share/icons/hicolor/scalable/apps/geany.svg
+/usr/local/static/geany/share/locale/ar/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/ast/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/be/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/bg/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/ca/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/cs/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/da/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/de/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/el/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/en_GB/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/es/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/et/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/eu/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/fa/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/fi/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/fr/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/gl/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/he/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/hi/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/hu/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/id/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/ie/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/it/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/ja/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/kk/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/ko/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/ku/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/lb/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/lt/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/lv/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/mn/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/nl/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/nn/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/pl/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/pt/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/pt_BR/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/ro/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/ru/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/sk/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/sl/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/sr/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/sv/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/tr/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/uk/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/locale/vi/LC_MESSAGES/geany.mo
+# /usr/local/static/geany/share/locale/zh_CN/LC_MESSAGES/geany.mo
+# /usr/local/static/geany/share/locale/zh_TW/LC_MESSAGES/geany.mo
+/usr/local/static/geany/share/man/man1/geany.1

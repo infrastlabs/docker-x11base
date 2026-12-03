@@ -1,0 +1,391 @@
+# bash-5.2# find /usr/local/static/ibus/ -type f |sort |wc
+#       388       388     22349
+# bash-5.2# find /usr/local/static/ibus/ -type f |sort  
+# /usr/local/static/ibus/.buildinfo.txt
+/usr/local/static/ibus/3rd/bin/gflags_completions.sh
+/usr/local/static/ibus/3rd/bin/marisa-benchmark
+/usr/local/static/ibus/3rd/bin/marisa-build
+/usr/local/static/ibus/3rd/bin/marisa-common-prefix-search
+/usr/local/static/ibus/3rd/bin/marisa-dump
+/usr/local/static/ibus/3rd/bin/marisa-lookup
+/usr/local/static/ibus/3rd/bin/marisa-predictive-search
+/usr/local/static/ibus/3rd/bin/marisa-reverse-lookup
+/usr/local/static/ibus/3rd/bin/opencc
+/usr/local/static/ibus/3rd/bin/opencc_dict
+/usr/local/static/ibus/3rd/bin/opencc_phrase_extract
+/usr/local/static/ibus/3rd/include/gflags/gflags.h
+/usr/local/static/ibus/3rd/include/gflags/gflags_completions.h
+/usr/local/static/ibus/3rd/include/gflags/gflags_declare.h
+/usr/local/static/ibus/3rd/include/gflags/gflags_gflags.h
+/usr/local/static/ibus/3rd/include/glog/export.h
+/usr/local/static/ibus/3rd/include/glog/log_severity.h
+/usr/local/static/ibus/3rd/include/glog/logging.h
+/usr/local/static/ibus/3rd/include/glog/platform.h
+/usr/local/static/ibus/3rd/include/glog/raw_logging.h
+/usr/local/static/ibus/3rd/include/glog/stl_logging.h
+/usr/local/static/ibus/3rd/include/glog/vlog_is_on.h
+/usr/local/static/ibus/3rd/include/leveldb/c.h
+/usr/local/static/ibus/3rd/include/leveldb/cache.h
+/usr/local/static/ibus/3rd/include/leveldb/comparator.h
+/usr/local/static/ibus/3rd/include/leveldb/db.h
+/usr/local/static/ibus/3rd/include/leveldb/dumpfile.h
+/usr/local/static/ibus/3rd/include/leveldb/env.h
+/usr/local/static/ibus/3rd/include/leveldb/filter_policy.h
+/usr/local/static/ibus/3rd/include/leveldb/iterator.h
+/usr/local/static/ibus/3rd/include/leveldb/options.h
+/usr/local/static/ibus/3rd/include/leveldb/slice.h
+/usr/local/static/ibus/3rd/include/leveldb/status.h
+/usr/local/static/ibus/3rd/include/leveldb/table.h
+/usr/local/static/ibus/3rd/include/leveldb/table_builder.h
+/usr/local/static/ibus/3rd/include/leveldb/write_batch.h
+/usr/local/static/ibus/3rd/include/marisa.h
+/usr/local/static/ibus/3rd/include/marisa/agent.h
+/usr/local/static/ibus/3rd/include/marisa/base.h
+/usr/local/static/ibus/3rd/include/marisa/exception.h
+/usr/local/static/ibus/3rd/include/marisa/iostream.h
+/usr/local/static/ibus/3rd/include/marisa/key.h
+/usr/local/static/ibus/3rd/include/marisa/keyset.h
+/usr/local/static/ibus/3rd/include/marisa/query.h
+/usr/local/static/ibus/3rd/include/marisa/scoped-array.h
+/usr/local/static/ibus/3rd/include/marisa/scoped-ptr.h
+/usr/local/static/ibus/3rd/include/marisa/stdio.h
+/usr/local/static/ibus/3rd/include/marisa/trie.h
+/usr/local/static/ibus/3rd/include/opencc/BinaryDict.hpp
+/usr/local/static/ibus/3rd/include/opencc/Common.hpp
+/usr/local/static/ibus/3rd/include/opencc/Config.hpp
+/usr/local/static/ibus/3rd/include/opencc/Conversion.hpp
+/usr/local/static/ibus/3rd/include/opencc/ConversionChain.hpp
+/usr/local/static/ibus/3rd/include/opencc/Converter.hpp
+/usr/local/static/ibus/3rd/include/opencc/DartsDict.hpp
+/usr/local/static/ibus/3rd/include/opencc/Dict.hpp
+/usr/local/static/ibus/3rd/include/opencc/DictConverter.hpp
+/usr/local/static/ibus/3rd/include/opencc/DictEntry.hpp
+/usr/local/static/ibus/3rd/include/opencc/DictGroup.hpp
+/usr/local/static/ibus/3rd/include/opencc/Exception.hpp
+/usr/local/static/ibus/3rd/include/opencc/Export.hpp
+/usr/local/static/ibus/3rd/include/opencc/Lexicon.hpp
+/usr/local/static/ibus/3rd/include/opencc/MarisaDict.hpp
+/usr/local/static/ibus/3rd/include/opencc/MaxMatchSegmentation.hpp
+/usr/local/static/ibus/3rd/include/opencc/Optional.hpp
+/usr/local/static/ibus/3rd/include/opencc/PhraseExtract.hpp
+/usr/local/static/ibus/3rd/include/opencc/Segmentation.hpp
+/usr/local/static/ibus/3rd/include/opencc/Segments.hpp
+/usr/local/static/ibus/3rd/include/opencc/SerializableDict.hpp
+/usr/local/static/ibus/3rd/include/opencc/SerializedValues.hpp
+/usr/local/static/ibus/3rd/include/opencc/SimpleConverter.hpp
+/usr/local/static/ibus/3rd/include/opencc/TextDict.hpp
+/usr/local/static/ibus/3rd/include/opencc/UTF8StringSlice.hpp
+/usr/local/static/ibus/3rd/include/opencc/UTF8Util.hpp
+/usr/local/static/ibus/3rd/include/opencc/opencc.h
+/usr/local/static/ibus/3rd/include/opencc/opencc_config.h
+/usr/local/static/ibus/3rd/include/rime_api.h
+/usr/local/static/ibus/3rd/include/rime_levers_api.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/anchor.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/binary.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/contrib/anchordict.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/contrib/graphbuilder.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/depthguard.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/dll.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/emitfromevents.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/emitter.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/emitterdef.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/emittermanip.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/emitterstyle.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/eventhandler.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/exceptions.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/mark.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/node/convert.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/node/detail/impl.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/node/detail/iterator.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/node/detail/iterator_fwd.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/node/detail/memory.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/node/detail/node.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/node/detail/node_data.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/node/detail/node_iterator.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/node/detail/node_ref.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/node/emit.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/node/impl.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/node/iterator.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/node/node.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/node/parse.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/node/ptr.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/node/type.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/noexcept.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/null.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/ostream_wrapper.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/parser.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/stlemitter.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/traits.h
+/usr/local/static/ibus/3rd/include/yaml-cpp/yaml.h
+/usr/local/static/ibus/3rd/lib/cmake/gflags/gflags-config-version.cmake
+/usr/local/static/ibus/3rd/lib/cmake/gflags/gflags-config.cmake
+/usr/local/static/ibus/3rd/lib/cmake/gflags/gflags-nonamespace-targets-release.cmake
+/usr/local/static/ibus/3rd/lib/cmake/gflags/gflags-nonamespace-targets.cmake
+/usr/local/static/ibus/3rd/lib/cmake/gflags/gflags-targets-release.cmake
+/usr/local/static/ibus/3rd/lib/cmake/gflags/gflags-targets.cmake
+/usr/local/static/ibus/3rd/lib/cmake/glog/glog-config-version.cmake
+/usr/local/static/ibus/3rd/lib/cmake/glog/glog-config.cmake
+/usr/local/static/ibus/3rd/lib/cmake/glog/glog-modules.cmake
+/usr/local/static/ibus/3rd/lib/cmake/glog/glog-targets-release.cmake
+/usr/local/static/ibus/3rd/lib/cmake/glog/glog-targets.cmake
+/usr/local/static/ibus/3rd/lib/cmake/opencc/OpenCCConfig.cmake
+/usr/local/static/ibus/3rd/lib/cmake/opencc/OpenCCConfigVersion.cmake
+/usr/local/static/ibus/3rd/lib/cmake/opencc/OpenCCTargets-release.cmake
+/usr/local/static/ibus/3rd/lib/cmake/opencc/OpenCCTargets.cmake
+/usr/local/static/ibus/3rd/lib/cmake/yaml-cpp/yaml-cpp-config-version.cmake
+/usr/local/static/ibus/3rd/lib/cmake/yaml-cpp/yaml-cpp-config.cmake
+/usr/local/static/ibus/3rd/lib/cmake/yaml-cpp/yaml-cpp-targets-release.cmake
+/usr/local/static/ibus/3rd/lib/cmake/yaml-cpp/yaml-cpp-targets.cmake
+/usr/local/static/ibus/3rd/lib/libgflags.a
+/usr/local/static/ibus/3rd/lib/libgflags_nothreads.a
+/usr/local/static/ibus/3rd/lib/libglog.a
+/usr/local/static/ibus/3rd/lib/libleveldb.a
+/usr/local/static/ibus/3rd/lib/libmarisa.a
+/usr/local/static/ibus/3rd/lib/libmarisa.la
+/usr/local/static/ibus/3rd/lib/libopencc.a
+/usr/local/static/ibus/3rd/lib/librime.a
+/usr/local/static/ibus/3rd/lib/libyaml-cpp.a
+/usr/local/static/ibus/3rd/lib/pkgconfig/gflags.pc
+/usr/local/static/ibus/3rd/lib/pkgconfig/libglog.pc
+/usr/local/static/ibus/3rd/lib/pkgconfig/marisa.pc
+/usr/local/static/ibus/3rd/lib/pkgconfig/opencc.pc
+/usr/local/static/ibus/3rd/lib/pkgconfig/rime.pc
+/usr/local/static/ibus/3rd/lib/pkgconfig/yaml-cpp.pc
+/usr/local/static/ibus/3rd/share/cmake/rime/RimeConfig.cmake
+# /usr/local/static/ibus/3rd/share/opencc/HKVariants.ocd2
+# /usr/local/static/ibus/3rd/share/opencc/HKVariantsRev.ocd2
+# /usr/local/static/ibus/3rd/share/opencc/HKVariantsRevPhrases.ocd2
+# /usr/local/static/ibus/3rd/share/opencc/JPShinjitaiCharacters.ocd2
+# /usr/local/static/ibus/3rd/share/opencc/JPShinjitaiPhrases.ocd2
+# /usr/local/static/ibus/3rd/share/opencc/JPVariants.ocd2
+# /usr/local/static/ibus/3rd/share/opencc/JPVariantsRev.ocd2
+# /usr/local/static/ibus/3rd/share/opencc/STCharacters.ocd2
+# /usr/local/static/ibus/3rd/share/opencc/STPhrases.ocd2
+# /usr/local/static/ibus/3rd/share/opencc/TSCharacters.ocd2
+# /usr/local/static/ibus/3rd/share/opencc/TSPhrases.ocd2
+# /usr/local/static/ibus/3rd/share/opencc/TWPhrases.ocd2
+# /usr/local/static/ibus/3rd/share/opencc/TWPhrasesRev.ocd2
+# /usr/local/static/ibus/3rd/share/opencc/TWVariants.ocd2
+# /usr/local/static/ibus/3rd/share/opencc/TWVariantsRev.ocd2
+# /usr/local/static/ibus/3rd/share/opencc/TWVariantsRevPhrases.ocd2
+# /usr/local/static/ibus/3rd/share/opencc/hk2s.json
+# /usr/local/static/ibus/3rd/share/opencc/hk2t.json
+# /usr/local/static/ibus/3rd/share/opencc/jp2t.json
+# /usr/local/static/ibus/3rd/share/opencc/s2hk.json
+# /usr/local/static/ibus/3rd/share/opencc/s2t.json
+# /usr/local/static/ibus/3rd/share/opencc/s2tw.json
+# /usr/local/static/ibus/3rd/share/opencc/s2twp.json
+# /usr/local/static/ibus/3rd/share/opencc/t2hk.json
+# /usr/local/static/ibus/3rd/share/opencc/t2jp.json
+# /usr/local/static/ibus/3rd/share/opencc/t2s.json
+# /usr/local/static/ibus/3rd/share/opencc/t2tw.json
+# /usr/local/static/ibus/3rd/share/opencc/tw2s.json
+# /usr/local/static/ibus/3rd/share/opencc/tw2sp.json
+# /usr/local/static/ibus/3rd/share/opencc/tw2t.json
+# /usr/local/static/ibus/bin/ibus-daemon
+# /usr/local/static/ibus/bin/ibus-setup
+# /usr/local/static/ibus/bin/rime-install
+/usr/local/static/ibus/include/ibus-1.0/ibus-visibility.h
+/usr/local/static/ibus/include/ibus-1.0/ibus.h
+/usr/local/static/ibus/include/ibus-1.0/ibusaccelgroup.h
+/usr/local/static/ibus/include/ibus-1.0/ibusattribute.h
+/usr/local/static/ibus/include/ibus-1.0/ibusattrlist.h
+/usr/local/static/ibus/include/ibus-1.0/ibusbus.h
+/usr/local/static/ibus/include/ibus-1.0/ibuscomponent.h
+/usr/local/static/ibus/include/ibus-1.0/ibusconfig.h
+/usr/local/static/ibus/include/ibus-1.0/ibusconfigservice.h
+/usr/local/static/ibus/include/ibus-1.0/ibusdebug.h
+/usr/local/static/ibus/include/ibus-1.0/ibusemoji.h
+/usr/local/static/ibus/include/ibus-1.0/ibusengine.h
+/usr/local/static/ibus/include/ibus-1.0/ibusenginedesc.h
+/usr/local/static/ibus/include/ibus-1.0/ibusenginesimple.h
+/usr/local/static/ibus/include/ibus-1.0/ibusenumtypes.h
+/usr/local/static/ibus/include/ibus-1.0/ibuserror.h
+/usr/local/static/ibus/include/ibus-1.0/ibusfactory.h
+/usr/local/static/ibus/include/ibus-1.0/ibushotkey.h
+/usr/local/static/ibus/include/ibus-1.0/ibusinputcontext.h
+/usr/local/static/ibus/include/ibus-1.0/ibuskeymap.h
+/usr/local/static/ibus/include/ibus-1.0/ibuskeys.h
+/usr/local/static/ibus/include/ibus-1.0/ibuskeysyms-compat.h
+/usr/local/static/ibus/include/ibus-1.0/ibuskeysyms.h
+/usr/local/static/ibus/include/ibus-1.0/ibuslookuptable.h
+/usr/local/static/ibus/include/ibus-1.0/ibusmessage.h
+/usr/local/static/ibus/include/ibus-1.0/ibusobject.h
+/usr/local/static/ibus/include/ibus-1.0/ibusobservedpath.h
+/usr/local/static/ibus/include/ibus-1.0/ibuspanelservice.h
+/usr/local/static/ibus/include/ibus-1.0/ibusproperty.h
+/usr/local/static/ibus/include/ibus-1.0/ibusproplist.h
+/usr/local/static/ibus/include/ibus-1.0/ibusproxy.h
+/usr/local/static/ibus/include/ibus-1.0/ibusregistry.h
+/usr/local/static/ibus/include/ibus-1.0/ibusserializable.h
+/usr/local/static/ibus/include/ibus-1.0/ibusservice.h
+/usr/local/static/ibus/include/ibus-1.0/ibusshare.h
+/usr/local/static/ibus/include/ibus-1.0/ibustext.h
+/usr/local/static/ibus/include/ibus-1.0/ibustypes.h
+/usr/local/static/ibus/include/ibus-1.0/ibusunicode.h
+/usr/local/static/ibus/include/ibus-1.0/ibusutil.h
+/usr/local/static/ibus/include/ibus-1.0/ibusversion.h
+/usr/local/static/ibus/include/ibus-1.0/ibusxevent.h
+/usr/local/static/ibus/include/ibus-1.0/ibusxml.h
+/usr/local/static/ibus/lib/gtk-2.0/2.10.0/immodules/im-ibus.a
+/usr/local/static/ibus/lib/gtk-2.0/2.10.0/immodules/im-ibus.la
+/usr/local/static/ibus/lib/libibus-1.0.a
+/usr/local/static/ibus/lib/libibus-1.0.la
+/usr/local/static/ibus/lib/pkgconfig/ibus-1.0.pc
+# /usr/local/static/ibus/libexec/ibus-memconf
+# /usr/local/static/ibus/libexec/ibus-panel
+/usr/local/static/ibus/libexec/ibus-panel-gtk2
+# /usr/local/static/ibus/libexec/ibus-rime/ibus-engine-rime
+# /usr/local/static/ibus/libexec/ibus-x11
+# /usr/local/static/ibus/share/applications/org.freedesktop.IBus.Setup.desktop
+# /usr/local/static/ibus/share/dbus-1/services/org.freedesktop.IBus.service
+# /usr/local/static/ibus/share/gettext/its/ibus.its
+# /usr/local/static/ibus/share/gettext/its/ibus.loc
+# /usr/local/static/ibus/share/ibus-rime/icons/abc.png
+# /usr/local/static/ibus/share/ibus-rime/icons/disabled.png
+# /usr/local/static/ibus/share/ibus-rime/icons/keyboard.png
+# /usr/local/static/ibus/share/ibus-rime/icons/pen.png
+# /usr/local/static/ibus/share/ibus-rime/icons/reload.png
+# /usr/local/static/ibus/share/ibus-rime/icons/rime.png
+# /usr/local/static/ibus/share/ibus-rime/icons/sync.png
+# /usr/local/static/ibus/share/ibus-rime/icons/zh.png
+# /usr/local/static/ibus/share/ibus/component/memconf.xml
+# /usr/local/static/ibus/share/ibus/component/panel.xml
+# /usr/local/static/ibus/share/ibus/component/rime.xml
+# /usr/local/static/ibus/share/ibus/keymaps/common
+# /usr/local/static/ibus/share/ibus/keymaps/in
+# /usr/local/static/ibus/share/ibus/keymaps/jp
+# /usr/local/static/ibus/share/ibus/keymaps/kr
+# /usr/local/static/ibus/share/ibus/keymaps/modifiers
+# /usr/local/static/ibus/share/ibus/keymaps/us
+/usr/local/static/ibus/share/ibus/setup/__pycache__/emojilang.cpython-39.opt-1.pyc
+/usr/local/static/ibus/share/ibus/setup/__pycache__/emojilang.cpython-39.pyc
+/usr/local/static/ibus/share/ibus/setup/__pycache__/engineabout.cpython-39.opt-1.pyc
+/usr/local/static/ibus/share/ibus/setup/__pycache__/engineabout.cpython-39.pyc
+/usr/local/static/ibus/share/ibus/setup/__pycache__/enginecombobox.cpython-39.opt-1.pyc
+/usr/local/static/ibus/share/ibus/setup/__pycache__/enginecombobox.cpython-39.pyc
+/usr/local/static/ibus/share/ibus/setup/__pycache__/enginedialog.cpython-39.opt-1.pyc
+/usr/local/static/ibus/share/ibus/setup/__pycache__/enginedialog.cpython-39.pyc
+/usr/local/static/ibus/share/ibus/setup/__pycache__/enginetreeview.cpython-39.opt-1.pyc
+/usr/local/static/ibus/share/ibus/setup/__pycache__/enginetreeview.cpython-39.pyc
+/usr/local/static/ibus/share/ibus/setup/__pycache__/i18n.cpython-39.opt-1.pyc
+/usr/local/static/ibus/share/ibus/setup/__pycache__/i18n.cpython-39.pyc
+/usr/local/static/ibus/share/ibus/setup/__pycache__/icon.cpython-39.opt-1.pyc
+/usr/local/static/ibus/share/ibus/setup/__pycache__/icon.cpython-39.pyc
+/usr/local/static/ibus/share/ibus/setup/__pycache__/keyboardshortcut.cpython-39.opt-1.pyc
+/usr/local/static/ibus/share/ibus/setup/__pycache__/keyboardshortcut.cpython-39.pyc
+/usr/local/static/ibus/share/ibus/setup/__pycache__/main.cpython-39.opt-1.pyc
+/usr/local/static/ibus/share/ibus/setup/__pycache__/main.cpython-39.pyc
+/usr/local/static/ibus/share/ibus/setup/emojilang.py
+/usr/local/static/ibus/share/ibus/setup/engineabout.py
+/usr/local/static/ibus/share/ibus/setup/enginecombobox.py
+/usr/local/static/ibus/share/ibus/setup/enginedialog.py
+/usr/local/static/ibus/share/ibus/setup/enginetreeview.py
+/usr/local/static/ibus/share/ibus/setup/i18n.py
+/usr/local/static/ibus/share/ibus/setup/icon.py
+/usr/local/static/ibus/share/ibus/setup/keyboardshortcut.py
+/usr/local/static/ibus/share/ibus/setup/main.py
+/usr/local/static/ibus/share/ibus/setup/setup.ui
+# /usr/local/static/ibus/share/icons/hicolor/16x16/apps/ibus-keyboard.png
+# /usr/local/static/ibus/share/icons/hicolor/22x22/apps/ibus-keyboard.png
+# /usr/local/static/ibus/share/icons/hicolor/24x24/apps/ibus-keyboard.png
+# /usr/local/static/ibus/share/icons/hicolor/32x32/apps/ibus-keyboard.png
+# /usr/local/static/ibus/share/icons/hicolor/48x48/apps/ibus-keyboard.png
+# /usr/local/static/ibus/share/icons/hicolor/scalable/apps/ibus-engine.svg
+# /usr/local/static/ibus/share/icons/hicolor/scalable/apps/ibus-keyboard.svg
+# /usr/local/static/ibus/share/icons/hicolor/scalable/apps/ibus-setup.svg
+# /usr/local/static/ibus/share/icons/hicolor/scalable/apps/ibus.svg
+/usr/local/static/ibus/share/locale/ar/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/as/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/bg/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/bn/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/bn_IN/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/ca/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/cs/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/da/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/de/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/el/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/en_GB/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/es/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/et/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/eu/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/fa/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/fi/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/fr/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/gu/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/he/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/hi/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/hu/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/ia/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/id/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/it/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/ja/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/ka/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/kab/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/kk/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/kn/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/ko/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/lo/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/lv/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/ml/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/mn/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/mr/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/nb/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/nl/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/oc/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/or/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/pa/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/pl/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/pt/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/pt_BR/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/ro/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/ru/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/sq/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/sr/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/sr@latin/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/sv/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/ta/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/te/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/tg/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/tr/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/uk/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/ur/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/locale/vi/LC_MESSAGES/ibus10.mo
+# /usr/local/static/ibus/share/locale/zh_CN/LC_MESSAGES/ibus.mo
+# /usr/local/static/ibus/share/locale/zh_CN/LC_MESSAGES/ibus10.mo
+# /usr/local/static/ibus/share/locale/zh_HK/LC_MESSAGES/ibus10.mo
+# /usr/local/static/ibus/share/locale/zh_TW/LC_MESSAGES/ibus10.mo
+/usr/local/static/ibus/share/man/man1/ibus-daemon.1
+/usr/local/static/ibus/share/man/man1/ibus-setup.1
+# /usr/local/static/ibus/share/plum/LICENSE
+# /usr/local/static/ibus/share/plum/all-packages.conf
+# /usr/local/static/ibus/share/plum/catalog.toml
+# /usr/local/static/ibus/share/plum/community.toml
+# /usr/local/static/ibus/share/plum/extra-packages.conf
+# /usr/local/static/ibus/share/plum/preset-packages.conf
+# /usr/local/static/ibus/share/plum/rime-install
+# /usr/local/static/ibus/share/plum/scripts/bootstrap.sh
+# /usr/local/static/ibus/share/plum/scripts/fetch-package.sh
+# /usr/local/static/ibus/share/plum/scripts/frontend.sh
+# /usr/local/static/ibus/share/plum/scripts/install-packages.sh
+# /usr/local/static/ibus/share/plum/scripts/minimal-build.sh
+# /usr/local/static/ibus/share/plum/scripts/recipe.sh
+# /usr/local/static/ibus/share/plum/scripts/resolver.sh
+# /usr/local/static/ibus/share/plum/scripts/selector.sh
+# /usr/local/static/ibus/share/plum/scripts/split-packages.sh
+# /usr/local/static/ibus/share/plum/scripts/styles.sh
+# /usr/local/static/ibus/share/plum/scripts/update-package.sh
+# /usr/local/static/ibus/share/rime-data/cangjie5.dict.yaml
+# /usr/local/static/ibus/share/rime-data/cangjie5.schema.yaml
+# /usr/local/static/ibus/share/rime-data/default.yaml
+# /usr/local/static/ibus/share/rime-data/essay.txt
+# /usr/local/static/ibus/share/rime-data/ibus_rime.yaml
+# /usr/local/static/ibus/share/rime-data/luna_pinyin.dict.yaml
+# /usr/local/static/ibus/share/rime-data/luna_pinyin.schema.yaml
+# /usr/local/static/ibus/share/rime-data/pinyin_simp.dict.yaml
+# /usr/local/static/ibus/share/rime-data/pinyin_simp.schema.yaml
+# /usr/local/static/ibus/share/rime-data/symbols.yaml
+# /usr/local/static/ibus/share/rime-data/wubi86.dict.yaml
+# /usr/local/static/ibus/share/rime-data/wubi86.schema.yaml
+# /usr/local/static/ibus/share/rime-data/wubi_pinyin.schema.yaml
+# /usr/local/static/ibus/share/rime-data/wubi_trad.schema.yaml

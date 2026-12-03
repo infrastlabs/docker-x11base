@@ -1,0 +1,62 @@
+# bash-5.2# find /usr/local/static/ristretto/ -type f |sort
+# /usr/local/static/ristretto/bin/ristretto
+# /usr/local/static/ristretto/share/applications/ristretto.desktop
+# /usr/local/static/ristretto/share/icons/hicolor/128x128/apps/ristretto.png
+# /usr/local/static/ristretto/share/icons/hicolor/16x16/apps/ristretto.png
+# /usr/local/static/ristretto/share/icons/hicolor/48x48/apps/ristretto.png
+# /usr/local/static/ristretto/share/icons/hicolor/icon-theme.cache
+# /usr/local/static/ristretto/share/icons/hicolor/scalable/apps/ristretto.svg
+/usr/local/static/ristretto/share/locale/ar/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/ast/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/be/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/bg/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/ca/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/cs/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/da/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/de/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/el/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/en_AU/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/en_GB/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/es/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/eu/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/fi/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/fr/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/gl/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/he/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/hr/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/hu/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/hy_AM/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/id/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/ie/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/is/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/it/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/ja/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/kk/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/ko/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/lt/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/lv/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/ms/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/nb/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/nl/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/oc/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/pl/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/pt/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/pt_BR/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/ro/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/ru/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/sk/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/sl/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/sq/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/sr/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/sv/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/te/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/th/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/tr/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/ug/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/uk/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/ur/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/ur_PK/LC_MESSAGES/ristretto.mo
+/usr/local/static/ristretto/share/locale/vi/LC_MESSAGES/ristretto.mo
+# /usr/local/static/ristretto/share/locale/zh_CN/LC_MESSAGES/ristretto.mo
+# /usr/local/static/ristretto/share/locale/zh_TW/LC_MESSAGES/ristretto.mo
+# /usr/local/static/ristretto/share/metainfo/ristretto.appdata.xml

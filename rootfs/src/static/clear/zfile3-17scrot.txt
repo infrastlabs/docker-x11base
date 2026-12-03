@@ -1,0 +1,10 @@
+# bash-5.2# find /usr/local/static/scrot/ -type f |sort
+# /usr/local/static/scrot/bin/scrot
+/usr/local/static/scrot/share/doc/scrot/AUTHORS
+/usr/local/static/scrot/share/doc/scrot/CONTRIBUTING.md
+/usr/local/static/scrot/share/doc/scrot/ChangeLog
+/usr/local/static/scrot/share/doc/scrot/FAQ.md
+/usr/local/static/scrot/share/doc/scrot/README.md
+/usr/local/static/scrot/share/doc/scrot/TODO.md
+/usr/local/static/scrot/share/doc/scrot/scrot.png
+/usr/local/static/scrot/share/man/man1/scrot.1

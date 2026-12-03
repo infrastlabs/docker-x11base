@@ -1,0 +1,49 @@
+# bash-5.2# find /usr/local/static/dbus -type f |sort   
+# /usr/local/static/dbus/.buildinfo.txt
+/usr/local/static/dbus/bin/dbus-cleanup-sockets
+# /usr/local/static/dbus/bin/dbus-daemon
+# /usr/local/static/dbus/bin/dbus-launch
+# /usr/local/static/dbus/bin/dbus-monitor
+# /usr/local/static/dbus/bin/dbus-run-session
+# /usr/local/static/dbus/bin/dbus-send
+/usr/local/static/dbus/bin/dbus-test-tool
+/usr/local/static/dbus/bin/dbus-update-activation-environment
+# /usr/local/static/dbus/bin/dbus-uuidgen
+# /usr/local/static/dbus/etc/dbus-1/session.conf
+# /usr/local/static/dbus/etc/dbus-1/system.conf
+/usr/local/static/dbus/include/dbus-1.0/dbus/dbus-address.h
+/usr/local/static/dbus/include/dbus-1.0/dbus/dbus-bus.h
+/usr/local/static/dbus/include/dbus-1.0/dbus/dbus-connection.h
+/usr/local/static/dbus/include/dbus-1.0/dbus/dbus-errors.h
+/usr/local/static/dbus/include/dbus-1.0/dbus/dbus-macros.h
+/usr/local/static/dbus/include/dbus-1.0/dbus/dbus-memory.h
+/usr/local/static/dbus/include/dbus-1.0/dbus/dbus-message.h
+/usr/local/static/dbus/include/dbus-1.0/dbus/dbus-misc.h
+/usr/local/static/dbus/include/dbus-1.0/dbus/dbus-pending-call.h
+/usr/local/static/dbus/include/dbus-1.0/dbus/dbus-protocol.h
+/usr/local/static/dbus/include/dbus-1.0/dbus/dbus-server.h
+/usr/local/static/dbus/include/dbus-1.0/dbus/dbus-shared.h
+/usr/local/static/dbus/include/dbus-1.0/dbus/dbus-signature.h
+/usr/local/static/dbus/include/dbus-1.0/dbus/dbus-syntax.h
+/usr/local/static/dbus/include/dbus-1.0/dbus/dbus-threads.h
+/usr/local/static/dbus/include/dbus-1.0/dbus/dbus-types.h
+/usr/local/static/dbus/include/dbus-1.0/dbus/dbus.h
+/usr/local/static/dbus/lib/cmake/DBus1/DBus1Config.cmake
+/usr/local/static/dbus/lib/cmake/DBus1/DBus1ConfigVersion.cmake
+/usr/local/static/dbus/lib/dbus-1.0/include/dbus/dbus-arch-deps.h
+/usr/local/static/dbus/lib/libdbus-1.a
+/usr/local/static/dbus/lib/pkgconfig/dbus-1.pc
+# /usr/local/static/dbus/libexec/dbus-daemon-launch-helper
+# /usr/local/static/dbus/share/dbus-1/session.conf
+# /usr/local/static/dbus/share/dbus-1/system.conf
+/usr/local/static/dbus/share/doc/dbus/diagram.png
+/usr/local/static/dbus/share/doc/dbus/diagram.svg
+/usr/local/static/dbus/share/doc/dbus/examples/GetAllMatchRules.py
+/usr/local/static/dbus/share/doc/dbus/examples/example-session-disable-stats.conf
+/usr/local/static/dbus/share/doc/dbus/examples/example-system-enable-stats.conf
+/usr/local/static/dbus/share/doc/dbus/examples/example-system-hardening-without-traditional-activation.conf
+/usr/local/static/dbus/share/doc/dbus/index.html
+/usr/local/static/dbus/share/doc/dbus/system-activation.txt
+# /usr/local/static/dbus/share/xml/dbus-1/busconfig.dtd
+# /usr/local/static/dbus/share/xml/dbus-1/catalog.xml
+# /usr/local/static/dbus/share/xml/dbus-1/introspect.dtd

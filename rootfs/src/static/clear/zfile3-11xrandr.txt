@@ -1,0 +1,4 @@
+# bash-5.2# find /usr/local/static/xrandr/ -type f |sort   
+# /usr/local/static/xrandr/bin/xkeystone
+# /usr/local/static/xrandr/bin/xrandr
+/usr/local/static/xrandr/share/man/man1/xrandr.

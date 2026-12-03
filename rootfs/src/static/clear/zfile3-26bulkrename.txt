@@ -1,0 +1,66 @@
+# bash-5.2# find /usr/local/static/bulkrename/ -type f |sort
+# /usr/local/static/bulkrename/.buildinfo.txt
+# /usr/local/static/bulkrename/bin/bulk-rename
+# /usr/local/static/bulkrename/share/applications/bulk-rename.desktop
+# /usr/local/static/bulkrename/share/bulkrename/icons/thunar.svg
+/usr/local/static/bulkrename/share/locale/am/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/ar/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/ast/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/be/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/bg/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/bn/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/ca/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/cs/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/da/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/de/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/el/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/en_AU/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/en_GB/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/eo/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/es/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/et/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/eu/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/fa_IR/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/fi/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/fr/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/gl/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/he/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/hr/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/hu/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/id/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/ie/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/is/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/it/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/ja/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/kk/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/ko/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/lt/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/lv/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/ms/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/nb/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/nl/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/nn/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/oc/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/pa/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/pl/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/pt/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/pt_BR/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/ro/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/ru/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/si/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/sk/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/sl/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/sq/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/sr/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/sv/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/te/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/th/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/tr/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/ug/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/uk/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/ur/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/ur_PK/LC_MESSAGES/Thunar.mo
+/usr/local/static/bulkrename/share/locale/vi/LC_MESSAGES/Thunar.mo
+# /usr/local/static/bulkrename/share/locale/zh_CN/LC_MESSAGES/Thunar.mo
+# /usr/local/static/bulkrename/share/locale/zh_HK/LC_MESSAGES/Thunar.mo
+# /usr/local/static/bulkrename/share/locale/zh_TW/LC_MESSAGES/Thunar.mo
