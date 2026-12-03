@@ -59,8 +59,8 @@ function core(){
     # #    ie: gosu tianon bash
     # #        gosu nobody:root bash -c 'whoami && id'
     # #        gosu 1000:1 id
-    # gosu headless bash -c "mkdir -p /home/headless/.config/plank/dock1/launchers"
-    # echo "curl mp3.." && gosu headless bash -c "curl --connect-timeout 3 -k -O -fSL https://www.51mp3ring.com/51mp3ring_com3/at20131018141155.mp3";
+    # su-exec headless bash -c "mkdir -p /home/headless/.config/plank/dock1/launchers"
+    # echo "curl mp3.." && su-exec headless bash -c "curl --connect-timeout 3 -k -O -fSL https://www.51mp3ring.com/51mp3ring_com3/at20131018141155.mp3";
 
 
 ##AUDIO########
@@ -108,7 +108,7 @@ test "app" != "$TYPE" && exit 0 || echo appInstall;
 ##FULL#########
 # ohmybash
 # $RUN
-  echo "curl oh-my-bash.." && gosu headless bash -c "$(curl -k --connect-timeout 38 -fsSL https://gitee.com/g-system/oh-my-bash/raw/sam-custom/tools/install.sh)"
+  echo "curl oh-my-bash.." && su-exec headless bash -c "$(curl -k --connect-timeout 38 -fsSL https://gitee.com/g-system/oh-my-bash/raw/sam-custom/tools/install.sh)"
   rm -rf /home/headless/.oh-my-bash/.git; 
   # danger!
   bash -c 'cd /home/headless/.oh-my-bash/themes && rm -rf `ls |grep -v "axin\|sh$"` || echo "onmybash not exist, skip clear"'
