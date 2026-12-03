@@ -210,9 +210,9 @@ function dbus_launch(){
 # configure PKG_CHECK_MODULES(DBUS) 用 pkg-config --libs dbus-1（非 --static）→ 需 dbus-1.pc 的
 #   Libs 行已补 -lexpat -lpthread -ldl -lm（见 dbus() 的 sed），否则链接测试失败。
 function dbus_glib(){
-  # 调用方须预置 TARGETPATH=/usr/local/static/dbus-glib
+  # dbus-glib 装标准路径（不进 static/temp1 出包目录）：lib→/usr/local/lib、include→/usr/local/include/dbus-1.0/dbus
   dbus_cross
-  export TARGETPATH=${TARGETPATH:-/usr/local/static/dbus-glib}
+  export TARGETPATH=/usr/local
   export LDFLAGS="-Wl,--strip-all -Wl,--as-needed"
   # 交叉: dbus-1.pc 经 DESTDIR 落 sysroot /usr/local/static/dbus → PKG_CONFIG_PATH 前缀 sysroot（native 原路径不变）
   export PKG_CONFIG_PATH="${DBUS_PC_PATH:-/usr/local/static/dbus/lib/pkgconfig}:$PKG_CONFIG_PATH"
