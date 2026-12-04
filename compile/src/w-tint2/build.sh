@@ -132,6 +132,10 @@ function librsvg(){
   branch="--branch=2.40.21"
   rm -rf $SRCROOT/librsvg; gitclone https://gitee.com/g-system/fk-librsvg $SRCROOT/librsvg $branch
   cd $SRCROOT/librsvg
+  # 2026-12-04: librsvg pixbuf-free——剥 get_pixbuf/内嵌图/from-to_pixbuf 4 处 + rsvg.h 去 pixbuf，
+  #   使 librsvg-2.a 零 GdkPixbuf 符号 → 不再反向依赖 gdk_pixbuf，gdk_pixbuf↔librsvg 环从源头断
+  #   （POC 实测见 docs/2026/12031550-cross-check02.md 三章 6.7.2；render_cairo 渲染图标正常）。
+  patch -p1 < /src/w-tint2/librsvg-2.40.21-pixbuf-free.patch || { log "LIBRSVG PIXBUF-FREE PATCH FAILED"; exit 1; }
   # NOCONFIGURE=1: GNOME autogen.sh 无参自动跑 configure（交叉下不带 --host 报 cannot run C compiled programs）
   if [ -n "$XX_CROSS_FILE" ]; then
     NOCONFIGURE=1 ./autogen.sh
@@ -159,17 +163,18 @@ function librsvg(){
   # STATIC 模式清掉 .so（保留 .la 供 libtool 展开 dependency_libs：pangocairo/cairo/gio…）
   test "yes" = "$STATIC" && rm -f $LIBDIR/librsvg-2.so*
   # 2026-11-15: .la 修元数据（libtool 消费方兼容，本次 u-gtkmm generate_extra_defs 踩）——
-  #   ① 清 .so 记录(library_names/dlname)→libtool 走 old_library=.a（libtool 非-static 链接优先 shared，
-  #      .la 记录 .so 时即便文件已删也按名引用→顺序错/文件缺失）；
-  #   ② dependency_libs 去 -lgdk_pixbuf-2.0——librsvg 2.40 不依赖 gdk_pixbuf，该声明 + u-gtk ar 魔改
-  #      (io-svg 塞进 libgdk_pixbuf-2.0.a 使 gdk_pixbuf 反向依赖 rsvg) 造成 rsvg↔gdk_pixbuf 循环依赖，
-  #      libtool 无法排序→rsvg 排 gdk_pixbuf 前→rsvg_handle_* undefined。去除后单向排序。
-  #      直链消费方(xx-clang -static)不读 .la，不受影响（详见 docs/2026/11091127-ci-builder-gtk.md 三章5.2）。
-  sed -i "s|^library_names=.*|library_names=''|; s|^dlname=.*|dlname=''|; s|-lgdk_pixbuf-2.0||" $LIBDIR/librsvg-2.la 2>/dev/null || true
+  #   清 .so 记录(library_names/dlname)→libtool 走 old_library=.a（libtool 非-static 链接优先 shared，
+  #   .la 记录 .so 时即便文件已删也按名引用→顺序错/文件缺失）。
+  # 2026-12-04: 原 ②「dependency_libs 去 -lgdk_pixbuf-2.0」断环——**已不需要**：librsvg 现应用
+  #   pixbuf-free.patch（本函数 gitclone 后）剥光 pixbuf 依赖，librsvg-2.a 零 GdkPixbuf 符号、
+  #   不再声明 -lgdk_pixbuf-2.0，gdk_pixbuf↔librsvg 环从源头断（见三章 6.7.2/6.8.1）。此处仅留清 .so。
+  sed -i "s|^library_names=.*|library_names=''|; s|^dlname=.*|dlname=''|" $LIBDIR/librsvg-2.la 2>/dev/null || true
   # 2026-11-13: librsvg-2.0.pc Requires 缺 pangocairo/libxml-2.0/libcroco-0.6(实测 Only glib/gio/gdk-pixbuf/cairo, Requires.private 空)
   # → meson dependency('librsvg-2.0') 链接 librsvg-2.a 时 undefined xml*/pango_cairo_*/cr_*(librsvg 依赖链: libxml2+pangocairo+libcroco)
   # → gdk_pixbuf svg loader 编进 .a 时链接失败→SVG图标故障; 补全 Requires 供所有消费方(openbox/gdk_pixbuf/lxtask)解析带全依赖
-  sed -i 's/^Requires: .*/Requires: glib-2.0 gio-2.0 gdk-pixbuf-2.0 cairo pangocairo libxml-2.0 libcroco-0.6/' $LIBDIR/pkgconfig/librsvg-2.0.pc 2>/dev/null || true
+  # 2026-12-04: Requires 去 gdk-pixbuf-2.0——librsvg pixbuf-free 后不应再把 gdk_pixbuf 拉给消费方
+  #   (feh/scrot/hsetroot/xlunch 用 pkg-config --libs librsvg-2.0，含 gdk-pixbuf 会仍被拉入)。
+  sed -i 's/^Requires: .*/Requires: glib-2.0 gio-2.0 cairo pangocairo libxml-2.0 libcroco-0.6/' $LIBDIR/pkgconfig/librsvg-2.0.pc 2>/dev/null || true
   grep -E "^Requires" $LIBDIR/pkgconfig/librsvg-2.0.pc 2>/dev/null
   # find |grep librsvg-
   # ./.libs/librsvg-2.a
