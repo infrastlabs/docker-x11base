@@ -87,8 +87,8 @@ build_gtop(){
     fetch libgtop-2.40.0.tar.xz $GNOME/libgtop/2.40/libgtop-2.40.0.tar.xz
     cd $SRCROOT/gsm-build/libgtop-2.40.0
     xx_config_sub_fix
-    ./configure --enable-static --disable-shared --prefix=/usr/local $CROSS_HOST >$OTHLOG/gtop-cfg.log 2>&1 || true
-    make -j$(nproc) >$OTHLOG/gtop-make.log 2>&1 || true   # gir/introspect 用静态 glib 缺 -lpcre，会失败但 .a 已产出
+    ./configure --enable-static --disable-shared --disable-introspection --prefix=/usr/local $CROSS_HOST >$OTHLOG/gtop-cfg.log 2>&1 || true
+    make -j$(nproc) >$OTHLOG/gtop-make.log 2>&1 || true   # gir/introspect 用静态 glib 缺 -lpcre，会失败但 .a 已产出 (--disable-introspection 2026-12-04 试消 gir undefined)
     test -f lib/.libs/libgtop-2.0.a || { log "libgtop-2.0.a MISSING"; exit 1; }
     mkdir -p ${XX_SYSROOT:-}/usr/local/lib/pkgconfig ${XX_SYSROOT:-}/usr/local/include/libgtop-2.0
     cp lib/.libs/libgtop-2.0.a ${XX_SYSROOT:-}/usr/local/lib/
@@ -118,7 +118,7 @@ build_wnck(){
     #   （GDK_COMPILATION 内部别名）→ libwnck 引用裸 gdk_error_trap_* 在 gsm 链时未定义。编译期 -D 把裸名映射到 IA__（仅 is-cross；native 无此问题）。
     WNCK_CFLAGS=""
     [ -n "$XX_CROSS_FILE" ] && WNCK_CFLAGS="-Dgdk_error_trap_push=IA__gdk_error_trap_push -Dgdk_error_trap_pop=IA__gdk_error_trap_pop"
-    make -j$(nproc) CFLAGS="$CFLAGS $WNCK_CFLAGS" >$OTHLOG/wnck-make.log 2>&1 || true  # 测试程序缺 -ljpeg/-lxcb 等会失败，但 libwnck-1.a 已产出
+    make -j$(nproc) -C libwnck libwnck-1.la CFLAGS="$CFLAGS $WNCK_CFLAGS" >$OTHLOG/wnck-make.log 2>&1 || true  # 2026-12-04 A 路径：只编库目标跳过 noinst 测试程序（免 -ljpeg/-lxcb undefined）
     test -f libwnck/.libs/libwnck-1.a || { log "libwnck-1.a MISSING"; exit 1; }
     mkdir -p ${XX_SYSROOT:-}/usr/local/lib/pkgconfig ${XX_SYSROOT:-}/usr/local/include/libwnck-1.0/libwnck
     cp libwnck/.libs/libwnck-1.a ${XX_SYSROOT:-}/usr/local/lib/
@@ -219,8 +219,8 @@ function gnome_system_monitor(){
     sed -i 's/^@GCONF_SCHEMAS_INSTALL_TRUE@//; s/^@GCONF_SCHEMAS_INSTALL_FALSE@//' src/Makefile.in src/Makefile
 
   log "Compiling GSM objects (-std=c++11; link step later)..."
-    make -j$(nproc) CFLAGS="-Os -fomit-frame-pointer" CXXFLAGS="-Wall -std=c++11 -Os -fomit-frame-pointer" \
-      >$OTHLOG/gsm-make.log 2>&1 || true   # 链接会失败（静态链缺 lib），对象已产出
+    make -j$(nproc) CXXLINK=true CFLAGS="-Os -fomit-frame-pointer" CXXFLAGS="-Wall -std=c++11 -Os -fomit-frame-pointer" \
+      >$OTHLOG/gsm-make.log 2>&1 || true   # 2026-12-04 B 路径：CXXLINK=true 跳 CCLD（src/Makefile:408 用 $(CXXLINK) 非 gnome_system_monitor_LINK——gsm 无该变量，错名未生效；实测 CXXLINK=true 跳过，只编对象）
     test -f src/procman.o || { log "GSM objects MISSING"; exit 1; }
 
   log "Static-link GSM (direct, xx-clang++ -static)..."
