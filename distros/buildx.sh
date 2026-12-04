@@ -72,6 +72,7 @@ function doBuildx(){
         docker tag ${repo1}arm_cortex-a9_vfpv3-d16-openwrt-23.05 $dst-arm; docker push $dst-arm
     fi
     test -z "$ENV_ROOTFS" && ENV_ROOTFS=rootfs; local rootfs=$ENV_ROOTFS
+    repo=$REPO_TEN_HK
     args="""
     --provenance=false 
     --build-arg COMPILE_IMG=$compile
@@ -89,7 +90,6 @@ function doBuildx(){
     # cache="--cache-from type=registry,ref=$ali/$ns/$cimg --cache-to type=registry,ref=$ali/$ns/$cimg"
     cache="--cache-from type=registry,ref=$ali2/$ns/$cimg"
     cache="$cache --cache-to type=registry,ref=$ali2/$ns/$cimg,mode=max"
-    repo=$REPO_TEN_HK
     docker buildx build --progress=plain $cache $plat $args --push -t $repo/$ns/$img -f $dockerfile . 
 
     ##[latest]###############
