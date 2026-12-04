@@ -1,0 +1,90 @@
+--- a/gdk-pixbuf/io-svg.c
++++ b/gdk-pixbuf/io-svg.c
+@@ -26,6 +26,7 @@
+ #include <stdlib.h>
+ 
+ #include <rsvg.h>
++#include <cairo/cairo.h>
+ #include <gdk-pixbuf/gdk-pixbuf.h>
+ 
+ #define N_(string) (string)
+@@ -144,6 +145,70 @@
+         return TRUE;
+ }
+ 
++static GdkPixbuf *
++svg_render_to_pixbuf (RsvgHandle *handle)
++{
++    /* POC: replace rsvg_handle_get_pixbuf (which made librsvg depend on gdk-pixbuf)
++     * with the pixbuf-free rsvg_handle_render_cairo + inline cairo ARGB32 -> GdkPixbuf
++     * RGBA (un-premultiply) conversion. See docs/2026/12031550-cross-check02.md 6.7.2. */
++    RsvgDimensionData dim;
++    cairo_surface_t *surface;
++    cairo_t *cr;
++    GdkPixbuf *pixbuf;
++    guint32 *srcrow;
++    guchar *dst;
++    int w, h, x, y;
++    int src_stride, dst_stride;
++
++    rsvg_handle_get_dimensions (handle, &dim);
++    w = dim.width > 0 ? dim.width : 1;
++    h = dim.height > 0 ? dim.height : 1;
++
++    surface = cairo_image_surface_create (CAIRO_FORMAT_ARGB32, w, h);
++    if (cairo_surface_status (surface) != CAIRO_STATUS_SUCCESS) {
++        cairo_surface_destroy (surface);
++        return NULL;
++    }
++    cr = cairo_create (surface);
++    rsvg_handle_render_cairo (handle, cr);
++    cairo_destroy (cr);
++
++    pixbuf = gdk_pixbuf_new (GDK_COLORSPACE_RGB, TRUE, 8, w, h);
++    if (pixbuf == NULL) {
++        cairo_surface_destroy (surface);
++        return NULL;
++    }
++
++    srcrow = (guint32 *) (void *) cairo_image_surface_get_data (surface);
++    src_stride = cairo_image_surface_get_stride (surface) / 4;
++    dst = gdk_pixbuf_get_pixels (pixbuf);
++    dst_stride = gdk_pixbuf_get_rowstride (pixbuf);
++
++    for (y = 0; y < h; y++) {
++        guint32 *s = srcrow + y * src_stride;
++        guchar *d = dst + y * dst_stride;
++        for (x = 0; x < w; x++) {
++            guint32 p = s[x];
++            guint a = (p >> 24) & 0xff;
++            guint r = (p >> 16) & 0xff;
++            guint g = (p >> 8) & 0xff;
++            guint b = p & 0xff;
++            guchar *q = d + x * 4;
++            if (a == 0) {
++                q[0] = q[1] = q[2] = q[3] = 0;
++            } else {
++                q[0] = (guchar) ((r * 255 + a / 2) / a);
++                q[1] = (guchar) ((g * 255 + a / 2) / a);
++                q[2] = (guchar) ((b * 255 + a / 2) / a);
++                q[3] = (guchar) a;
++            }
++        }
++    }
++
++    cairo_surface_destroy (surface);
++    return pixbuf;
++}
++
+ static gboolean
+ gdk_pixbuf__svg_image_stop_load (gpointer data, GError **error)
+ {
+@@ -161,7 +226,7 @@
+ 
+         rsvg_handle_close (context->handle, error);
+ 
+-        pixbuf = rsvg_handle_get_pixbuf (context->handle);
++        pixbuf = svg_render_to_pixbuf (context->handle);
+ 
+         if (pixbuf != NULL) {
+                 emit_prepared (context, pixbuf);
