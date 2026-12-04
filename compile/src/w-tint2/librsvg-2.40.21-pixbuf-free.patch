@@ -1,0 +1,301 @@
+diff --git a/rsvg-cairo-draw.c b/rsvg-cairo-draw.c
+index caa9104..9e439ba 100644
+--- a/rsvg-cairo-draw.c
++++ b/rsvg-cairo-draw.c
+@@ -1048,94 +1048,11 @@ rsvg_cairo_get_surface_of_node (RsvgDrawingCtx *ctx,
+ cairo_surface_t *
+ rsvg_cairo_surface_from_pixbuf (const GdkPixbuf *pixbuf)
+ {
+-    gint width, height, gdk_rowstride, n_channels, cairo_rowstride;
+-    guchar *gdk_pixels, *cairo_pixels;
+-    cairo_format_t format;
+-    cairo_surface_t *surface;
+-    int j;
+-
+-    if (pixbuf == NULL)
+-        return NULL;
+-
+-    width = gdk_pixbuf_get_width (pixbuf);
+-    height = gdk_pixbuf_get_height (pixbuf);
+-    gdk_pixels = gdk_pixbuf_get_pixels (pixbuf);
+-    gdk_rowstride = gdk_pixbuf_get_rowstride (pixbuf);
+-    n_channels = gdk_pixbuf_get_n_channels (pixbuf);
+-
+-    if (n_channels == 3)
+-        format = CAIRO_FORMAT_RGB24;
+-    else
+-        format = CAIRO_FORMAT_ARGB32;
+-
+-    surface = cairo_image_surface_create (format, width, height);
+-    if (cairo_surface_status (surface) != CAIRO_STATUS_SUCCESS) {
+-        cairo_surface_destroy (surface);
+-        return NULL;
+-    }
+-
+-    cairo_pixels = cairo_image_surface_get_data (surface);
+-    cairo_rowstride = cairo_image_surface_get_stride (surface);
+-
+-    if (n_channels == 3) {
+-        for (j = height; j; j--) {
+-            guchar *p = gdk_pixels;
+-            guchar *q = cairo_pixels;
+-            guchar *end = p + 3 * width;
+-
+-            while (p < end) {
+-#if G_BYTE_ORDER == G_LITTLE_ENDIAN
+-                q[0] = p[2];
+-                q[1] = p[1];
+-                q[2] = p[0];
+-#else
+-                q[1] = p[0];
+-                q[2] = p[1];
+-                q[3] = p[2];
+-#endif
+-                p += 3;
+-                q += 4;
+-            }
+-
+-            gdk_pixels += gdk_rowstride;
+-            cairo_pixels += cairo_rowstride;
+-        }
+-    } else {
+-        for (j = height; j; j--) {
+-            guchar *p = gdk_pixels;
+-            guchar *q = cairo_pixels;
+-            guchar *end = p + 4 * width;
+-            guint t1, t2, t3;
+-
+-#define MULT(d,c,a,t) G_STMT_START { t = c * a + 0x7f; d = ((t >> 8) + t) >> 8; } G_STMT_END
+-
+-            while (p < end) {
+-#if G_BYTE_ORDER == G_LITTLE_ENDIAN
+-                MULT (q[0], p[2], p[3], t1);
+-                MULT (q[1], p[1], p[3], t2);
+-                MULT (q[2], p[0], p[3], t3);
+-                q[3] = p[3];
+-#else
+-                q[0] = p[3];
+-                MULT (q[1], p[0], p[3], t1);
+-                MULT (q[2], p[1], p[3], t2);
+-                MULT (q[3], p[2], p[3], t3);
+-#endif
+-
+-                p += 4;
+-                q += 4;
+-            }
+-
+-#undef MULT
+-            gdk_pixels += gdk_rowstride;
+-            cairo_pixels += cairo_rowstride;
+-        }
+-    }
+-
+-    cairo_surface_mark_dirty (surface);
+-    return surface;
++    /* POC: pixbuf->cairo conversion removed (drops gdk-pixbuf dep). */
++    return NULL;
+ }
+ 
++
+ /* Copied from gtk+/gdk/gdkpixbuf-drawable.c, LGPL 2+.
+  *
+  * Copyright (C) 1999 Michael Zucchi
+@@ -1213,42 +1130,11 @@ convert_no_alpha (guchar *dest_data,
+ GdkPixbuf *
+ rsvg_cairo_surface_to_pixbuf (cairo_surface_t *surface)
+ {
+-    cairo_content_t content;
+-    GdkPixbuf *dest;
+-    int width, height;
+-
+-    /* General sanity checks */
+-    g_assert (cairo_surface_get_type (surface) == CAIRO_SURFACE_TYPE_IMAGE);
+-
+-    width = cairo_image_surface_get_width (surface);
+-    height = cairo_image_surface_get_height (surface);
+-    if (width == 0 || height == 0)
+-        return NULL;
+-
+-    content = cairo_surface_get_content (surface) | CAIRO_CONTENT_COLOR;
+-    dest = gdk_pixbuf_new (GDK_COLORSPACE_RGB,
+-                          !!(content & CAIRO_CONTENT_ALPHA),
+-                          8,
+-                          width, height);
+-
+-    if (gdk_pixbuf_get_has_alpha (dest))
+-      convert_alpha (gdk_pixbuf_get_pixels (dest),
+-                    gdk_pixbuf_get_rowstride (dest),
+-                    cairo_image_surface_get_data (surface),
+-                    cairo_image_surface_get_stride (surface),
+-                    0, 0,
+-                    width, height);
+-    else
+-      convert_no_alpha (gdk_pixbuf_get_pixels (dest),
+-                        gdk_pixbuf_get_rowstride (dest),
+-                        cairo_image_surface_get_data (surface),
+-                        cairo_image_surface_get_stride (surface),
+-                        0, 0,
+-                        width, height);
+-
+-    return dest;
++    /* POC: cairo->pixbuf conversion removed (drops gdk-pixbuf dep). */
++    return NULL;
+ }
+ 
++
+ /* This is unused but still exists for ABI compat. See bug #666868. */
+ void rsvg_cairo_to_pixbuf (guint8 * pixels, int rowstride, int height);
+ 
+diff --git a/rsvg-file-util.c b/rsvg-file-util.c
+index e5f058d..979e770 100644
+--- a/rsvg-file-util.c
++++ b/rsvg-file-util.c
+@@ -76,7 +76,7 @@ rsvg_pixbuf_from_data_with_size_data (const guchar * buff,
+         return NULL;
+     }
+ 
+-    retval = rsvg_handle_get_pixbuf (handle);
++    retval = NULL; /* POC: get_pixbuf removed */
+     g_object_unref (handle);
+ 
+     return retval;
+@@ -113,7 +113,7 @@ rsvg_pixbuf_from_stdio_file_with_size_data (const char *data,
+         return NULL;
+     }
+ 
+-    retval = rsvg_handle_get_pixbuf (handle);
++    retval = NULL; /* POC: get_pixbuf removed */
+     g_object_unref (handle);
+ 
+     return retval;
+diff --git a/rsvg-image.c b/rsvg-image.c
+index b93f5b3..ae892d2 100644
+--- a/rsvg-image.c
++++ b/rsvg-image.c
+@@ -41,77 +41,11 @@ rsvg_cairo_surface_new_from_href (RsvgHandle *handle,
+                                   const char *href,
+                                   GError **error)
+ {
+-    char *data;
+-    gsize data_len;
+-    char *mime_type = NULL;
+-    GdkPixbufLoader *loader = NULL;
+-    GdkPixbuf *pixbuf = NULL;
+-    cairo_surface_t *surface = NULL;
+-
+-    data = _rsvg_handle_acquire_data (handle, href, &mime_type, &data_len, error);
+-    if (data == NULL)
+-        return NULL;
+-
+-    if (mime_type) {
+-        loader = gdk_pixbuf_loader_new_with_mime_type (mime_type, error);
+-    } else {
+-        loader = gdk_pixbuf_loader_new ();
+-    }
+-
+-    if (loader == NULL)
+-        goto out;
+-
+-    if (!gdk_pixbuf_loader_write (loader, (guchar *) data, data_len, error)) {
+-        gdk_pixbuf_loader_close (loader, NULL);
+-        goto out;
+-    }
+-
+-    if (!gdk_pixbuf_loader_close (loader, error))
+-        goto out;
+-
+-    pixbuf = gdk_pixbuf_loader_get_pixbuf (loader);
+-
+-    if (!pixbuf) {
+-        g_set_error (error,
+-                     GDK_PIXBUF_ERROR,
+-                     GDK_PIXBUF_ERROR_FAILED,
+-                      _("Failed to load image '%s': reason not known, probably a corrupt image file"),
+-                      href);
+-        goto out;
+-    }
+-
+-    surface = rsvg_cairo_surface_from_pixbuf (pixbuf);
+-
+-    if (mime_type == NULL) {
+-        /* Try to get the information from the loader */
+-        GdkPixbufFormat *format;
+-        char **mime_types;
+-
+-        if ((format = gdk_pixbuf_loader_get_format (loader)) != NULL) {
+-            mime_types = gdk_pixbuf_format_get_mime_types (format);
+-
+-            if (mime_types != NULL)
+-                mime_type = g_strdup (mime_types[0]);
+-            g_strfreev (mime_types);
+-        }
+-    }
+-
+-    if ((handle->priv->flags & RSVG_HANDLE_FLAG_KEEP_IMAGE_DATA) != 0 &&
+-        mime_type != NULL &&
+-        cairo_surface_set_mime_data (surface, mime_type, (guchar *) data,
+-                                     data_len, g_free, data) == CAIRO_STATUS_SUCCESS) {
+-        data = NULL; /* transferred to the surface */
+-    }
+-
+-  out:
+-    if (loader)
+-        g_object_unref (loader);
+-    g_free (mime_type);
+-    g_free (data);
+-
+-    return surface;
++    /* POC: embedded raster <image> support removed (drops gdk-pixbuf dep). */
++    return NULL;
+ }
+ 
++
+ void
+ rsvg_preserve_aspect_ratio (unsigned int aspect_ratio, double width,
+                             double height, double *w, double *h, double *x, double *y)
+diff --git a/rsvg.h b/rsvg.h
+index e4350da..dd9c135 100644
+--- a/rsvg.h
++++ b/rsvg.h
+@@ -31,7 +31,6 @@
+ #include <glib-object.h>
+ #include <gio/gio.h>
+ 
+-#include <gdk-pixbuf/gdk-pixbuf.h>
+ 
+ G_BEGIN_DECLS
+ 
+@@ -137,8 +136,6 @@ RsvgHandle  *rsvg_handle_new		(void);
+ gboolean     rsvg_handle_write		(RsvgHandle * handle, const guchar * buf, 
+                                      gsize count, GError ** error);
+ gboolean     rsvg_handle_close		(RsvgHandle * handle, GError ** error);
+-GdkPixbuf   *rsvg_handle_get_pixbuf	(RsvgHandle * handle);
+-GdkPixbuf   *rsvg_handle_get_pixbuf_sub (RsvgHandle * handle, const char *id);
+ 
+ const char  *rsvg_handle_get_base_uri (RsvgHandle * handle);
+ void         rsvg_handle_set_base_uri (RsvgHandle * handle, const char *base_uri);
+@@ -226,24 +223,6 @@ void rsvg_handle_set_size_callback (RsvgHandle * handle,
+                                     RsvgSizeFunc size_func,
+                                     gpointer user_data, GDestroyNotify user_data_destroy);
+ 
+-/* GdkPixbuf convenience API */
+-
+-RSVG_DEPRECATED
+-GdkPixbuf *rsvg_pixbuf_from_file            (const gchar * file_name, GError ** error);
+-RSVG_DEPRECATED
+-GdkPixbuf *rsvg_pixbuf_from_file_at_zoom    (const gchar * file_name,
+-                                             double x_zoom, double y_zoom, GError ** error);
+-RSVG_DEPRECATED
+-GdkPixbuf *rsvg_pixbuf_from_file_at_size    (const gchar * file_name, gint width, gint height,
+-                                             GError ** error);
+-RSVG_DEPRECATED
+-GdkPixbuf *rsvg_pixbuf_from_file_at_max_size    (const gchar * file_name,
+-                                                 gint max_width, gint max_height, GError ** error);
+-RSVG_DEPRECATED
+-GdkPixbuf *rsvg_pixbuf_from_file_at_zoom_with_max (const gchar * file_name,
+-                                                   double x_zoom,
+-                                                   double y_zoom,
+-                                                   gint max_width, gint max_height, GError ** error);
+ 
+ RSVG_DEPRECATED
+ const char *rsvg_handle_get_title       (RsvgHandle * handle);
