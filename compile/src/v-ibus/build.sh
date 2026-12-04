@@ -163,7 +163,7 @@ function ibus(){
   fi
   log "Configuring ibus (gtk2 开, 其余关)..."
   # gtk2 必须开(client/gtk2 出 A2 用 im_ibus_la-*.o); gtk3/4/wayland/emoji-dict/unicode-dict 关。
-  export PKG_CONFIG_PATH="/usr/local/static/dbus/lib/pkgconfig:/usr/local/static/dbus-glib/lib/pkgconfig"
+  export PKG_CONFIG_PATH="/usr/local/static/dbus/lib/pkgconfig:/usr/local/lib/pkgconfig"
   # autogen.sh 默认会跑一次 ./configure --enable-gtk-doc（无 --disable-gtk3），须 NOCONFIGURE 跳过
   NOCONFIGURE=1 ./autogen.sh
   ./configure --enable-gtk2 \
@@ -399,7 +399,7 @@ ibus_rime)
   ;;
 b_deps)
   # 依赖盘点：dbus/dbus-glib/gtk2 静态库 + cmake/git 工具
-  find /usr/lib /usr/local/static/dbus /usr/local/static/dbus-glib | egrep "libdbus|libgtk|libgdk|pango|libatk|libpixbuf|\.a$" | sort | head -40
+  find /usr/lib /usr/local/static/dbus /usr/local/lib | egrep "libdbus|libgtk|libgdk|pango|libatk|libpixbuf|\.a$" | sort | head -40
   which cmake git xx-clang xx-clang++ pkg-config patch
   ;;
 *) #compile
