@@ -576,8 +576,8 @@ RUN mkdir -p $TARGETPATH; \
   test "yes" != "$COMPILE_DBUS" && exit 0 || echo doMake; \
   sh /src/x-dbus/build.sh dbus; \
   sh /src/x-dbus/build.sh dbus-launch; \
-  TARGETPATH=/usr/local/static/dbus-glib sh /src/x-dbus/build.sh dbus_glib; \
-  find /usr/local/static/dbus /usr/local/static/dbus-glib -type f 2>/dev/null |grep -E "/bin|/sbin" |sort |head -3;
+  sh /src/x-dbus/build.sh dbus_glib; \
+  find /usr/local/static/dbus /usr/local/bin -type f 2>/dev/null |grep -E "/bin|/sbin" |sort |head -3;
 
 # Build ibus (GTK2 输入法: librime/ibus/panel/x11/ibus-rime/setup; 需 dbus+gtk2)
 # 注意: v-ibus/build.sh 是 bash-only (busybox sh 解析失败 line297), 故用 bash 调用
