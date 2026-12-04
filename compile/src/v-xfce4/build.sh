@@ -272,7 +272,8 @@ function thunar(){
 
   log "Make thunar (localedir=/usr/share/locale；CCLD 动态链 libICE.la 缺失可容错，只用 .o)..."
   make -C thunar clean localedir=$PREFIX/share/locale >/dev/null 2>&1 || true
-  make -C thunar localedir=$PREFIX/share/locale 2>&1 || log "make thunar CCLD failed (expected, objects built)"
+  # 2026-12-04 B 路径：make thunar_LINK=true 命令行覆盖跳 CCLD bin 链接（libtool 缺 .la 必败刷 615 undefined），只编对象（命令行覆盖不改 Makefile，避免多行 _LINK 变量被 sed 破坏语法）
+  make -C thunar thunar_LINK=true localedir=$PREFIX/share/locale 2>&1 || log "make thunar failed (objects built?)"
 
   log "Build UCA plugin objects (static 内链)..."
   UCA_OBJS=""
@@ -344,7 +345,8 @@ function ristretto(){
 
   log "Make src (localedir=/usr/share/locale；链接失败可容错——pixman/pcre 手工链才给，只用 .o)..."
   make -C src clean localedir=$PREFIX/share/locale >/dev/null 2>&1 || true
-  make -C src localedir=$PREFIX/share/locale 2>&1 || log "make src CCLD failed (expected, objects built)"
+  # 2026-12-04 B 路径：make ristretto_LINK=true 命令行覆盖跳 CCLD bin 链接（缺 pixman/pcre 刷 584 undefined），只编对象
+  make -C src ristretto_LINK=true localedir=$PREFIX/share/locale 2>&1 || log "make src failed (objects built?)"
 
   log "Static-link ristretto..."
   mkdir -p $PREFIX/bin
