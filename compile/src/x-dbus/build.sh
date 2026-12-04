@@ -211,8 +211,10 @@ function dbus_launch(){
 #   Libs 行已补 -lexpat -lpthread -ldl -lm（见 dbus() 的 sed），否则链接测试失败。
 function dbus_glib(){
   # dbus-glib 装标准路径（不进 static/temp1 出包目录）：lib→/usr/local/lib、include→/usr/local/include/dbus-1.0/dbus
+  # 2026-12-04 用户拍板「参考其他库装法」：完全不用 TARGETPATH（同 gtop/wnck/startup-notification），改 PREFIX=/usr/local；
+  #   case 加 dbus_glib) doExec dbus_glib 直调（不 oneBuild → 不写 .buildinfo.txt）。
   dbus_cross
-  export TARGETPATH=/usr/local
+  PREFIX=/usr/local
   export LDFLAGS="-Wl,--strip-all -Wl,--as-needed"
   # 交叉: dbus-1.pc 经 DESTDIR 落 sysroot /usr/local/static/dbus → PKG_CONFIG_PATH 前缀 sysroot（native 原路径不变）
   export PKG_CONFIG_PATH="${DBUS_PC_PATH:-/usr/local/static/dbus/lib/pkgconfig}:$PKG_CONFIG_PATH"
@@ -223,7 +225,7 @@ function dbus_glib(){
     cd $SRCROOT/dbus-build/dbus-glib-$DBUS_GLIB_VER
 
   log "Configuring dbus-glib (static only)..."
-    ./configure --enable-static --disable-shared --prefix=$TARGETPATH $CROSS_HOST \
+    ./configure --enable-static --disable-shared --prefix=$PREFIX $CROSS_HOST \
       >$OTHLOG/dbusglib-cfg.log 2>&1 || true
     test -f Makefile || { log "dbus-glib configure FAILED"; tail -20 $OTHLOG/dbusglib-cfg.log; exit 1; }
 
@@ -235,21 +237,21 @@ function dbus_glib(){
     # 头文件装到 $(includedir)/dbus-1.0/dbus/（= libdbus_glibdir，与 dbus 自身头同目录），
     #   dbus-glib.h 内部 #include <dbus/dbus-gtype-specialized.h> 等用 <dbus/...> 形式，pc Cflags
     #   -I${includedir}/dbus-1.0 即可解析；消费者 #include <dbus/dbus-glib.h>。
-    # 2026-11-28(问题③, 用户拍板A): 交叉下库/.pc/头装 sysroot(下游交叉 link), bin 工具装最终 $TARGETPATH(否则 dbus-glib 空)。
-    mkdir -p ${XX_SYSROOT:-}$TARGETPATH/lib/pkgconfig ${XX_SYSROOT:-}$TARGETPATH/include/dbus-1.0/dbus $TARGETPATH/bin
-    cp dbus/.libs/libdbus-glib-1.a ${XX_SYSROOT:-}$TARGETPATH/lib/
-    cp dbus-glib-1.pc ${XX_SYSROOT:-}$TARGETPATH/lib/pkgconfig/ 2>/dev/null || cp dbus/dbus-glib-1.pc ${XX_SYSROOT:-}$TARGETPATH/lib/pkgconfig/ 2>/dev/null || true
+    # 2026-11-28(问题③, 用户拍板A): 交叉下库/.pc/头装 sysroot(下游交叉 link), bin 工具装最终 $PREFIX/bin(库默认路径, 用户 2026-12-04 确认用不到)。
+    mkdir -p ${XX_SYSROOT:-}$PREFIX/lib/pkgconfig ${XX_SYSROOT:-}$PREFIX/include/dbus-1.0/dbus $PREFIX/bin
+    cp dbus/.libs/libdbus-glib-1.a ${XX_SYSROOT:-}$PREFIX/lib/
+    cp dbus-glib-1.pc ${XX_SYSROOT:-}$PREFIX/lib/pkgconfig/ 2>/dev/null || cp dbus/dbus-glib-1.pc ${XX_SYSROOT:-}$PREFIX/lib/pkgconfig/ 2>/dev/null || true
     # 上游 pc Requires 漏 gio-2.0（configure 却检测 gio>=2.40），libdbus-glib-1.a 引用 g_dbus_is_member_name
     #   （gio 提供）；静态链需 gio 在链接行 → Requires 补 gio-2.0。
-    sed -i "s/^Requires: .*/& gio-2.0/" ${XX_SYSROOT:-}$TARGETPATH/lib/pkgconfig/dbus-glib-1.pc 2>/dev/null || true
-    cp dbus/*.h ${XX_SYSROOT:-}$TARGETPATH/include/dbus-1.0/dbus/ 2>/dev/null || true
+    sed -i "s/^Requires: .*/& gio-2.0/" ${XX_SYSROOT:-}$PREFIX/lib/pkgconfig/dbus-glib-1.pc 2>/dev/null || true
+    cp dbus/*.h ${XX_SYSROOT:-}$PREFIX/include/dbus-1.0/dbus/ 2>/dev/null || true
     # dbus-glib-tool / dbus-binding-tool（构建时生成，供下游 glib 绑定 + 运行调试）
-    [ -f dbus/dbus-glib-tool ] && cp dbus/dbus-glib-tool $TARGETPATH/bin/ 2>/dev/null || true
-    [ -f dbus/dbus-binding-tool ] && cp dbus/dbus-binding-tool $TARGETPATH/bin/ 2>/dev/null || true
+    [ -f dbus/dbus-glib-tool ] && cp dbus/dbus-glib-tool $PREFIX/bin/ 2>/dev/null || true
+    [ -f dbus/dbus-binding-tool ] && cp dbus/dbus-binding-tool $PREFIX/bin/ 2>/dev/null || true
 
   log "Verify dbus-glib..."
-    nm ${XX_SYSROOT:-}$TARGETPATH/lib/libdbus-glib-1.a 2>/dev/null | grep -q "T dbus_g_bus_get" && echo "nm: dbus_g_bus_get OK"
-    ls -lh ${XX_SYSROOT:-}$TARGETPATH/lib/libdbus-glib-1.a
+    nm ${XX_SYSROOT:-}$PREFIX/lib/libdbus-glib-1.a 2>/dev/null | grep -q "T dbus_g_bus_get" && echo "nm: dbus_g_bus_get OK"
+    ls -lh ${XX_SYSROOT:-}$PREFIX/lib/libdbus-glib-1.a
 }
 
 # 新方法（2026-11-23，方案C 升最新）：dbus 1.16.4 Meson 静态构建。
@@ -365,6 +367,11 @@ full-send)
 dbus|dbus-send|dbus-launch)
     # 默认走新 1.16.4（Meson 全建 daemon/send/launch/lib）；旧 1.12.26 方法保留可调（dbus_1_12_26）
     oneBuild dbus_1_16_4
+    ;;
+dbus_glib)
+    # 2026-12-04 用户拍板「参考其他库装法」：库走 doExec 直调（同 gtop/wnck/startup-notification），
+    #   不 oneBuild → 不写 .buildinfo.txt（TARGETPATH 已去，装 /usr/local 标准位）。
+    doExec dbus_glib || exit 1
     ;;
 full-glib)
     doExec dbus_glib || exit 1
