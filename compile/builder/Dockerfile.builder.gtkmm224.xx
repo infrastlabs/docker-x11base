@@ -22,7 +22,7 @@ FROM ${REPO}infrastlabs/x11-base:alpine-builder-gtk224-3 AS base
   COPY ./tarsrc /tarsrc
   COPY ./src /src
   RUN chmod +x /src/**/*.sh; \
-    chmod +x /src/u-gtk/xx-clear.sh
+    chmod +x /src/u-gtk/xx-clear.sh; \
     chmod +x /src/report-lib.sh # 2026-11-30: 迁出 u-gtk/, 深度1 不被上方 /src/**/*.sh 覆盖
   # 建 gtkmm 栈: FROM gtk224.xx 继承 gtk2 sysroot; 循环 amd64(native) + arm64 + armv7(cross sysroot), 每架构:
   #   ① 建前清该 sysroot 旧 .a(防串架构污染); amd64 的 XX_SYSROOT 空(跳过)
