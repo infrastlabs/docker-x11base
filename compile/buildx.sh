@@ -218,6 +218,7 @@ gtkmm224) #gtk/gtkmm全串一起: 超过gitac.max:6h而fail!
     # repo=registry.cn-shenzhen.aliyuncs.com
     test ! -z "$REPO" && repo=$REPO #@gitac
     img="x11-base:alpine-builder-gtkmm224-3"
+    repo=$REPO_TEN_HK
     ARCHS="amd64,arm64,armv7" #amd64,arm64,armv7
     args="""
     --provenance=false --sbom=false
@@ -239,7 +240,6 @@ gtkmm224) #gtk/gtkmm全串一起: 超过gitac.max:6h而fail!
     plat="--platform linux/amd64" #dbg==>xx交叉编译:只要amd64即可
     # test ! -z "$ENV_PLAT" && plat=$ENV_PLAT;
 
-    repo=$REPO_TEN_HK
     output="--output type=image,name=$repo/$ns/$img,push=true,oci-mediatypes=true,annotation.author=sam"
     # docker buildx build $cache $plat $args $output -f src/../builder/Dockerfile.builder.gtkmm224 . 
     docker buildx build --progress=plain $cache $plat $args $output -f src/../builder/Dockerfile.builder.gtkmm224.xx . 
@@ -289,9 +289,10 @@ cache_tarsrc) # 预留：tarsrc 源码包仓库按需克隆/更新（暂未实�
     test "$plat" != "--platform linux/amd64,linux/arm64,linux/arm" && compile="${compile}-dbg"
     compile="alpine-compile-3" ########V2 TEST, AVOID DBG;  ##2years-old: alpine-compile
     args="--provenance=false"
+    repo=$REPO_TEN_HK
     # full yes x9: 5h,9min,44s
     # 11-04 后新增/调整项 CI 开关（默认不启用，需显式 --build-arg COMPILE_*=no/yes 才建）
-    c_gtkmm=yes; args="""
+    c_gtkmm=no; args="""
     --provenance=false 
     --build-arg REPO=$repo/
     --build-arg COMPILE_IMG=$compile
@@ -325,10 +326,10 @@ cache_tarsrc) # 预留：tarsrc 源码包仓库按需克隆/更新（暂未实�
     --build-arg COMPILE_PCMANFM=no
     --build-arg COMPILE_XFCE4=yes
     --build-arg COMPILE_GEANY=no
-    --build-arg COMPILE_ENGRAMPA=no
+    --build-arg COMPILE_ENGRAMPA=yes
     --build-arg COMPILE_GPICVIEW=no
     --build-arg COMPILE_CLIPIT=no
-    --build-arg COMPILE_DBUS=yes
+    --build-arg COMPILE_DBUS=no
     --build-arg COMPILE_IBUS=no
     --build-arg BUILDDATE=$(date +%Y-%m-%d_%H:%M:%S)
     --build-arg BUILDID=${BUILDID:-$(date +%s)}
@@ -344,7 +345,6 @@ cache_tarsrc) # 预留：tarsrc 源码包仓库按需克隆/更新（暂未实�
     cache="--cache-from type=registry,ref=$ali2/$ns/${cimg}-skip" #-skip
     cache="$cache --cache-to type=registry,ref=$ali2/$ns/$cimg,mode=max"
 
-    repo=$REPO_TEN_HK
     output="--output type=image,name=$repo/$ns/$img,push=true,oci-mediatypes=true,annotation.author=sam"
     docker buildx build --progress=plain $cache $plat $args $output -f src/Dockerfile . 
     # err=$?
