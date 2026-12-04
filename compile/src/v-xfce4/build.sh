@@ -419,7 +419,7 @@ b_deps)
       doExec env TARGETPATH=/usr/local/static/dbus sh /src/x-dbus/build.sh dbus || exit 1
     fi
     if ! test -f /usr/local/lib/libdbus-glib-1.a; then
-      doExec env TARGETPATH=/usr/local sh /src/x-dbus/build.sh dbus_glib || exit 1
+      doExec sh /src/x-dbus/build.sh dbus_glib || exit 1   # 2026-12-04 用户拍板「参考其他库装法」：去 env TARGETPATH（dbus_glib 函数已改 PREFIX=/usr/local，不 oneBuild 不写 buildinfo）
     fi
     # xfce 库栈（依赖序；xfconf 起需 pc 链：xfce + dbus + dbus-glib）。
     export PKG_CONFIG_PATH="/usr/local/lib/pkgconfig:/usr/local/share/pkgconfig:/usr/local/static/dbus/lib/pkgconfig"
