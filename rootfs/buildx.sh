@@ -27,6 +27,7 @@ function doBuildx(){
     builddate=$(date +%Y-%m-%d_%H:%M:%S); compile="alpine-compile-3"; #2 ##2=qemu-former; 3=xx-cross
     test "$plat" != "--platform linux/amd64,linux/arm64,linux/arm" && compile="${compile}-dbg" #3-dbg
     # --build-arg REPO=$repo/ #temp notes, just use dockerHub's
+    repo=$REPO_TEN_HK #261201: ALI stuck fail? temp push to TEN_HK
     args="""
     --provenance=false 
     --build-arg REPO=$repo/
@@ -60,7 +61,6 @@ function doBuildx(){
     # output="--push -t $repo/$ns/$img"
     # registry.insecure=true,
     # ERROR: "docker buildx build" requires exactly 1 argument.
-    repo=$REPO_TEN_HK #261201: ALI stuck fail? temp push to TEN_HK
     output="--output type=image,name=$repo/$ns/$img,push=true,oci-mediatypes=true,annotation.author=sam"
     docker buildx build --progress=plain $cache $plat $args $output -f $dockerfile . 
 
