@@ -180,6 +180,13 @@ EOF
     cp -f $SRCROOT/engrampa/data/org.mate.engrampa.gschema.xml $TARGETPATH/share/glib-2.0/schemas/ 2>/dev/null || log "schema copy warn"
     glib-compile-schemas $TARGETPATH/share/glib-2.0/schemas 2>/dev/null || log "glib-compile-schemas warn"
 
+    # 2026-12-04: 补装 GtkBuilder UI（data/ui/*.ui 未装→压缩/批量添加对话框构建失败: "Failed to open file .../ui/batch-add-files.ui"）。
+    #   make install 未做，UI 在 $SRCROOT/engrampa/data/ui/（9 个 .ui：add-options/batch-add-files/batch-password/delete/
+    #   new/open-with/password/properties/update），装到 PKGDATADIR/ui=$TARGETPATH/share/engrampa/ui（与 --localedir 同体可迁移）。
+    mkdir -p $TARGETPATH/share/engrampa/ui
+    cp -f $SRCROOT/engrampa/data/ui/*.ui $TARGETPATH/share/engrampa/ui/ 2>/dev/null || log "ui copy warn"
+    log "ui installed: $(ls $TARGETPATH/share/engrampa/ui/*.ui 2>/dev/null | wc -l) files"
+
   log "Install ENGRAMPA locale (静态 LOCALEDIR=$TARGETPATH/share/locale；po/ 各 .po 由 msgfmt 转 .mo——make 默认只产 .o，po 未生成 .mo，手装才带中文)..."
     if [ -d $SRCROOT/engrampa/po ]; then
       for p in $SRCROOT/engrampa/po/*.po; do
