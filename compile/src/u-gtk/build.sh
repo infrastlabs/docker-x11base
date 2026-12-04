@@ -52,6 +52,11 @@ function gdk_pixbuf(){ ##@meson
   cd $SRCROOT/gdk-pixbuf
   log "Patching gdk-pixbuf (builtin svg loader)..."
     patch -p1 < /src/u-gtk/gdk-pixbuf-2.42.8-lxtask-static.patch || { log "GDKPIXBUF PATCH FAILED"; exit 1; }
+    # 2026-12-04: io-svg.c 改用 rsvg_handle_render_cairo（pixbuf-free）替代 rsvg_handle_get_pixbuf
+    #   ——配合 librsvg pixbuf-free（w-tint2 剥 get_pixbuf），使 gdk_pixbuf↔librsvg 环从源头断。
+    #   io-svg.c 自产 GdkPixbuf（render_cairo → cairo ARGB32 → 转 RGBA），librsvg 侧不再依赖 pixbuf。
+    #   须在 lxtask-static.patch 之后（本 patch 基于其 io-svg.c 版本）。见三章 6.7.2/6.8。
+    patch -p1 < /src/u-gtk/gdk-pixbuf-2.42.8-svg-render-cairo.patch || { log "GDKPIXBUF SVG RENDER-CAIRO PATCH FAILED"; exit 1; }
     # 2026-11-14 方案A：库层 svg 注册根治——注册函数导出 + get_type 必然调用（patch hunk 行号不稳，内联 python 修缮，不依赖补丁格式）
     python3 - <<'PYEOF'
 import re
