@@ -2,7 +2,7 @@ diff --git a/gtk/gtkbuilder.c b/gtk/gtkbuilder.c
 index 0ef6087..85e1f21 100644
 --- a/gtk/gtkbuilder.c
 +++ b/gtk/gtkbuilder.c
-@@ -171,6 +171,62 @@ gtk_builder_get_property (GObject    *object,
+@@ -171,6 +171,66 @@ gtk_builder_get_property (GObject    *object,
  }
  
  
@@ -19,6 +19,7 @@ index 0ef6087..85e1f21 100644
 +    { "GtkAdjustment", gtk_adjustment_get_type },
 +    { "GtkAlignment", gtk_alignment_get_type },
 +    { "GtkButton", gtk_button_get_type },
++    { "GtkButtonBox", gtk_button_box_get_type },
 +    { "GtkCellRendererText", gtk_cell_renderer_text_get_type },
 +    { "GtkCheckButton", gtk_check_button_get_type },
 +    { "GtkCheckMenuItem", gtk_check_menu_item_get_type },
@@ -27,6 +28,9 @@ index 0ef6087..85e1f21 100644
 +    { "GtkDialog", gtk_dialog_get_type },
 +    { "GtkEntry", gtk_entry_get_type },
 +    { "GtkEventBox", gtk_event_box_get_type },
++    { "GtkExpander", gtk_expander_get_type },
++    { "GtkFileChooserButton", gtk_file_chooser_button_get_type },
++    { "GtkFileChooserDialog", gtk_file_chooser_dialog_get_type },
 +    { "GtkFontButton", gtk_font_button_get_type },
 +    { "GtkFrame", gtk_frame_get_type },
 +    { "GtkHBox", gtk_hbox_get_type },
