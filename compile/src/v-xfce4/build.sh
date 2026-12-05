@@ -20,11 +20,15 @@ source /src/common.sh
 #   - ristretto：前置 libexif 静态库（Alpine 无 -static 包，源码自建）；UI 手写+UIManager 内嵌
 #   - 两者均：disable 可选依赖（exif/notify/gudev/startup-notification），LOCALEDIR 方案 A
 #
-PKGCONF="/usr/local/static/xfce/lib/pkgconfig:/usr/local/static/exif/lib/pkgconfig:/usr/local/static/dbus/lib/pkgconfig:/usr/local/lib/pkgconfig"
+# 2026-12-05 用户拍板「参考二章 dbus-glib 搞法」：xfce 库栈 + libexif 装默认系统目录 /usr/local
+#   （非 /usr/local/static/ 出包目录）→ 其 .pc 落 /usr/local/lib|share/pkgconfig，不再被
+#   Dockerfile `COPY ${STATIC} /rootfs${STATIC}` 当组件拷进 rootfs。dbus 仍 /usr/local/static/dbus（x-dbus 组件，未在本轮范围）。
+PKGCONF="/usr/local/lib/pkgconfig:/usr/local/share/pkgconfig:/usr/local/static/dbus/lib/pkgconfig"
 
 # 静态链库集（thunar/ristretto 共用；含 -lexif 对 thunar 无害——未引用不拉入）
 static_gtk_libs() {
-  LIBS="-L${XX_LIBS_PREFIX:-}/usr/local/static/xfce/lib -L${XX_LIBS_PREFIX:-}/usr/local/static/exif/lib -L${XX_LIBS_PREFIX:-}/usr/local/static/dbus/lib -L${XX_LIBS_PREFIX:-}/usr/local/lib"
+  # xfce 库栈 + libexif 已装 /usr/local/lib（2026-12-05），下方 -L/usr/local/lib 覆盖，不再单列
+  LIBS="-L${XX_LIBS_PREFIX:-}/usr/local/static/dbus/lib -L${XX_LIBS_PREFIX:-}/usr/local/lib"
   LIBS="$LIBS -Wl,--start-group -lexo-1 -lxfce4ui-1 -lxfconf-0 -lxfce4util -lexif -ldbus-glib-1 -ldbus-1"
   LIBS="$LIBS -lgtk-x11-2.0 -lgdk-x11-2.0 -latk-1.0 -lgdk_pixbuf-2.0 -lpangocairo-1.0 -lpangoft2-1.0 -lpango-1.0"
   LIBS="$LIBS -lgio-2.0 -lgobject-2.0 -lglib-2.0 -lgthread-2.0 -lgmodule-2.0 -lcairo -lfontconfig -lfreetype"
@@ -60,10 +64,10 @@ xf_cross(){
     CROSS_HOST="--host=$(xx-info triple)"
     export CC=xx-clang
     export PKG_CONFIG=/usr/bin/pkg-config
-    # 顶部 PKGCONF 是 native 路径（/usr/local/static/...）→ 交叉时前缀 sysroot（.pc 经 DESTDIR 落 sysroot）。
-    #   守卫防重复调用二次前缀（sed 匹配 /usr/local/static 子串会再拼 sysroot → 双前缀）。
-    case "$PKGCONF" in "$XX_SYSROOT"/*) ;; *) PKGCONF=$(echo "$PKGCONF" | sed "s|/usr/local/static|$XX_SYSROOT/usr/local/static|g");; esac
-    # 关键: xfce 库栈 .pc 在 /usr/local/static/<lib>/lib/pkgconfig（非系统默认搜索路径）→ PKG_CONFIG_LIBDIR 必须含
+    # 顶部 PKGCONF 是 native 路径（/usr/local/...）→ 交叉时前缀 sysroot（.pc 经 DESTDIR 落 sysroot）。
+    #   守卫防重复调用二次前缀（sed 匹配 /usr/local 子串会再拼 sysroot → 双前缀）。
+    case "$PKGCONF" in "$XX_SYSROOT"/*) ;; *) PKGCONF=$(echo "$PKGCONF" | sed "s|/usr/local|$XX_SYSROOT/usr/local|g");; esac
+    # 关键: xfce 库栈 .pc 在 /usr/local/lib/pkgconfig（autotools 默认 $prefix/lib/pkgconfig）→ PKG_CONFIG_LIBDIR 必须含
     #   PKGCONF（sysroot 前缀），否则 xfconf/libxfce4ui 等 configure 找不到 libxfce4util-1.0.pc（"not found"）。
     export PKG_CONFIG_LIBDIR="$PKGCONF:$XX_SYSROOT/usr/lib/pkgconfig:$XX_SYSROOT/usr/local/lib/pkgconfig:$XX_SYSROOT/usr/share/pkgconfig"
     export PKG_CONFIG_SYSROOT_DIR="$XX_SYSROOT"
@@ -147,7 +151,7 @@ function xfce4settings(){
 
   log "Static-link 1 binary (xx-clang -static)..."
   mkdir -p $TARGETPATH/bin
-  LIBS="-L${XX_LIBS_PREFIX:-}/usr/local/static/xfce/lib -L${XX_LIBS_PREFIX:-}/usr/local/static/dbus/lib -L${XX_LIBS_PREFIX:-}/usr/local/lib"
+  LIBS="-L${XX_LIBS_PREFIX:-}/usr/local/static/dbus/lib -L${XX_LIBS_PREFIX:-}/usr/local/lib"
   LIBS="$LIBS -Wl,--start-group -lexo-1 -lgarcon-gtk2-1 -lgarcon-1 -lxfce4ui-1 -lxfce4kbd-private-2 -lxfconf-0 -lxfce4util -ldbus-glib-1 -ldbus-1"
   LIBS="$LIBS -lgtk-x11-2.0 -lgdk-x11-2.0 -latk-1.0 -lgdk_pixbuf-2.0 -lpangocairo-1.0 -lpangoft2-1.0 -lpango-1.0"
   LIBS="$LIBS -lgio-2.0 -lgobject-2.0 -lglib-2.0 -lgthread-2.0 -lcairo -lfontconfig -lfreetype"
@@ -212,7 +216,7 @@ function xfce4settings(){
 function libexif(){
   local VER=0.6.23
   local SRC=$SRCROOT/xfce-build/libexif-$VER
-  local PREFIX=/usr/local/static/exif
+  local PREFIX=/usr/local   # 2026-12-05: 装默认系统目录（原 /usr/local/static/exif，参考二章 dbus-glib 搞法）
   xf_cross
   # 交叉: .a 经 DESTDIR 落 sysroot，跳过/校验判 sysroot 路径（native 判 $PREFIX 原路径不变）。
   local LIBEXIF_A=$PREFIX/lib/libexif.a
@@ -373,11 +377,11 @@ function ristretto(){
   log "ristretto 0.8.5 static verified"
 }
 
-# 构建单个 xfce 库到 /usr/local/static/xfce（参考 libexif 模式；xfce 库栈 util→conf→ui→exo→garcon 依赖序）。
+# 构建单个 xfce 库到 /usr/local（2026-12-05 原 /usr/local/static/xfce；参考 libexif 模式；xfce 库栈 util→conf→ui→exo→garcon 依赖序）。
 # $1=name-ver $2=url $3=检查相对 lib/ 的 .a $4..=configure 额外参数。
 function xfce_lib(){
   local NV=$1 URL=$2 CHECK=$3; shift 3
-  local PREFIX=/usr/local/static/xfce
+  local PREFIX=/usr/local   # 2026-12-05: 装默认系统目录（原 /usr/local/static/xfce，参考二章 dbus-glib 搞法）
   xf_cross
   # 交叉: .a 经 DESTDIR 落 sysroot，跳过/校验判 sysroot 路径（native 判 $PREFIX 原路径不变）。
   local CHK=$PREFIX/lib/$CHECK
@@ -418,7 +422,7 @@ b_deps)
       doExec sh /src/x-dbus/build.sh dbus_glib || exit 1   # 2026-12-04 用户拍板「参考其他库装法」：去 env TARGETPATH（dbus_glib 函数已改 PREFIX=/usr/local，不 oneBuild 不写 buildinfo）
     fi
     # xfce 库栈（依赖序；xfconf 起需 pc 链：xfce + dbus + dbus-glib）。
-    export PKG_CONFIG_PATH="/usr/local/static/xfce/lib/pkgconfig:/usr/local/static/dbus/lib/pkgconfig:/usr/local/lib/pkgconfig"
+    export PKG_CONFIG_PATH="/usr/local/lib/pkgconfig:/usr/local/share/pkgconfig:/usr/local/static/dbus/lib/pkgconfig"
     doExec xfce_lib libxfce4util-4.12.1 "https://archive.xfce.org/src/xfce/libxfce4util/4.12/libxfce4util-4.12.1.tar.bz2" libxfce4util.a --disable-nls --disable-gtk-doc || exit 1
     doExec xfce_lib xfconf-4.12.1 "https://archive.xfce.org/src/xfce/xfconf/4.12/xfconf-4.12.1.tar.bz2" libxfconf-0.a --disable-nls --disable-perl-bindings || exit 1
     doExec xfce_lib libxfce4ui-4.12.1 "https://archive.xfce.org/src/xfce/libxfce4ui/4.12/libxfce4ui-4.12.1.tar.bz2" libxfce4ui-1.a --disable-nls --disable-gtk3 --disable-startup-notification --disable-gladeui || exit 1
