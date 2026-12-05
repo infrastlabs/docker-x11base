@@ -198,6 +198,16 @@ EOF
     cp -f $SRCROOT/engrampa/data/ui/*.ui $TARGETPATH/share/engrampa/ui/ 2>/dev/null || log "ui copy warn"
     log "ui installed: $(ls $TARGETPATH/share/engrampa/ui/*.ui 2>/dev/null | wc -l) files"
 
+    # 2026-12-05: 补装 applications/engrampa.desktop（make install 未做→/usr/share/applications/ 无 engrampa 项，
+    #   应用菜单/启动器不显示 Engrampa）。源在 configure 生成的 $SRCROOT/engrampa/data/engrampa.desktop
+    #   (engrampa.desktop.in.in 经 autotools 三阶模板替换)。
+    #   Exec=engrampa %U / TryExec=engrampa 依赖 PATH——rootfs clear.sh 已建 /usr/bin/engrampa →
+    #   $TARGETPATH/bin/engrampa 软链(同 geany/pasystray/gnome-system-monitor 约定), 故 desktop 原样拷即可, 无需改写 Exec。
+    #   clear.sh 通用收集: static/<comp>/share/applications/*.desktop → 软链 /usr/share/applications/(非硬编码清单)。
+    mkdir -p $TARGETPATH/share/applications
+    cp -f $SRCROOT/engrampa/data/engrampa.desktop $TARGETPATH/share/applications/ 2>/dev/null || log "desktop copy warn"
+    log "desktop installed: $(ls $TARGETPATH/share/applications/*.desktop 2>/dev/null | wc -l) files"
+
   log "Install ENGRAMPA locale (静态 LOCALEDIR=$TARGETPATH/share/locale；po/ 各 .po 由 msgfmt 转 .mo——make 默认只产 .o，po 未生成 .mo，手装才带中文)..."
     if [ -d $SRCROOT/engrampa/po ]; then
       for p in $SRCROOT/engrampa/po/*.po; do
