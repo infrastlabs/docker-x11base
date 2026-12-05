@@ -1,0 +1,27 @@
+# bash-5.2# find /usr/local/static/xlunch/ -type f |sort
+# /usr/local/static/xlunch/bin/genentries
+# /usr/local/static/xlunch/bin/updateentries
+# /usr/local/static/xlunch/bin/xlunch
+# /usr/local/static/xlunch/bin/xlunch_genquick
+# /usr/local/static/xlunch/share/applications/genentries.desktop
+# /usr/local/static/xlunch/share/icons/hicolor/48x48/apps/xlunch.png
+# /usr/local/static/xlunch/share/icons/hicolor/48x48/apps/xlunch_ghost.png
+# /usr/local/static/xlunch/share/xlunch/focus-icons/LICENSE
+# /usr/local/static/xlunch/share/xlunch/focus-icons/SOURCE
+# /usr/local/static/xlunch/share/xlunch/focus-icons/code-xml-symbolic.svg
+# /usr/local/static/xlunch/share/xlunch/focus-icons/file-text-symbolic.svg
+# /usr/local/static/xlunch/share/xlunch/focus-icons/flask-conical-symbolic.svg
+# /usr/local/static/xlunch/share/xlunch/focus-icons/folder-symbolic.svg
+# /usr/local/static/xlunch/share/xlunch/focus-icons/gamepad-2-symbolic.svg
+# /usr/local/static/xlunch/share/xlunch/focus-icons/globe-symbolic.svg
+# /usr/local/static/xlunch/share/xlunch/focus-icons/graduation-cap-symbolic.svg
+# /usr/local/static/xlunch/share/xlunch/focus-icons/grid-2x2-symbolic.svg
+# /usr/local/static/xlunch/share/xlunch/focus-icons/headphones-symbolic.svg
+# /usr/local/static/xlunch/share/xlunch/focus-icons/install-badge.svg
+# /usr/local/static/xlunch/share/xlunch/focus-icons/palette-symbolic.svg
+# /usr/local/static/xlunch/share/xlunch/focus-icons/pin-symbolic.svg
+# /usr/local/static/xlunch/share/xlunch/focus-icons/power-symbolic.svg
+# /usr/local/static/xlunch/share/xlunch/focus-icons/search-symbolic.svg
+# /usr/local/static/xlunch/share/xlunch/focus-icons/settings-2-symbolic.svg
+# /usr/local/static/xlunch/share/xlunch/focus-icons/wrench-symbolic.svg
+# /usr/local/static/xlunch/share/xlunch/focus.ini.example
