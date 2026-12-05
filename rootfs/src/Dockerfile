@@ -114,7 +114,7 @@ FROM --platform=linux/amd64 registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:li
   # xz-utils > xz
   ARG TARGETPLATFORM
   RUN sed -i "s^dl-cdn.alpinelinux.org^mirrors.tuna.tsinghua.edu.cn^g" /etc/apk/repositories; \
-    apk add bash curl xz
+    apk add bash curl xz tar
   RUN \
   # test -z "$(echo $TARGETPLATFORM |grep arm)" && arch=amd64 || arch=arm64; \
   case ${TARGETPLATFORM} in \
@@ -306,8 +306,7 @@ RUN echo 123; \
   sed grep gawk findutils sudo tree unzip procps htop \
   expect shadow \
   jq sysstat lame net-tools \
-  # iproute2-ss \
-  # shared-mime-info \
+  tar gzip \
   ; \
   chmod u+s /bin/ping;
 # fontconfig>> ttf-dejavu
