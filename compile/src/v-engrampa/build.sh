@@ -121,6 +121,17 @@ function engrampa(){
     patch -p1 -d $SRCROOT/engrampa < "$PATCH_DIR/engrampa-null-schema-source.patch" || { log "NULL-SCHEMA-SOURCE PATCH FAILED"; exit 1; }
   fi
 
+  # apply err-console patch: fr-command.c 对子进程 stderr 的 line_func 原为 NULL(丢弃), 压缩/解压/列表等
+  #   命令失败时 tar 的报错(如 "unrecognized option: force-local")被吞→控制台无日志(2026-12-05 用户反馈
+  #   问题1 变种B2: 压缩失败时错误抛到控制台显示)。改为 fr_command_log_err_line 转发 g_printerr(输出到
+  #   stderr)。GNU tar -v 写 stdout(非 stderr), 成功时 stderr 为空→无噪音, 仅真实错误/警告上屏。
+  if grep -q "fr_command_log_err_line" $SRCROOT/engrampa/src/fr-command.c; then
+    log "err-console patch already applied"
+  else
+    log "Apply err-console patch..."
+    patch -p1 -d $SRCROOT/engrampa < "$PATCH_DIR/engrampa-1.14.1-err-console.patch" || { log "ERR-CONSOLE PATCH FAILED"; exit 1; }
+  fi
+
   log "Configuring ENGRAMPA..."
   cd $SRCROOT/engrampa
   # 交叉下 autogen 若自动跑 configure(不带 --host) 报 cannot run C compiled programs → NOCONFIGURE=1,
