@@ -160,8 +160,8 @@
 # /usr/local/static/dbus-glib
 # /usr/local/static/wnck
 # /usr/local/static/gtop
-/usr/local/static/exif
-/usr/local/static/xfce
+# /usr/local/static/exif
+# /usr/local/static/xfce
 # 
 /usr/local/static/thunar
 /usr/local/static/ristretto
