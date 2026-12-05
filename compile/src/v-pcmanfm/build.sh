@@ -146,6 +146,11 @@ function libfm(){
       || log "manual libfm ui copy warn"
     ls $TARGETPATH/share/libfm/ui/ 2>/dev/null | head
 
+  log "Install libfm archivers/terminals list (PACKAGE_DATA_DIR=$TARGETPATH/share/libfm；make install 交叉不可靠漏装 data，漏 archivers.list 则右键无压缩项/压缩管理器列表空)..."
+    cp -f $SRCROOT/libfm/data/archivers.list $SRCROOT/libfm/data/terminals.list $TARGETPATH/share/libfm/ 2>/dev/null \
+      || log "manual libfm .list copy warn"
+    ls -la $TARGETPATH/share/libfm/ 2>/dev/null | head
+
   log "Install libfm locale (静态 LOCALEDIR=$TARGETPATH/share/locale；libfm 域=libfm，右键菜单由 libfm 构建，漏装则菜单英文)..."
     if [ -d $SRCROOT/libfm/po ]; then
       for p in $SRCROOT/libfm/po/*.po; do
