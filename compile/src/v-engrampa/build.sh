@@ -208,6 +208,41 @@ EOF
     cp -f $SRCROOT/engrampa/data/engrampa.desktop $TARGETPATH/share/applications/ 2>/dev/null || log "desktop copy warn"
     log "desktop installed: $(ls $TARGETPATH/share/applications/*.desktop 2>/dev/null | wc -l) files"
 
+    # 2026-12-05: 补装 libexec（make install 未做；engrampa 二进制内烘焙绝对路径
+    #   /usr/local/static/engrampa/libexec/engrampa/{isoinfo.sh,rpm2cpio} = $TARGETPATH/libexec/engrampa/，
+    #   可迁移原则命中；缺则 ISO 枚举/RPM 解压静默失败——右键打开 .iso/.rpm 打不开）。
+    #   rpm2cpio=make 静态产物(src/commands/rpm2cpio, xx-verify PASS)；isoinfo.sh=shell 脚本(src/sh/isoinfo.sh)，
+    #   engrampa 以 `sh <path> -i <iso> -l` 调用(fr-command-iso.c:146)，故**无需 +x**——上游 make install 即
+    #   `install -c -m 644`，保持原样(实测 root 身份直接 exec 报 Permission denied 系调用方式不符，非产物问题)。
+    mkdir -p $TARGETPATH/libexec/engrampa
+    cp -f $SRCROOT/engrampa/src/commands/rpm2cpio $TARGETPATH/libexec/engrampa/ 2>/dev/null || log "rpm2cpio copy warn"
+    cp -f $SRCROOT/engrampa/src/sh/isoinfo.sh $TARGETPATH/libexec/engrampa/ 2>/dev/null || log "isoinfo copy warn"
+    log "libexec/engrampa installed: $(ls $TARGETPATH/libexec/engrampa/ 2>/dev/null | wc -l) files"
+
+    # 2026-12-05: 补装 engrampa-server + D-Bus 激活注册（make install 未做）。
+    #   engrampa-server = engrampa 全部对象 + server.o 独立编译的静态产物（与 engrampa 同体积 14M）；
+    #   engrampa 本体**不直接引用**它（strings 无 engrampa-server），仅由 dbus-daemon 按 service 文件激活，
+    #   用于单实例/远程转发（从文件管理器"打开方式"二次调用时并入已有窗口）。
+    #   注意（rootfs 侧）：clear.sh 只收集 bin/sbin/applications/desktop-directories，**未收 share/dbus-1/services/**，
+    #   故本文件装到位但暂不被激活（降级为每启动一个独立进程，engrampa 本体功能不受影响）。
+    mkdir -p $TARGETPATH/libexec $TARGETPATH/share/dbus-1/services
+    cp -f $SRCROOT/engrampa/src/engrampa-server $TARGETPATH/libexec/ 2>/dev/null || log "engrampa-server copy warn"
+    chmod +x $TARGETPATH/libexec/engrampa-server 2>/dev/null
+    cp -f $SRCROOT/engrampa/data/org.mate.Engrampa.service $TARGETPATH/share/dbus-1/services/ 2>/dev/null || log "dbus service copy warn"
+
+    # 2026-12-05: 核对 make install 完整清单后**明确不装**项（避免体积膨胀/无消费者）：
+    #   share/icons/hicolor/{16x16,22x22,24x24,32x32,scalable}/apps/engrampa.{png,svg} —— Papirus 已提供
+    #     /usr/share/icons/Papirus/16x16/apps/engrampa.svg（desktop Icon=engrampa 已命中，重复装会抢主题）。
+    #   share/engrampa/icons/hicolor/{16x16,24x24}/actions/*.png(6) —— Papirus 已提供同名 actions svg
+    #     (add-files-to-archive/add-folder-to-archive/extract-archive)。
+    #     ※ 图标须由**图标主题**解析才有效：实测 headless(桌面真实身份, ~/.gtkrc-2.0 设
+    #       gtk-icon-theme-name=Papirus-Bunsen-bluegrey)跑 engrampa 日志 0 警告、0 图标缺失；
+    #       而 root 身份无 gtkrc 时报 "hicolor theme was not found"——故靠 Papirus 主题即可，无需自带 icons。
+    #   share/appdata/engrampa.appdata.xml —— 软件中心元数据，容器无 appdata 消费者。
+    #   share/help/<15 语言>/ (2.7M) —— 帮助文档，容器不用。
+    #   share/man/man1/engrampa.1 —— man 页，容器无 man。
+    #   share/engrampa/packages.match —— MATE PackageKit 集成，容器无 PackageKit。
+
   log "Install ENGRAMPA locale (静态 LOCALEDIR=$TARGETPATH/share/locale；po/ 各 .po 由 msgfmt 转 .mo——make 默认只产 .o，po 未生成 .mo，手装才带中文)..."
     if [ -d $SRCROOT/engrampa/po ]; then
       for p in $SRCROOT/engrampa/po/*.po; do
