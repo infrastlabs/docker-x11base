@@ -49,6 +49,19 @@ function geany(){
     fi
     cd $SRCROOT/geany
 
+  log "Apply filebrowser static patch (2026-12-05)..."
+    # 静态链入 filebrowser 保目录树: src/plugins.c 静态代理 + plugins/filebrowser.c 树默认激活(g_timeout)。
+    # 详见 docs/2026/11241240-v-oth-impl03.md 1.2 节。
+    PATCH_DIR=$(dirname "$0")
+    patch -p1 -d $SRCROOT/geany < "$PATCH_DIR/geany-filebrowser-static.patch" \
+      || { log "GEANY filebrowser patch FAILED"; exit 1; }
+
+      log "Apply defer-newdoc startup patch (2026-12-06)..."
+        # 启动优化: 空白文档(Scintilla 编辑器控件)创建是最大启动开销, 推迟到主窗口显示后(g_idle_add),
+        # 窗口可见时间 771ms → 414ms(load 2.2 实测)。详见 docs/2026/11241240-v-oth-impl03.md 1.3.2 节。
+        patch -p1 -d $SRCROOT/geany < "$PATCH_DIR/geany-defer-newdoc.patch" \
+      || { log "GEANY defer-newdoc patch FAILED"; exit 1; }
+
   log "Configuring GEANY (static only, no shared)..."
     # 关键：LT_INIT([disable-static]) 默认只出 .so；--enable-static 覆盖之，--disable-shared 强制纯静态。
     # --disable-vte：VTE 是 GTK2 终端组件，非必需；--disable-*-docs 跳过文档。
@@ -98,10 +111,41 @@ function geany(){
       GTK_LIBS="" GTHREAD_LIBS="" \
       || { log "GEANY build FAILED"; exit 1; }
 
+  log "Compile filebrowser.o (static-linked plugin, -D rename avoid plugin_* collision)..."
+    # 静态链入 filebrowser 保目录树：musl 静态无 dlopen → 原本 .so 插件全部不加载，filebrowser 树缺失。
+    # filebrowser.o 直接编进 geany 二进制(不做 .so)。8 个 -D 重命名避免与 geany 核心自身符号
+    #   (plugin_*/geany_plugin/geany_data)冲突；geany_plugin/geany_data 由 plugins.c 的
+    #   plugin_load_static 赋真实值(见 docs/2026/11241240-v-oth-impl03.md 1.2 节 坑3)。
+    cd $SRCROOT/geany
+    ${CC:-gcc} -c plugins/filebrowser.c -o plugins/filebrowser.o \
+      -DHAVE_CONFIG_H -DGTK \
+      -Dplugin_version_check=fb_plugin_version_check \
+      -Dplugin_set_info=fb_plugin_set_info \
+      -Dplugin_init=fb_plugin_init \
+      -Dplugin_cleanup=fb_plugin_cleanup \
+      -Dplugin_configure=fb_plugin_configure \
+      -Dplugin_callbacks=fb_plugin_callbacks \
+      -Dgeany_plugin=fb_geany_plugin \
+      -Dgeany_data=fb_geany_data \
+      -I. -Isrc -Iplugins -Isrc/tagmanager -Iscintilla/include -Iscintilla -I$TARGETPATH/include \
+      $(pkg-config --cflags gtk+-2.0 glib-2.0 gio-2.0) \
+      || { log "GEANY filebrowser.o compile FAILED"; exit 1; }
+    # 重命名后的 fb_* 符号必须在(证明 -D 生效、无与核心符号冲突)
+    nm plugins/filebrowser.o | grep -qE "fb_plugin_init|fb_plugin_cleanup|fb_plugin_callbacks|fb_geany_plugin|fb_geany_data" \
+      || { log "GEANY filebrowser.o symbols missing"; exit 1; }
+    cd $SRCROOT/geany/src
+
   log "Install GEANY (data + lib)..."
     # 2026-11-14: make install 默认依赖 all(含 geany 二进制), libtool geany_LINK 链 bin 仍踩 loader undefined;
     #   改 install-data 只装数据/库(不装 bin_PROGRAMS), geany 二进制由下方 xx-clang++ -static 手动链。
     make install-data 2>&1 > /dev/null || { log "GEANY install FAILED"; exit 1; }
+    # 2026-12-10: 上面 install-data 在 src/ 跑，只装 src 数据（libgeany.a/include），**不递归顶层
+    #   SUBDIRS(po/data/icons)** → share/locale、share/geany/filedefs、share/applications 全缺
+    #   （geany 只有二进制，见 modifyB 三章 2.1）。补顶层 install-data：automake install-data 只装数据、
+    #   **不依赖 all/不链二进制**（正是避开 make install 的点），顶层跑递归 po/data/icons/src 安全。
+    cd $SRCROOT/geany
+    make install-data 2>&1 > /dev/null || { log "GEANY top install-data FAILED"; exit 1; }
+    cd $SRCROOT/geany/src
     xx_la_fix   # 交叉 .la libdir 修正(仅 is-cross; native 零影响)
 
   log "Static-link geany binary (direct, xx-clang++ -static)..."
@@ -115,7 +159,7 @@ function geany(){
     mkdir -p $TARGETPATH/bin
     # 交叉: 静态链 -L 前缀 sysroot(仅 is-cross; native 空=原路径零影响)
     XX_LINK_L=""; [ -n "$XX_CROSS_FILE" ] && XX_LINK_L="-L$XX_SYSROOT/usr/local/lib -L$XX_SYSROOT/usr/lib"
-    xx-clang++ -static -Wl,--strip-all -o $TARGETPATH/bin/geany main.o .libs/libgeany.a \
+    xx-clang++ -static -Wl,--strip-all -o $TARGETPATH/bin/geany main.o .libs/libgeany.a ../plugins/filebrowser.o \
       $XX_LINK_L \
       -Wl,--start-group -lXinerama -lXfixes -lXrandr -lstdc++ -lsupc++ -lgcc -lgcc_eh -lgthread-2.0 $LIBS0 -Wl,--end-group \
       -lintl || { log "GEANY static-link FAILED"; exit 1; }

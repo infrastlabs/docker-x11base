@@ -1,0 +1,72 @@
+diff --git a/src/libmain.c b/src/libmain.c
+index f1fdb41..6983481 100644
+--- a/src/libmain.c
++++ b/src/libmain.c
+@@ -998,6 +998,22 @@ static void load_startup_files(gint argc, gchar **argv)
+ }
+ 
+ 
++static gboolean full_file_new_if_non_open(gpointer data)
++{
++	GeanyDocument *doc;
++
++	document_new_file_if_non_open();
++	ui_document_buttons_update();
++	ui_save_buttons_toggle(FALSE);
++	doc = document_get_current();
++	sidebar_select_openfiles_item(doc);
++	build_menu_update(doc);
++	sidebar_update_tag_list(doc, FALSE);
++	document_grab_focus(doc);
++	return FALSE;
++}
++
++
+ static gboolean send_startup_complete(gpointer data)
+ {
+ 	g_signal_emit_by_name(geany_object, "geany-startup-complete");
+@@ -1256,15 +1272,23 @@ gint main_lib(gint argc, gchar **argv)
+ 	main_status.opening_session_files = FALSE;
+ 
+ 	/* open a new file if no other file was opened */
+-	document_new_file_if_non_open();
+-
+-	ui_document_buttons_update();
+-	ui_save_buttons_toggle(FALSE);
++	if (gtk_notebook_get_n_pages(GTK_NOTEBOOK(main_widgets.notebook)) == 0)
++	{
++		/* 优化: 空白文档(Scintilla 编辑器控件)创建是最大启动开销, 推迟到主窗口显示之后,
++		 * 先让窗口尽快出现。有文档打开(命令行/上次会话)时保持原同步路径。 */
++		doc = NULL;
++		g_idle_add(full_file_new_if_non_open, NULL);
++	}
++	else
++	{
++		ui_document_buttons_update();
++		ui_save_buttons_toggle(FALSE);
+ 
+-	doc = document_get_current();
+-	sidebar_select_openfiles_item(doc);
+-	build_menu_update(doc);
+-	sidebar_update_tag_list(doc, FALSE);
++		doc = document_get_current();
++		sidebar_select_openfiles_item(doc);
++		build_menu_update(doc);
++		sidebar_update_tag_list(doc, FALSE);
++	}
+ 
+ #ifdef G_OS_WIN32
+ 	/* Manually realise the main window to be able to set the position but don't show it.
+@@ -1274,7 +1298,11 @@ gint main_lib(gint argc, gchar **argv)
+ 	setup_window_position();
+ 
+ 	/* finally show the window */
+-	document_grab_focus(doc);
++	/* 注意: doc 可能为 NULL(空白文档已推迟到 idle 回调创建)。
++	 * document_grab_focus 的 g_return_if_fail 在非 debug 构建被编译为空, 必须显式判空,
++	 * 否则 doc->editor->sci 空指针 SIGSEGV。 */
++	if (doc != NULL)
++		document_grab_focus(doc);
+ 	gtk_widget_show(main_widgets.window);
+ 	main_status.main_window_realized = TRUE;
+ 

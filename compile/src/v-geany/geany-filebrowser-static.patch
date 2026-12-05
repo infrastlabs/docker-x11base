@@ -1,0 +1,102 @@
+diff --git a/plugins/filebrowser.c b/plugins/filebrowser.c
+index 925548d..f2c8246 100644
+--- a/plugins/filebrowser.c
++++ b/plugins/filebrowser.c
+@@ -1126,6 +1126,12 @@ static void kb_activate(guint key_id)
+ }
+ 
+ 
++static gboolean activate_fb_page(gpointer data)
++{
++	gtk_notebook_set_current_page(GTK_NOTEBOOK(geany->main_widgets->sidebar_notebook), page_number);
++	return FALSE;
++}
++
+ void plugin_init(GeanyData *data)
+ {
+ 	GeanyKeyGroup *key_group;
+@@ -1165,6 +1171,8 @@ void plugin_init(GeanyData *data)
+ 	gtk_widget_show_all(file_view_vbox);
+ 	page_number = gtk_notebook_append_page(GTK_NOTEBOOK(geany->main_widgets->sidebar_notebook),
+ 		file_view_vbox, gtk_label_new(_("Files")));
++	/* activate filebrowser tab so the tree is visible by default (delayed: geany resets page at startup, see libmain.c) */
++	g_timeout_add(50, (GSourceFunc) activate_fb_page, NULL);
+ 
+ 	/* setup keybindings */
+ 	key_group = plugin_set_key_group(geany_plugin, "file_browser", KB_COUNT, NULL);
+diff --git a/src/plugins.c b/src/plugins.c
+index 52c847f..1abd322 100644
+--- a/src/plugins.c
++++ b/src/plugins.c
+@@ -542,6 +542,60 @@ static void register_legacy_plugin(Plugin *plugin, GModule *module)
+ }
+ 
+ 
++/* === static plugins (2026-12-05): filebrowser static-linked, no .so to dlopen -> static proxy direct call === */
++/* filebrowser.o compiled with -Dplugin_*=fb_plugin_* to avoid collision with geany's own plugin_* names */
++extern gint fb_plugin_version_check(gint abi_version);
++extern void fb_plugin_set_info(PluginInfo *info);
++extern void fb_plugin_init(GeanyData *geany_data);
++extern void fb_plugin_cleanup(void);
++extern GtkWidget *fb_plugin_configure(GtkDialog *dialog);
++extern PluginCallback fb_plugin_callbacks[];
++extern GeanyPlugin *fb_geany_plugin;
++extern GeanyData *fb_geany_data;
++
++static gpointer plugin_load_static(GeanyPlugin *proxy, GeanyPlugin *subplugin,
++	const gchar *fname, gpointer pdata)
++{
++	Plugin *plugin = subplugin->priv;
++	struct LegacyRealFuncs *h;
++
++	if (! plugin_check_version(plugin,
++			PLUGIN_VERSION_CODE(fb_plugin_version_check(GEANY_ABI_VERSION), GEANY_ABI_VERSION)))
++		return NULL;
++
++	/* filebrowser.c uses new-style hooks (geany_plugin/plugin_set_key_group/plugin_signal_connect) */
++	fb_geany_plugin = &plugin->public;
++	fb_geany_data = &geany_data;
++
++	h = g_slice_new(struct LegacyRealFuncs);
++	fb_plugin_set_info(&plugin->info);
++	h->init = fb_plugin_init;
++	h->configure = fb_plugin_configure;
++	h->help = NULL;
++	h->cleanup = fb_plugin_cleanup;
++	plugin->cbs.init = legacy_init;
++	plugin->cbs.cleanup = legacy_cleanup;
++	plugin->cbs.configure = fb_plugin_configure ? legacy_configure : NULL;
++	plugin->cbs.help = NULL;
++	plugin->cbs.callbacks = fb_plugin_callbacks;
++	plugin->flags = LOADED_OK | IS_LEGACY;
++	geany_plugin_set_data(&plugin->public, h, free_legacy_cbs);
++	return h;
++}
++
++static void plugin_unload_static(GeanyPlugin *proxy, GeanyPlugin *subplugin,
++	gpointer load_data, gpointer pdata)
++{
++}
++
++static Plugin builtin_static_proxy_plugin = {
++	.proxy_cbs = {
++		.load = plugin_load_static,
++		.unload = plugin_unload_static,
++	},
++};
++
++
+ static gboolean
+ plugin_load(Plugin *plugin)
+ {
+@@ -1277,6 +1331,10 @@ void plugins_load_active(void)
+ 	g_signal_connect(main_widgets.tools_menu, "show", G_CALLBACK(on_tools_menu_show), NULL);
+ 
+ 	load_active_plugins();
++
++	/* static-linked plugin: filebrowser keeps the tree (no .so, direct via static proxy) */
++	if (find_active_plugin_by_name("filebrowser") == NULL)
++		plugin_new(&builtin_static_proxy_plugin, "filebrowser", TRUE, TRUE);
+ }
+ 
+ 
