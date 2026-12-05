@@ -1,0 +1,4 @@
+# bash-5.2# find /usr/local/static/hsetroot/ -type f |sort 
+# /usr/local/static/hsetroot/bin/hsetroot
+/usr/local/static/hsetroot/bin/hsr-outputs
+/usr/local/static/hsetroot/share/man/man1/hsetroot.1

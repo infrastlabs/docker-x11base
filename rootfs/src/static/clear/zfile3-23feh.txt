@@ -1,0 +1,19 @@
+# bash-5.2# find /usr/local/static/feh/ -type f |sort   
+# /usr/local/static/feh/bin/feh
+# /usr/local/static/feh/share/applications/feh.desktop
+/usr/local/static/feh/share/doc/feh/AUTHORS
+/usr/local/static/feh/share/doc/feh/ChangeLog
+/usr/local/static/feh/share/doc/feh/README.md
+/usr/local/static/feh/share/doc/feh/TODO
+/usr/local/static/feh/share/doc/feh/examples/buttons
+/usr/local/static/feh/share/doc/feh/examples/find-lowres
+/usr/local/static/feh/share/doc/feh/examples/keys
+/usr/local/static/feh/share/doc/feh/examples/themes
+# /usr/local/static/feh/share/feh/fonts/NotoSans-Medium.ttf
+# /usr/local/static/feh/share/feh/fonts/yudit.ttf
+# /usr/local/static/feh/share/feh/images/feh.png
+# /usr/local/static/feh/share/feh/images/feh.svg
+# /usr/local/static/feh/share/feh/images/menubg_default.png
+# /usr/local/static/feh/share/icons/hicolor/48x48/apps/feh.png
+# /usr/local/static/feh/share/icons/hicolor/scalable/apps/feh.svg
+/usr/local/static/feh/share/man/man1/feh.1
