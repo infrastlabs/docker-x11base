@@ -35,7 +35,7 @@ find /rootfs/usr/local/static -type f |grep -E "/sbin/|/bin/" |grep -v "/3rd/bin
   echo "[upx] $one {$s1>$s2}" >> $ulog
 done
 
-# link-bin,sbin applications,desktop-directories##################
+# link-bin,sbin applications,desktop-directories,dbus-1/services##################
   rm -rf  /rootfs/usr/bin /rootfs/usr/sbin
   rfs=/rootfs/; mkdir -p ${rfs}usr/bin ${rfs}usr/sbin
   cd ${rfs}; echo -e "\n[link] ${rfs}usr/sbin/ ${rfs}usr/bin/"
@@ -49,6 +49,10 @@ done
   mkdir -p usr/share/desktop-directories; \
   find usr/local/static/ -type f |grep "/desktop-directories/" |grep -E "\.directory$" |sort | \
     while read one; do ln -s /$one usr/share/desktop-directories/; done; 
+  # link usr/share/dbus-1/services (261205: engrampa 单实例/远程转发——dbus-daemon 只扫 /usr/share/dbus-1/services/)
+  mkdir -p usr/share/dbus-1/services; \
+  find usr/local/static/ -type f |grep "/dbus-1/services/" |grep -E "\.service$" |sort | \
+    while read one; do ln -s /$one usr/share/dbus-1/services/; done;
 
 # link-openbox-theme ###########################################
 find  /rootfs/usr/local/static/openbox/share/ -type d |grep openbox-3 |while read one; do
