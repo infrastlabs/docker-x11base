@@ -40,7 +40,10 @@ rofi
 tint2
 clipit
 ###
-dbus-glib
-gtop
-wnck
+thunar
+ristretto
+hsetroot
+feh
+xlunch
+                                                      
 ```
