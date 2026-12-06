@@ -1,0 +1,20 @@
+--- a/mousepad/org.xfce.mousepad.gschema.xml
++++ b/mousepad/org.xfce.mousepad.gschema.xml
+@@ -135,7 +135,7 @@
+       <description>Whether to display line mark pixbufs.</description>
+     </key>
+     <key name="show-line-numbers" type="b">
+-      <default>false</default>
++      <default>true</default>
+       <summary>Show line numbers</summary>
+       <description>
+         When true the line numbers gutter/margin will be visible, when false
+@@ -180,7 +180,7 @@
+       </description>
+     </key>
+     <key name="color-scheme" type="s">
+-      <default>'none'</default>
++      <default>'tango'</default>
+       <summary>Color scheme</summary>
+       <description>
+         Name of the color scheme to use to highlight syntax or 'none' for
