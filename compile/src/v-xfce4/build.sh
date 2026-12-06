@@ -396,6 +396,13 @@ function mousepad(){
     patch -p1 -d $SRC < "$PATCH_DIR/mousepad-xfconf-free.patch" || { log "MOUSEPAD XFCONF-FREE PATCH FAILED"; exit 1; }
     patch -p1 -d $SRC < "$PATCH_DIR/mousepad-defaults.patch" || { log "MOUSEPAD DEFAULTS PATCH FAILED"; exit 1; }
   fi
+  # 261206: 判空防御补丁（upstream bug——缺语言规格时 get_language_ids 返回 NULL，while(*languages) 解引用崩）。
+  #   独立幂等守卫（xfconf-free/defaults 已应用但 null-guard 未应用时也要补上）。
+  if grep -q "G_UNLIKELY (languages == NULL)" $SRC/mousepad/mousepad-action-group.c 2>/dev/null; then
+    log "mousepad null-guard patch already applied"
+  else
+    patch -p1 -d $SRC < "$PATCH_DIR/mousepad-null-guard.patch" || { log "MOUSEPAD NULL-GUARD PATCH FAILED"; exit 1; }
+  fi
 
   log "Configure (GTK2 强制；去 xfconf；dbus 保留单实例；keyfile 后端默认)..."
   cd $SRC
