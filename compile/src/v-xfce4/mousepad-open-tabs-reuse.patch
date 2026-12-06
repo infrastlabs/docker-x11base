@@ -1,0 +1,74 @@
+--- a/mousepad/mousepad-application.h
++++ b/mousepad/mousepad-application.h
+@@ -45,6 +45,11 @@
+                                                                   const gchar          *working_directory,
+                                                                   gchar               **filenames);
+ 
++void                 mousepad_application_open_files_in_window   (MousepadApplication  *application,
++                                                                  GdkScreen            *screen,
++                                                                  const gchar          *working_directory,
++                                                                  gchar               **filenames);
++
+ void                 mousepad_application_show_preferences       (MousepadApplication  *application,
+                                                                   GtkWindow            *transient_for);
+ 
+--- a/mousepad/mousepad-application.c
++++ b/mousepad/mousepad-application.c
+@@ -315,6 +315,45 @@
+ 
+ 
+ 
++void
++mousepad_application_open_files_in_window (MousepadApplication  *application,
++                                            GdkScreen            *screen,
++                                            const gchar          *working_directory,
++                                            gchar               **filenames)
++{
++  GtkWidget *window;
++  gboolean   succeed;
++
++  g_return_if_fail (MOUSEPAD_IS_APPLICATION (application));
++
++  /* 261206: reuse the most recent existing window and open the files as new tabs
++     instead of always creating a new window (upstream LaunchFiles handler unconditionally
++     calls mousepad_application_new_window_with_files -> create_window). MousepadWindow
++     already embeds a GtkNotebook with tab support, so this only changes where the tabs
++     go. window list is prepended -> head is the most recently created window. */
++  window = (application->windows != NULL) ? GTK_WIDGET (application->windows->data) : NULL;
++
++  if (G_UNLIKELY (window == NULL))
++    {
++      /* no window open yet -> upstream behaviour (new window) */
++      mousepad_application_new_window_with_files (application, screen, working_directory, filenames);
++      return;
++    }
++
++  /* open the files as tabs in the reused window */
++  if (working_directory != NULL && filenames != NULL && *filenames != NULL)
++    succeed = mousepad_window_open_files (MOUSEPAD_WINDOW (window), working_directory, filenames);
++  else
++    succeed = FALSE;
++
++  /* bring the reused window to the front (also when nothing had to be opened) */
++  gtk_widget_show (window);
++  if (succeed)
++    gtk_window_present (GTK_WINDOW (window));
++}
++
++
++
+ static void
+ mousepad_application_prefs_dialog_response (MousepadApplication *application,
+                                             gint                 response_id,
+--- a/mousepad/mousepad-dbus.c
++++ b/mousepad/mousepad-dbus.c
+@@ -119,7 +119,8 @@
+ 
+   /* open a mousepad window */
+   application = mousepad_application_get ();
+-  mousepad_application_new_window_with_files (application, NULL, working_directory, filenames);
++  /* 261206: reuse the running instance window (new tab) instead of a new window */
++  mousepad_application_open_files_in_window (application, NULL, working_directory, filenames);
+   g_object_unref (G_OBJECT (application));
+ 
+   mousepad_dbus_service_complete_launch_files (dbus_service, invocation);

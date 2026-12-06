@@ -1,0 +1,132 @@
+--- a/mousepad/main.c
++++ b/mousepad/main.c
+@@ -24,7 +24,6 @@
+ #include <libintl.h>
+ #endif
+ 
+-#include <xfconf/xfconf.h>
+ 
+ 
+ /* globals */
+@@ -166,15 +165,6 @@
+   /* use the Mousepad icon as default for new windows */
+   gtk_window_set_default_icon_name ("accessories-text-editor");
+ 
+-  /* Initialize xfconf */
+-  if (G_UNLIKELY (xfconf_init(&error) == FALSE))
+-    {
+-      g_printerr ("Failed to initialize xfconf");
+-      g_error_free (error);
+-
+-      return EXIT_FAILURE;
+-    }
+-
+   /* create a new mousepad application */
+   application = mousepad_application_get ();
+ 
+@@ -196,8 +186,6 @@
+       /* enter the main loop */
+       gtk_main ();
+ 
+-      /* Shutdown xfconf */
+-      xfconf_shutdown();
+     }
+ 
+   /* release application reference */
+--- a/mousepad/mousepad-view.c
++++ b/mousepad/mousepad-view.c
+@@ -29,7 +29,6 @@
+ #include <gtksourceview/gtksourcestyleschememanager.h>
+ #endif
+ 
+-#include <xfconf/xfconf.h>
+ 
+ /* GTK+ 3 removed textview->im_context which is used for multi-selection and
+  * nobody has re-written multi-selection feature to not use this field
+@@ -2704,17 +2703,11 @@
+ 
+   if (use_default)
+     {
+-      XfconfChannel *channel = xfconf_channel_get ("xsettings");
+-      gchar *font = xfconf_channel_get_string (channel, "/Gtk/MonospaceFontName", NULL);
++      /* FIXME(xfconf-free): 去 xfconf 后不读系统字体(xsettings /Gtk/MonospaceFontName)，
++       * 恒用内置默认(与静态环境无 xfsettingsd 时读到 NULL 的降级等价)。 */
+       PangoFontDescription *font_desc;
+ 
+-      if (G_LIKELY (font != NULL))
+-        {
+-          font_desc = pango_font_description_from_string (font);
+-          g_free (font);
+-        }
+-      else
+-          font_desc = pango_font_description_from_string (MOUSEPAD_VIEW_DEFAULT_FONT);
++      font_desc = pango_font_description_from_string (MOUSEPAD_VIEW_DEFAULT_FONT);
+ 
+       mousepad_view_override_font (view, font_desc);
+       pango_font_description_free (font_desc);
+--- a/configure
++++ b/configure
+@@ -15149,58 +15149,11 @@
+ 
+   { $as_echo "$as_me:${as_lineno-$LINENO}: checking for libxfconf-0 >= 4.12.0" >&5
+ $as_echo_n "checking for libxfconf-0 >= 4.12.0... " >&6; }
+-  if $PKG_CONFIG "--atleast-version=4.12.0" "libxfconf-0" >/dev/null 2>&1; then
+-    XFCONF_VERSION=`$PKG_CONFIG --modversion "libxfconf-0"`
+-    { $as_echo "$as_me:${as_lineno-$LINENO}: result: $XFCONF_VERSION" >&5
+-$as_echo "$XFCONF_VERSION" >&6; }
+-
+-    { $as_echo "$as_me:${as_lineno-$LINENO}: checking XFCONF_CFLAGS" >&5
+-$as_echo_n "checking XFCONF_CFLAGS... " >&6; }
+-    XFCONF_CFLAGS=`$PKG_CONFIG --cflags "libxfconf-0"`
+-    { $as_echo "$as_me:${as_lineno-$LINENO}: result: $XFCONF_CFLAGS" >&5
+-$as_echo "$XFCONF_CFLAGS" >&6; }
+-
+-    { $as_echo "$as_me:${as_lineno-$LINENO}: checking XFCONF_LIBS" >&5
+-$as_echo_n "checking XFCONF_LIBS... " >&6; }
+-    XFCONF_LIBS=`$PKG_CONFIG --libs "libxfconf-0"`
+-    { $as_echo "$as_me:${as_lineno-$LINENO}: result: $XFCONF_LIBS" >&5
+-$as_echo "$XFCONF_LIBS" >&6; }
+-
+-    XFCONF_REQUIRED_VERSION=4.12.0
+-
+-
+-
+-
+-
+-
+-
+-  elif $PKG_CONFIG --exists "libxfconf-0" >/dev/null 2>&1; then
+-    xdt_cv_version=`$PKG_CONFIG --modversion "libxfconf-0"`
+-    { $as_echo "$as_me:${as_lineno-$LINENO}: result: found, but $xdt_cv_version" >&5
+-$as_echo "found, but $xdt_cv_version" >&6; }
+-
+-
+-      echo "*** The required package libxfconf-0 was found on your system,"
+-      echo "*** but the installed version ($xdt_cv_version) is too old."
+-      echo "*** Please upgrade libxfconf-0 to atleast version 4.12.0, or adjust"
+-      echo "*** the PKG_CONFIG_PATH environment variable if you installed"
+-      echo "*** the new version of the package in a nonstandard prefix so"
+-      echo "*** pkg-config is able to find it."
+-      exit 1
+-
+-  else
+-    { $as_echo "$as_me:${as_lineno-$LINENO}: result: not found" >&5
+-$as_echo "not found" >&6; }
+-
+-
+-      echo "*** The required package libxfconf-0 was not found on your system."
+-      echo "*** Please install libxfconf-0 (atleast version 4.12.0) or adjust"
+-      echo "*** the PKG_CONFIG_PATH environment variable if you"
+-      echo "*** installed the package in a nonstandard prefix so that"
+-      echo "*** pkg-config is able to find it."
+-      exit 1
+-
+-  fi
++  XFCONF_CFLAGS=
++  XFCONF_LIBS=
++  XFCONF_REQUIRED_VERSION=4.12.0
++  { $as_echo "$as_me:${as_lineno-$LINENO}: result: disabled (static)" >&5
++$as_echo "disabled (static)" >&6; }
+ 
+ 
+ 

@@ -244,6 +244,10 @@ function thunar(){
   local SRC=$SRCROOT/xfce-build/Thunar-$VER
   local PREFIX=/usr/local/static/thunar
   xf_cross
+  # 2026-12-07 订正: DEST 恢复 native（撤销 261206 cross 落 sysroot）——sysroot 产物不被 Dockerfile 集成段
+  #   COPY --from=xfce4 ${STATIC} /rootfs${STATIC}（只拷 native /usr/local/static）→ thunar 不进 rootfs。
+  #   thunarx 强制 clean（261206）保留：防 native/arm64 .o 混合。
+  local DEST=$PREFIX
 
   log "Download Thunar (文件名大写 T)..."
   fetch_src Thunar-$VER "https://archive.xfce.org/src/xfce/thunar/1.6/Thunar-$VER.tar.bz2"
@@ -272,6 +276,9 @@ function thunar(){
     || { log "THUNAR CONFIGURE FAILED"; exit 1; }
 
   log "Build libthunarx..."
+  # 261206: 强制 clean——增量归档会保留跨切换前的 native .o（libthunarx-2.a 混 x86_64+aarch64，
+  #   aarch64 链接报 "file in wrong format"）。thunar 主程序已有 clean，thunarx 曾漏。
+  make -C thunarx clean >/dev/null 2>&1 || true
   make -C thunarx 2>&1 || { log "THUNARX BUILD FAILED"; exit 1; }
 
   log "Make thunar (localedir=/usr/share/locale；CCLD 动态链 libICE.la 缺失可容错，只用 .o)..."
@@ -292,9 +299,9 @@ function thunar(){
   done
 
   log "Static-link thunar (libthunarx + UCA 内链；UCA 对象放 --start-group 内解决跨库符号顺序)..."
-  mkdir -p $PREFIX/bin
+  mkdir -p $DEST/bin
   static_gtk_libs
-  ( cd $SRC/thunar && xx-clang -static -Wl,--strip-all -o $PREFIX/bin/thunar \
+  ( cd $SRC/thunar && xx-clang -static -Wl,--strip-all -o $DEST/bin/thunar \
       *.o -Wl,--start-group $UCA_OBJS ../thunarx/.libs/libthunarx-2.a -Wl,--end-group $LIBS ) \
     || { log "THUNAR STATIC LINK FAILED"; exit 1; }
 
@@ -305,18 +312,18 @@ function thunar(){
     if [ -d $SRC/po ]; then
       for p in $SRC/po/*.po; do
         lang=$(basename "$p" .po)
-        mkdir -p $PREFIX/share/locale/$lang/LC_MESSAGES
+        mkdir -p $DEST/share/locale/$lang/LC_MESSAGES
         # GETTEXT_PACKAGE="Thunar"（大写 T，见 config.h）→ .mo 文件名须与 domain 匹配，
         # 否则 gettext 找 Thunar.mo 找不到（曾只输出小写 thunar.mo → 窗口标题英文）。双输出保兼容。
-        msgfmt "$p" -o $PREFIX/share/locale/$lang/LC_MESSAGES/Thunar.mo 2>/dev/null \
-          && cp -f $PREFIX/share/locale/$lang/LC_MESSAGES/Thunar.mo $PREFIX/share/locale/$lang/LC_MESSAGES/thunar.mo \
+        msgfmt "$p" -o $DEST/share/locale/$lang/LC_MESSAGES/Thunar.mo 2>/dev/null \
+          && cp -f $DEST/share/locale/$lang/LC_MESSAGES/Thunar.mo $DEST/share/locale/$lang/LC_MESSAGES/thunar.mo \
           || log "msgfmt warn: $lang"
       done
       log "locales installed: $(ls $SRC/po/*.po | wc -l) langs"
     fi
 
   log "Verify..."
-  xx-verify --static $PREFIX/bin/thunar || { log "THUNAR xx-verify FAILED"; exit 1; }
+  xx-verify --static $DEST/bin/thunar || { log "THUNAR xx-verify FAILED"; exit 1; }
   log "thunar 1.6.18 static verified"
 }
 
@@ -325,6 +332,8 @@ function ristretto(){
   local SRC=$SRCROOT/xfce-build/ristretto-$VER
   local PREFIX=/usr/local/static/ristretto
   xf_cross
+  # 2026-12-07 订正: DEST 恢复 native（同 thunar 订正——sysroot 产物不进 rootfs）。
+  local DEST=$PREFIX
 
   libexif   # 前置：ristretto 必需 libexif>=0.6.0
 
@@ -353,9 +362,9 @@ function ristretto(){
   make -C src ristretto_LINK=true localedir=$PREFIX/share/locale 2>&1 || log "make src failed (objects built?)"
 
   log "Static-link ristretto..."
-  mkdir -p $PREFIX/bin
+  mkdir -p $DEST/bin
   static_gtk_libs
-  ( cd $SRC/src && xx-clang -static -Wl,--strip-all -o $PREFIX/bin/ristretto *.o $LIBS ) \
+  ( cd $SRC/src && xx-clang -static -Wl,--strip-all -o $DEST/bin/ristretto *.o $LIBS ) \
     || { log "RISTRETTO STATIC LINK FAILED"; exit 1; }
 
   log "Install data (desktop/icons, best-effort)..."
@@ -365,31 +374,176 @@ function ristretto(){
     if [ -d $SRC/po ]; then
       for p in $SRC/po/*.po; do
         lang=$(basename "$p" .po)
-        mkdir -p $PREFIX/share/locale/$lang/LC_MESSAGES
-        msgfmt "$p" -o $PREFIX/share/locale/$lang/LC_MESSAGES/ristretto.mo 2>/dev/null \
+        mkdir -p $DEST/share/locale/$lang/LC_MESSAGES
+        msgfmt "$p" -o $DEST/share/locale/$lang/LC_MESSAGES/ristretto.mo 2>/dev/null \
           || log "msgfmt warn: $lang"
       done
       log "locales installed: $(ls $SRC/po/*.po | wc -l) langs"
     fi
 
   log "Verify..."
-  xx-verify --static $PREFIX/bin/ristretto || { log "RISTRETTO xx-verify FAILED"; exit 1; }
+  xx-verify --static $DEST/bin/ristretto || { log "RISTRETTO xx-verify FAILED"; exit 1; }
   log "ristretto 0.8.5 static verified"
+}
+
+# mousepad 0.4.2（最后支持 GTK+2.24 版本；去 xfconf——只读系统字体那一支，参考 xfce4settings 搞法；
+# 配置走 GSettings keyfile 后端默认启用；语法高亮/行号默认开，见 mousepad-defaults.patch）。
+function mousepad(){
+  local VER=0.4.2
+  local SRC=$SRCROOT/xfce-build/mousepad-$VER
+  local PREFIX=/usr/local/static/mousepad
+  # 261206 cross: 安装/产出落 sysroot（DEST=${XX_LIBS_PREFIX:-}$PREFIX），baked 路径（configure/localedir）
+  #   仍用 $PREFIX（rootfs 里就是这些路径）；native 时 XX_LIBS_PREFIX 空 → DEST=$PREFIX 零影响。
+  #   否则 cross 时 mousepad 二进制/数据装 native 路径（不在 sysroot），而 gsv(xfce_lib make install
+  #   DESTDIR) 装 sysroot → 两者分离，arm64 rootfs 缺 mousepad（或缺 gsv 数据，见实测）。
+  xf_cross
+  # 2026-12-07 订正: DEST 恢复 native（撤销 261206 cross 落 sysroot，同 thunar/ristretto——sysroot 不进 rootfs）。
+  local DEST=$PREFIX
+
+  log "Download mousepad $VER..."
+  fetch_src mousepad-$VER "https://archive.xfce.org/src/apps/mousepad/0.4/mousepad-$VER.tar.bz2"
+
+  PATCH_DIR=$(dirname "$0")
+  log "Apply static patches (xfconf-free + defaults)..."
+  if grep -q "xfconf-free" $SRC/mousepad/mousepad-view.c 2>/dev/null && grep -q "tango" $SRC/mousepad/org.xfce.mousepad.gschema.xml 2>/dev/null; then
+    log "mousepad patches already applied"
+  else
+    patch -p1 -d $SRC < "$PATCH_DIR/mousepad-xfconf-free.patch" || { log "MOUSEPAD XFCONF-FREE PATCH FAILED"; exit 1; }
+    patch -p1 -d $SRC < "$PATCH_DIR/mousepad-defaults.patch" || { log "MOUSEPAD DEFAULTS PATCH FAILED"; exit 1; }
+  fi
+  # 261206: 判空防御补丁（upstream bug——缺语言规格时 get_language_ids 返回 NULL，while(*languages) 解引用崩）。
+  #   独立幂等守卫（xfconf-free/defaults 已应用但 null-guard 未应用时也要补上）。
+  if grep -q "G_UNLIKELY (languages == NULL)" $SRC/mousepad/mousepad-action-group.c 2>/dev/null; then
+    log "mousepad null-guard patch already applied"
+  else
+    patch -p1 -d $SRC < "$PATCH_DIR/mousepad-null-guard.patch" || { log "MOUSEPAD NULL-GUARD PATCH FAILED"; exit 1; }
+  fi
+  # 261206: tab 复用补丁（dbus LaunchFiles 复用运行实例窗口开新 tab，而非永远新窗口）。
+  #   独立幂等守卫（前几个补丁已应用但本补丁未应用时也要补上）；标记串 open_files_in_window。
+  if grep -q "open_files_in_window" $SRC/mousepad/mousepad-application.c 2>/dev/null; then
+    log "mousepad open-tabs-reuse patch already applied"
+  else
+    patch -p1 -d $SRC < "$PATCH_DIR/mousepad-open-tabs-reuse.patch" || { log "MOUSEPAD OPEN-TABS-REUSE PATCH FAILED"; exit 1; }
+  fi
+
+  log "Configure (GTK2 强制；去 xfconf；dbus 保留单实例；keyfile 后端默认)..."
+  cd $SRC
+  # 261206: gsv 已用组件 prefix 装（.pc 在 $PREFIX/lib/pkgconfig），并入 pkg-config 搜索路径。
+  #   cross: PKGCONF 已 sysroot 前缀（xf_cross），$PREFIX/lib/pkgconfig 需同样加 XX_LIBS_PREFIX（=sysroot）前缀，
+  #   否则 arm64 下 pkg-config 找不到 gsv .pc（native 时 XX_LIBS_PREFIX 空 → 原路径零影响）。
+  MP_PC="$PKGCONF:${XX_LIBS_PREFIX:-}$PREFIX/lib/pkgconfig"
+  # gio-unix cflags：gdbus-codegen 生成代码 include <gio/gunixfdlist.h>（Alpine 装 /usr/include/gio-unix-2.0，
+  # 非 glib-2.0 默认路径——缺则 fatal error: 'gio/gunixfdlist.h' file not found）。
+  MP_GSV_CFLAGS=$(PKG_CONFIG_PATH=$PKGCONF pkg-config --cflags gio-unix-2.0 2>/dev/null)
+  # LDFLAGS 补 -L：gsv/gtk 在 /usr/local、dbus 在 static/dbus（pkg-config 只给 -l 不给 -L，静态链需 .a 路径）。
+  ./configure --prefix=$PREFIX --enable-gtk3=no --enable-dbus=yes --disable-maintainer-mode \
+    $CROSS_HOST \
+    CFLAGS="$CFLAGS $MP_GSV_CFLAGS" \
+    LDFLAGS="$LDFLAGS -L${XX_LIBS_PREFIX:-}/usr/local/lib -L${XX_LIBS_PREFIX:-}/usr/local/static/dbus/lib -L${XX_LIBS_PREFIX:-}$PREFIX/lib" \
+    PKG_CONFIG_PATH="$MP_PC" \
+    || { log "MOUSEPAD CONFIGURE FAILED"; exit 1; }
+
+  log "Make mousepad objects (mousepad_LINK=true 跳 libtool bin 链接，只编 .o；autotools LDADD 缺 libpng 等静态依赖，改手动链接)..."
+  # 261206: 强制清 .o 重编——configure 改 CC/prefix 后 make 不会自动重编 .o（.o 比源新则跳过），
+  #   cross 切换时残留 native .o 会让 aarch64 链接报 "Relocations in generic ELF (EM: 62)" 失败。
+  rm -f mousepad/*.o
+  make -C mousepad mousepad_LINK=true localedir=$PREFIX/share/locale 2>&1 || log "make mousepad failed (objects built?)"
+
+  log "Static-link mousepad (static_gtk_libs + gtksourceview-2.0 入组；*.o 24 个)..."
+  mkdir -p $DEST/bin
+  static_gtk_libs
+  # gsv 插进 --start-group 内（依赖 gtk/xml2，组内重复扫描解跨库顺序）。
+  MOUSE_LIBS=$(echo "$LIBS" | sed 's/-Wl,--end-group/-lgtksourceview-2.0 -Wl,--end-group/')
+  # 261206: gsv .a 在组件目录（-L$PREFIX/lib 放最前，避免命中 /usr/local/lib 的旧 gsv）。
+  MOUSE_LIBS="-L${XX_LIBS_PREFIX:-}$PREFIX/lib $MOUSE_LIBS"
+  ( cd $SRC/mousepad && xx-clang -static -Wl,--strip-all -o $DEST/bin/mousepad \
+      *.o $MOUSE_LIBS ) \
+    || { log "MOUSEPAD STATIC LINK FAILED"; exit 1; }
+
+  log "Install mousepad data (desktop/policy/locale/schema 手动装——make install 会因 libtool 重链 mousepad 失败中止，故绕开；对照 make install-data 权威清单 50mo+1xml+1desktop+1policy)..."
+  # desktop: intltool-merge 生成 mousepad.desktop（_Name 等翻译；Exec=mousepad %F 靠 clear.sh 软链 bin→/usr/bin）
+  intltool-merge -d $SRC/po $SRC/mousepad.desktop.in.in $SRC/mousepad.desktop >/dev/null 2>&1 || log "intltool-merge warn"
+  mkdir -p $DEST/share/applications
+  [ -f $SRC/mousepad.desktop ] && cp -f $SRC/mousepad.desktop $DEST/share/applications/
+  # polkit policy（sudo 编辑文件授权，intltool-merge 同 desktop 处理 .policy.in.in）
+  intltool-merge -d $SRC/po $SRC/org.xfce.mousepad.policy.in.in $SRC/org.xfce.mousepad.policy >/dev/null 2>&1 || log "intltool-merge policy warn"
+  mkdir -p $DEST/share/polkit-1/actions
+  [ -f $SRC/org.xfce.mousepad.policy ] && cp -f $SRC/org.xfce.mousepad.policy $DEST/share/polkit-1/actions/
+  # locale（GETTEXT_PACKAGE=mousepad → .mo 名 mousepad.mo）
+  if [ -d $SRC/po ]; then
+    for p in $SRC/po/*.po; do
+      lang=$(basename "$p" .po)
+      mkdir -p $DEST/share/locale/$lang/LC_MESSAGES
+      msgfmt "$p" -o $DEST/share/locale/$lang/LC_MESSAGES/mousepad.mo 2>/dev/null || log "msgfmt warn: $lang"
+    done
+    log "locales installed: $(ls $SRC/po/*.po | wc -l) langs"
+  fi
+  # GSettings schema（改默认值 patch 后编译 gschemas.compiled；交叉需 native glib-compile-schemas，engrampa 先例）
+  mkdir -p $DEST/share/glib-2.0/schemas
+  cp -f $SRC/mousepad/org.xfce.mousepad.gschema.xml $DEST/share/glib-2.0/schemas/ 2>/dev/null
+  glib-compile-schemas $DEST/share/glib-2.0/schemas 2>/dev/null || log "glib-compile-schemas warn"
+
+  log "Verify..."
+  xx-verify --static $DEST/bin/mousepad || { log "MOUSEPAD xx-verify FAILED"; exit 1; }
+  log "mousepad $VER static verified"
 }
 
 # 构建单个 xfce 库到 /usr/local（2026-12-05 原 /usr/local/static/xfce；参考 libexif 模式；xfce 库栈 util→conf→ui→exo→garcon 依赖序）。
 # $1=name-ver $2=url $3=检查相对 lib/ 的 .a $4..=configure 额外参数。
 function xfce_lib(){
   local NV=$1 URL=$2 CHECK=$3; shift 3
-  local PREFIX=/usr/local   # 2026-12-05: 装默认系统目录（原 /usr/local/static/xfce，参考二章 dbus-glib 搞法）
+  # 2026-12-05: 装默认系统目录（原 /usr/local/static/xfce，参考二章 dbus-glib 搞法）
+  # 2026-12-06: XFCE_PREFIX 可覆盖——gtksourceview 单独用组件 prefix 装（/usr/local/static/mousepad），
+  #   使 gsv 的 baked datadir(语言规格) 落到组件目录，rootfs 只带 /usr/local/static 也能找到。
+  local PREFIX=${XFCE_PREFIX:-/usr/local}
   xf_cross
   # 交叉: .a 经 DESTDIR 落 sysroot，跳过/校验判 sysroot 路径（native 判 $PREFIX 原路径不变）。
   local CHK=$PREFIX/lib/$CHECK
   [ -n "$XX_CROSS_FILE" ] && CHK=$XX_SYSROOT$CHK
-  if test -f $CHK; then log "xfce $NV present, skip"; return; fi
+  # 2026-12-10 多库组件跳过坑（CI arm64 实查：libgarcon-1.a 在但伴生 garcon-gtk2-1.a 缺 →
+  #   skip 整组件不重建 → 下游 xfce4-display-settings 链 -lgarcon-gtk2-1 报 "cannot find: Invalid argument"）。
+  #   只判主库 $CHECK 漏伴生库；XFCE_LIB_EXTRAS（空格分隔伴生 .a 名）任一缺失 → 不 skip 重建。
+  local SKIP=1
+  for _c in $CHECK ${XFCE_LIB_EXTRAS:-}; do
+    local _ck=$PREFIX/lib/$_c
+    [ -n "$XX_CROSS_FILE" ] && _ck=$XX_SYSROOT$_ck
+    test -f "$_ck" || SKIP=0
+  done
+  if [ "$SKIP" = 1 ]; then log "xfce $NV present, skip"; return; fi
   log "Fetch xfce $NV..."
   fetch_src $NV "$URL"
   local SRC=$SRCROOT/xfce-build/$NV
+  # 261206: 应用可选 <NV>-*.patch（如 gtksourceview-datadir.patch——静态下让语言/样式搜索含 baked
+  # DATADIR，见组件目录）。幂等守卫：patch 后源码含标记串则跳过。
+  PATCH_DIR=$(dirname "$0")
+  for p in $PATCH_DIR/$NV-*.patch; do
+    if [ -f "$p" ]; then
+      # 幂等：补丁已应用则源码含 "DATADIR"（gtksourceview-datadir.patch 加的标记串；原始 utils.c 不含 DATADIR）
+      if grep -q "DATADIR" $SRC/gtksourceview/gtksourceview-utils.c 2>/dev/null; then
+        log "xfce patch already applied: $p"
+      else
+        patch -p1 -d $SRC < "$p" >/dev/null 2>&1 || log "XFCE PATCH WARN: $NV ($p)"
+      fi
+    fi
+  done
+  # 261206: 交叉时旧源树 config.sub 不认 aarch64（gsv 2.10.5 的 2010 版 config.sub 只认到 armv7，
+  #   "machine `aarch64' not recognized"）→ 用系统 automake/autoconf 现代版替换（strictly 更全）。
+  #   native 不替换（零影响，避免不必要改动源树）；libxfce4util 等自带新 config.sub 的组件不受影响。
+  if [ -n "$XX_CROSS_FILE" ]; then
+    for csub in /usr/share/automake-*/config.sub /usr/share/autoconf/build-aux/config.sub /usr/share/libtool/build-aux/config.sub; do
+      if [ -f "$csub" ]; then
+        cp -f "$csub" $SRC/config.sub 2>/dev/null || true
+        log "config.sub replaced (cross): $csub"
+        break
+      fi
+    done
+    for cguess in /usr/share/automake-*/config.guess; do
+      if [ -f "$cguess" ]; then
+        cp -f "$cguess" $SRC/config.guess 2>/dev/null || true
+        break
+      fi
+    done
+  fi
   log "Configure xfce $NV (xx-clang static)..."
   cd $SRC
   xx_runfix
@@ -399,9 +553,34 @@ function xfce_lib(){
   # thunar/ristretto 只需库本身。真正的闸门是下方 $CHECK 存在性检查。
   make -j$(nproc) >/dev/null 2>&1 || log "XFCE MAKE WARN: $NV (daemon/subtarget 失败，继续)"
   make install $XX_DESTDIR >/dev/null 2>&1 || log "XFCE INSTALL WARN: $NV"
-  # 交叉兜底: 若 make install 未把 .a 落 sysroot（libtool 布局差异），从源码树 cp 到 sysroot /usr/lib（找不到不致命）。
-  cp "$(find $SRC -name "$CHECK" 2>/dev/null | head -1)" ${XX_SYSROOT:-}/usr/lib/ 2>/dev/null || true
+  # 交叉兜底: 若 make install 未把 .a 落（sysroot）$PREFIX/lib（libtool 布局差异），从源码树 cp 到 $PREFIX/lib（找不到不致命）。
+  # 2026-12-06 改: 原写死 /usr/lib，不满足 CHK=$PREFIX/lib/$CHECK（gsv 组件 prefix 时 CHK=组件 lib，兜底落 /usr/lib 判不到）。
+  # 2026-12-07 改: 递归兜底所有 .a（不只 $CHECK 主库）——garcon make 部分失败时 garcon-gtk2-1.a（附属 GTK2 库）
+  #   在 garcon-gtk/.libs/ 已产出但未装/未兜底，下游 xfce4settings 链 -lgarcon-gtk2-1 报 "cannot find: Invalid argument"。
+  mkdir -p ${XX_SYSROOT:-}$PREFIX/lib 2>/dev/null || true
+  for a in $(find $SRC -name "*.a" 2>/dev/null); do
+    cp -f "$a" ${XX_SYSROOT:-}$PREFIX/lib/ 2>/dev/null || true
+  done
+  # .pc 兜底（261206 gsv 实测：make install 部分失败不装 .pc → 下游 pkg-config 找不到库）。
+  # 从源码树补装 *.pc 到（sysroot）$PREFIX/lib/pkgconfig（2026-12-06 改：跟随 PREFIX，gsv 组件 prefix 时落组件目录）。
+  # 2026-12-07 改: 递归 find 所有子目录 .pc（garcon-gtk/garcon-gtk2-1.pc 等在子目录，原 $SRC/*.pc 取不到）。
+  mkdir -p ${XX_SYSROOT:-}$PREFIX/lib/pkgconfig 2>/dev/null || true
+  for pc in $(find $SRC -name "*.pc" 2>/dev/null); do
+    cp -f "$pc" ${XX_SYSROOT:-}$PREFIX/lib/pkgconfig/ 2>/dev/null || true
+  done
+  # 2026-12-10: 交叉 .la libdir 修正（xx_la_fix，仿 w-xlunch imlib2 用法）。
+  #   实查（fresh b_deps，garcon-0.4.0）：libtool 报 `libxfce4util.la' is not a valid libtool archive /
+  #   `/aarch64-.../usr/local/lib/libxfce4util.la' seems to be moved → garcon-gtk/.libs/libgarcon-gtk2-1.a
+  #   不产出（xfce_lib 的 make WARN 吞掉）→ 下游 xfce4-display-settings 链 -lgarcon-gtk2-1 "cannot find"。
+  #   .la 的 libdir 装成 native 路径（/usr/local/lib），须在后续组件链之前改 sysroot 相对（本次库+前面已装库一并修）。
+  xx_la_fix
   test -f $CHK || { log "XFCE CHECK FAILED: $NV ($CHECK)"; exit 1; }
+  # 2026-12-10 多库组件伴生库后置校验（同 XFCE_LIB_EXTRAS）：构建后仍缺 → 显式 fail（不再静默装主库后继续）。
+  for _c in ${XFCE_LIB_EXTRAS:-}; do
+    local _ck=$PREFIX/lib/$_c
+    [ -n "$XX_CROSS_FILE" ] && _ck=$XX_SYSROOT$_ck
+    test -f "$_ck" || { log "XFCE EXTRA CHECK FAILED: $NV ($_c)"; exit 1; }
+  done
   log "xfce $NV installed"
 }
 
@@ -415,11 +594,13 @@ b_deps)
     # dbus / dbus-glib（xfce 库栈与 app 静态链依赖，x-dbus 建到 /usr/local/static/dbus[/-glib]）。
     # 注意：x-dbus 的 ${TARGETPATH:-...} 回退会被 common.sh 默认(static_temp1)/调用方污染——必须显式传对。
     # 注意：TARGETPATH=... doExec func 不生效(dash 函数前缀 env 不传到子进程)，故经 env 显式传（env 前缀在 doExec 内仍会 word-split，但 TARGETPATH=... 无空格，安全）。
-    if ! test -f /usr/local/static/dbus/lib/libdbus-1.a; then
+    # 261206 cross: dbus 产物（.a/.pc）经 XX_SYSROOT 落 sysroot，判存在须加 XX_SYSROOT 前缀——否则 native 已有就
+    #   跳过 cross 构建，下游 xfconf configure 报 "dbus-1 not found"（实跑根因）。
+    if ! test -f ${XX_SYSROOT:-}/usr/local/static/dbus/lib/libdbus-1.a; then
       doExec env TARGETPATH=/usr/local/static/dbus sh /src/x-dbus/build.sh dbus || exit 1
     fi
-    if ! test -f /usr/local/lib/libdbus-glib-1.a; then
-      doExec env TARGETPATH=/usr/local sh /src/x-dbus/build.sh dbus_glib || exit 1
+    if ! test -f ${XX_SYSROOT:-}/usr/local/lib/libdbus-glib-1.a; then
+      doExec sh /src/x-dbus/build.sh dbus_glib || exit 1   # 2026-12-04 用户拍板「参考其他库装法」：去 env TARGETPATH（dbus_glib 函数已改 PREFIX=/usr/local，不 oneBuild 不写 buildinfo）
     fi
     # xfce 库栈（依赖序；xfconf 起需 pc 链：xfce + dbus + dbus-glib）。
     export PKG_CONFIG_PATH="/usr/local/lib/pkgconfig:/usr/local/share/pkgconfig:/usr/local/static/dbus/lib/pkgconfig"
@@ -427,14 +608,34 @@ b_deps)
     doExec xfce_lib xfconf-4.12.1 "https://archive.xfce.org/src/xfce/xfconf/4.12/xfconf-4.12.1.tar.bz2" libxfconf-0.a --disable-nls --disable-perl-bindings || exit 1
     doExec xfce_lib libxfce4ui-4.12.1 "https://archive.xfce.org/src/xfce/libxfce4ui/4.12/libxfce4ui-4.12.1.tar.bz2" libxfce4ui-1.a --disable-nls --disable-gtk3 --disable-startup-notification --disable-gladeui || exit 1
     doExec xfce_lib exo-0.10.6 "https://archive.xfce.org/src/xfce/exo/0.10/exo-0.10.6.tar.bz2" libexo-1.a --disable-nls || exit 1
+    # 2026-12-10: garcon 双库（主 libgarcon-1.a + 伴生 libgarcon-gtk2-1.a）。伴生库缺失必须重建（见 xfce_lib 跳过坑），
+    #   XFCE_LIB_EXTRAS 声明伴生库，skip/后置校验都判它（否则只判主库，伴生缺 → 下游链 -lgarcon-gtk2-1 失败）。
+    export XFCE_LIB_EXTRAS="libgarcon-gtk2-1.a"
     doExec xfce_lib garcon-0.4.0 "https://archive.xfce.org/src/xfce/garcon/0.4/garcon-0.4.0.tar.bz2" libgarcon-1.a --disable-nls || exit 1
+    unset XFCE_LIB_EXTRAS
     # libexif（thunar/ristretto 需要）。
     doExec libexif || exit 1
+    # gtksourceview-2.10.5（mousepad 0.4.2 语法高亮需要；最后 GTK2 版，依赖仅 gtk2+libxml2 均已有）。
+    # xfce_lib 复用（装 /usr/local；--disable-nls/--disable-gtk-doc 受支持已核）。
+    # 261206: gsv 用组件 prefix 装——.a/.pc/.lang(语言规格) 全落 /usr/local/static/mousepad，
+    #   baked datadir=组件目录，rootfs 只带 /usr/local/static 也能找到语言规格，无需 Dockerfile 补 COPY。
+    export XFCE_PREFIX=/usr/local/static/mousepad
+    doExec xfce_lib gtksourceview-2.10.5 "https://download.gnome.org/sources/gtksourceview/2.10/gtksourceview-2.10.5.tar.bz2" libgtksourceview-2.0.a --disable-nls --disable-gtk-doc || exit 1
+    # 2026-12-07: gsv 数据（language-specs/styles）经 xfce_lib DESTDIR 落 sysroot，但 mousepad 运行时读 baked
+    #   DATADIR（native /usr/local/static/mousepad/share/gtksourceview-2.0/，编译进 libgtksourceview）→ 拷 native
+    #   供 rootfs（Dockerfile 集成段只 COPY native /usr/local/static，sysroot 产物不进 rootfs）。
+    if [ -n "$XX_SYSROOT" ] && [ -d "$XX_SYSROOT/usr/local/static/mousepad/share" ]; then
+      mkdir -p /usr/local/static/mousepad/share 2>/dev/null || true
+      cp -r "$XX_SYSROOT/usr/local/static/mousepad/share/." /usr/local/static/mousepad/share/ 2>/dev/null || true
+      log "gsv 数据 sysroot->native 拷贝完成"
+    fi
+    unset XFCE_PREFIX
     ;;
 full)
     sh /src/v-xfce4/build.sh xfce4settings &
     sh /src/v-xfce4/build.sh ristretto &
     sh /src/v-xfce4/build.sh thunar &
+    sh /src/v-xfce4/build.sh mousepad &
     wait; doExec_check || exit 1   # 并发组2 错误码识别
     ;;
 *) #compile

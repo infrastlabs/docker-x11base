@@ -1,0 +1,17 @@
+--- a/gtksourceview/gtksourceview-utils.c
++++ b/gtksourceview/gtksourceview-utils.c
+@@ -36,6 +36,14 @@
+ 
+ 	dirs = g_ptr_array_new ();
+ 
++	/* component/prefix data dir (static build): gsv 默认搜索只走 g_get_system_data_dirs()，
++	 * 不含 baked DATADIR；静态组件隔离装 /usr/local/static/<comp> 时该路径不在系统 share，
++	 * 故前置 baked DATADIR（= prefix/share，来自 Makefile -DDATADIR），使语言规格/样式随组件目录。 */
++	g_ptr_array_add (dirs, g_build_filename (DATADIR,
++						 SOURCEVIEW_DIR,
++						 basename,
++						 NULL));
++
+ 	/* user dir */
+ 	g_ptr_array_add (dirs, g_build_filename (g_get_user_data_dir (),
+ 						 SOURCEVIEW_DIR,
