@@ -191,6 +191,7 @@ docker exec builder-g224 setsid bash -c "$INNER" >/dev/null 2>&1 &
   ```sh
   sudo docker -H tcp://127.0.0.1:2375 run -d --name <验证容器> --net=host -e L=zh_CN \
     -e START_SESSION=openbox-session \
+    --memory=512m --memory-swap=512m \
     registry.cn-shenzhen.aliyuncs.com/infrastlabs/x11-base:rootfs-v3-dbg
   ```
   与 `docker-compose-core.yml:10-30` 的 rootfs 服务同源：`network_mode: host`、`privileged`、
@@ -298,6 +299,7 @@ docker exec builder-g224 setsid bash -c "$INNER" >/dev/null 2>&1 &
 
 #### 3.2、硬约束（每次容器/构建前必须检查）
 
+0. **⚠️⚠️⚠️ 非编译用途、调试/验证运行容器：启动必须严格限内存 512m（2026-12-07 01:17 用户拍板，最高优先级，必须遵守）**：任何**非编译环境用途**的调试/验证/运行容器（如 3.4 ② 的 rootfs-v3-dbg 验证容器、临时查容器、`docker run` 起的临时容器等），`docker run` 启动时**必须**带 `--memory=512m --memory-swap=512m`（= 上限 512m 且禁用 swap，参考 `docker run --memory=512m --memory-swap=512m`）——防止容器内存无上限拖垮宿主机（本机仅 1.9Gi，2026-11-18 曾爆内存事故）。**编译/构建容器（builder-g224 等基准）除外**——编译需要更多内存，限 512m 会 OOM 编译本身（故本规则仅限**非编译**用途）。
 1. **先 `free -m`**：available < **500Mi** 不起容器/不跑构建（宁等不冒险）。
 2. **一次只起一个验证容器，用完 `docker rm -f` 即删**；禁止多容器并行（builder + 验证 + 其他任务叠加是事故主因）。
 3. **禁止并行跑多个重构建**（compile+link 峰值内存高）——一次一个，串行，跑完停/清。
