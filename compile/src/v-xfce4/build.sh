@@ -377,6 +377,79 @@ function ristretto(){
   log "ristretto 0.8.5 static verified"
 }
 
+# mousepad 0.4.2（最后支持 GTK+2.24 版本；去 xfconf——只读系统字体那一支，参考 xfce4settings 搞法；
+# 配置走 GSettings keyfile 后端默认启用；语法高亮/行号默认开，见 mousepad-defaults.patch）。
+function mousepad(){
+  local VER=0.4.2
+  local SRC=$SRCROOT/xfce-build/mousepad-$VER
+  local PREFIX=/usr/local/static/mousepad
+  xf_cross
+
+  log "Download mousepad $VER..."
+  fetch_src mousepad-$VER "https://archive.xfce.org/src/apps/mousepad/0.4/mousepad-$VER.tar.bz2"
+
+  PATCH_DIR=$(dirname "$0")
+  log "Apply static patches (xfconf-free + defaults)..."
+  if grep -q "xfconf-free" $SRC/mousepad/mousepad-view.c 2>/dev/null && grep -q "tango" $SRC/mousepad/org.xfce.mousepad.gschema.xml 2>/dev/null; then
+    log "mousepad patches already applied"
+  else
+    patch -p1 -d $SRC < "$PATCH_DIR/mousepad-xfconf-free.patch" || { log "MOUSEPAD XFCONF-FREE PATCH FAILED"; exit 1; }
+    patch -p1 -d $SRC < "$PATCH_DIR/mousepad-defaults.patch" || { log "MOUSEPAD DEFAULTS PATCH FAILED"; exit 1; }
+  fi
+
+  log "Configure (GTK2 强制；去 xfconf；dbus 保留单实例；keyfile 后端默认)..."
+  cd $SRC
+  # gio-unix cflags：gdbus-codegen 生成代码 include <gio/gunixfdlist.h>（Alpine 装 /usr/include/gio-unix-2.0，
+  # 非 glib-2.0 默认路径——缺则 fatal error: 'gio/gunixfdlist.h' file not found）。
+  MP_GSV_CFLAGS=$(PKG_CONFIG_PATH=$PKGCONF pkg-config --cflags gio-unix-2.0 2>/dev/null)
+  # LDFLAGS 补 -L：gsv/gtk 在 /usr/local、dbus 在 static/dbus（pkg-config 只给 -l 不给 -L，静态链需 .a 路径）。
+  ./configure --prefix=$PREFIX --enable-gtk3=no --enable-dbus=yes --disable-maintainer-mode \
+    $CROSS_HOST \
+    CFLAGS="$CFLAGS $MP_GSV_CFLAGS" \
+    LDFLAGS="$LDFLAGS -L${XX_LIBS_PREFIX:-}/usr/local/lib -L${XX_LIBS_PREFIX:-}/usr/local/static/dbus/lib" \
+    PKG_CONFIG_PATH="$PKGCONF" \
+    || { log "MOUSEPAD CONFIGURE FAILED"; exit 1; }
+
+  log "Make mousepad objects (mousepad_LINK=true 跳 libtool bin 链接，只编 .o；autotools LDADD 缺 libpng 等静态依赖，改手动链接)..."
+  make -C mousepad mousepad_LINK=true localedir=$PREFIX/share/locale 2>&1 || log "make mousepad failed (objects built?)"
+
+  log "Static-link mousepad (static_gtk_libs + gtksourceview-2.0 入组；*.o 24 个)..."
+  mkdir -p $PREFIX/bin
+  static_gtk_libs
+  # gsv 插进 --start-group 内（依赖 gtk/xml2，组内重复扫描解跨库顺序）。
+  MOUSE_LIBS=$(echo "$LIBS" | sed 's/-Wl,--end-group/-lgtksourceview-2.0 -Wl,--end-group/')
+  ( cd $SRC/mousepad && xx-clang -static -Wl,--strip-all -o $PREFIX/bin/mousepad \
+      *.o $MOUSE_LIBS ) \
+    || { log "MOUSEPAD STATIC LINK FAILED"; exit 1; }
+
+  log "Install mousepad data (desktop/policy/locale/schema 手动装——make install 会因 libtool 重链 mousepad 失败中止，故绕开；对照 make install-data 权威清单 50mo+1xml+1desktop+1policy)..."
+  # desktop: intltool-merge 生成 mousepad.desktop（_Name 等翻译；Exec=mousepad %F 靠 clear.sh 软链 bin→/usr/bin）
+  intltool-merge -d $SRC/po $SRC/mousepad.desktop.in.in $SRC/mousepad.desktop >/dev/null 2>&1 || log "intltool-merge warn"
+  mkdir -p $PREFIX/share/applications
+  [ -f $SRC/mousepad.desktop ] && cp -f $SRC/mousepad.desktop $PREFIX/share/applications/
+  # polkit policy（sudo 编辑文件授权，intltool-merge 同 desktop 处理 .policy.in.in）
+  intltool-merge -d $SRC/po $SRC/org.xfce.mousepad.policy.in.in $SRC/org.xfce.mousepad.policy >/dev/null 2>&1 || log "intltool-merge policy warn"
+  mkdir -p $PREFIX/share/polkit-1/actions
+  [ -f $SRC/org.xfce.mousepad.policy ] && cp -f $SRC/org.xfce.mousepad.policy $PREFIX/share/polkit-1/actions/
+  # locale（GETTEXT_PACKAGE=mousepad → .mo 名 mousepad.mo）
+  if [ -d $SRC/po ]; then
+    for p in $SRC/po/*.po; do
+      lang=$(basename "$p" .po)
+      mkdir -p $PREFIX/share/locale/$lang/LC_MESSAGES
+      msgfmt "$p" -o $PREFIX/share/locale/$lang/LC_MESSAGES/mousepad.mo 2>/dev/null || log "msgfmt warn: $lang"
+    done
+    log "locales installed: $(ls $SRC/po/*.po | wc -l) langs"
+  fi
+  # GSettings schema（改默认值 patch 后编译 gschemas.compiled；交叉需 native glib-compile-schemas，engrampa 先例）
+  mkdir -p $PREFIX/share/glib-2.0/schemas
+  cp -f $SRC/mousepad/org.xfce.mousepad.gschema.xml $PREFIX/share/glib-2.0/schemas/ 2>/dev/null
+  glib-compile-schemas $PREFIX/share/glib-2.0/schemas 2>/dev/null || log "glib-compile-schemas warn"
+
+  log "Verify..."
+  xx-verify --static $PREFIX/bin/mousepad || { log "MOUSEPAD xx-verify FAILED"; exit 1; }
+  log "mousepad $VER static verified"
+}
+
 # 构建单个 xfce 库到 /usr/local（2026-12-05 原 /usr/local/static/xfce；参考 libexif 模式；xfce 库栈 util→conf→ui→exo→garcon 依赖序）。
 # $1=name-ver $2=url $3=检查相对 lib/ 的 .a $4..=configure 额外参数。
 function xfce_lib(){
@@ -401,6 +474,10 @@ function xfce_lib(){
   make install $XX_DESTDIR >/dev/null 2>&1 || log "XFCE INSTALL WARN: $NV"
   # 交叉兜底: 若 make install 未把 .a 落 sysroot（libtool 布局差异），从源码树 cp 到 sysroot /usr/lib（找不到不致命）。
   cp "$(find $SRC -name "$CHECK" 2>/dev/null | head -1)" ${XX_SYSROOT:-}/usr/lib/ 2>/dev/null || true
+  # .pc 兜底（261206 gsv 实测：make install 部分失败不装 .pc → 下游 pkg-config 找不到库）。
+  # 从源码树补装 *.pc 到（sysroot）/usr/local/lib/pkgconfig。
+  mkdir -p ${XX_SYSROOT:-}/usr/local/lib/pkgconfig 2>/dev/null || true
+  for pc in $SRC/*.pc; do [ -f "$pc" ] && cp -f "$pc" ${XX_SYSROOT:-}/usr/local/lib/pkgconfig/ 2>/dev/null; done
   test -f $CHK || { log "XFCE CHECK FAILED: $NV ($CHECK)"; exit 1; }
   log "xfce $NV installed"
 }
@@ -430,11 +507,15 @@ b_deps)
     doExec xfce_lib garcon-0.4.0 "https://archive.xfce.org/src/xfce/garcon/0.4/garcon-0.4.0.tar.bz2" libgarcon-1.a --disable-nls || exit 1
     # libexif（thunar/ristretto 需要）。
     doExec libexif || exit 1
+    # gtksourceview-2.10.5（mousepad 0.4.2 语法高亮需要；最后 GTK2 版，依赖仅 gtk2+libxml2 均已有）。
+    # xfce_lib 复用（装 /usr/local；--disable-nls/--disable-gtk-doc 受支持已核）。
+    doExec xfce_lib gtksourceview-2.10.5 "https://download.gnome.org/sources/gtksourceview/2.10/gtksourceview-2.10.5.tar.bz2" libgtksourceview-2.0.a --disable-nls --disable-gtk-doc || exit 1
     ;;
 full)
     sh /src/v-xfce4/build.sh xfce4settings &
     sh /src/v-xfce4/build.sh ristretto &
     sh /src/v-xfce4/build.sh thunar &
+    sh /src/v-xfce4/build.sh mousepad &
     wait; doExec_check || exit 1   # 并发组2 错误码识别
     ;;
 *) #compile
