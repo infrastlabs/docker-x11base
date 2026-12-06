@@ -1,0 +1,20 @@
+--- a/mousepad/mousepad-action-group.c
++++ b/mousepad/mousepad-action-group.c
+@@ -617,6 +617,8 @@
+ 
+   manager = gtk_source_language_manager_get_default ();
+   languages = gtk_source_language_manager_get_language_ids (manager);
++  if (G_UNLIKELY (languages == NULL))
++    return NULL;
+ 
+   while (*languages)
+     {
+@@ -658,6 +660,8 @@
+ 
+   manager = gtk_source_language_manager_get_default ();
+   languages = gtk_source_language_manager_get_language_ids (manager);
++  if (G_UNLIKELY (languages == NULL))
++    return NULL;
+ 
+   while (*languages)
+     {
