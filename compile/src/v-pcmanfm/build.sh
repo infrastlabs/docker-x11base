@@ -286,14 +286,17 @@ function libfm_tools(){
     || { log "libfm-pref-apps 编译失败"; return; }
   ${CC:-gcc} -O2 $CF -c $S/src/tools/lxshortcut.c -o $OUT/lxshortcut.o 2>/dev/null \
     || { log "lxshortcut 编译失败"; return; }
-  local SYS="-lXinerama -lXfixes -lXrandr -lgdk-x11-2.0 -lgtk-x11-2.0 -latk-1.0 -lgdk_pixbuf-2.0 -lrsvg-2 -lcroco-0.6 -lpangocairo-1.0 -lpangoft2-1.0 -lpango-1.0 -lfontconfig -lcairo -lX11 -lxcb -lXdmcp -lXau -lXext -lXft -lfreetype -lpng -lXrender -lXcursor -lexpat -lxml2 -lz -lbz2 -llzma -lbrotlidec -lbrotlicommon -lintl -lfribidi -lharfbuzz -lgio-2.0 -lgobject-2.0 -lglib-2.0 -lpcre -lgraphite2 -lffi -lgmodule-2.0 -lgpg-error -lpixman-1 -ljpeg -lmenu-cache -luuid -lmount -lblkid -lXcomposite -lXdamage"
+  # 2026-12-07: 交叉缺 -L$L/lib——librsvg/croco 在 sysroot /usr/local/lib（非 xx-clang 默认 sysroot /usr/lib），
+  #   pcmanfm 主程序链接(行 LIBS0)有 -L${XX_SYSROOT:-}/usr/local/lib 而本函数漏 → arm64 链接失败（x64 成功）。
+  local SYS="-L$L/lib -lXinerama -lXfixes -lXrandr -lgdk-x11-2.0 -lgtk-x11-2.0 -latk-1.0 -lgdk_pixbuf-2.0 -lrsvg-2 -lcroco-0.6 -lpangocairo-1.0 -lpangoft2-1.0 -lpango-1.0 -lfontconfig -lcairo -lX11 -lxcb -lXdmcp -lXau -lXext -lXft -lfreetype -lpng -lXrender -lXcursor -lexpat -lxml2 -lz -lbz2 -llzma -lbrotlidec -lbrotlicommon -lintl -lfribidi -lharfbuzz -lgio-2.0 -lgobject-2.0 -lglib-2.0 -lpcre -lgraphite2 -lffi -lgmodule-2.0 -lgpg-error -lpixman-1 -ljpeg -lmenu-cache -luuid -lmount -lblkid -lXcomposite -lXdamage"
   local ARCH="-Wl,--start-group $L/lib/libfm.a $L/lib/libfm-gtk.a $L/lib/libfm-extra.a $U/lib/libmenu-cache.a $SYS -Wl,--end-group"
   mkdir -p $TARGETPATH/bin
+  # 2026-12-07: 去 2>/dev/null——交叉链接失败曾被吞（仅 log "静态链接失败" 无原因），去重定向让 ld 错误可见。
   ${CC:-gcc} -static -Wl,--strip-all -o $TARGETPATH/bin/libfm-pref-apps \
-    $OUT/libfm-pref-apps.o $OUT/glib-compat.o $OUT/gtk-compat.o $ARCH 2>/dev/null \
+    $OUT/libfm-pref-apps.o $OUT/glib-compat.o $OUT/gtk-compat.o $ARCH \
     || log "libfm-pref-apps 静态链接失败"
   ${CC:-gcc} -static -Wl,--strip-all -o $TARGETPATH/bin/lxshortcut \
-    $OUT/lxshortcut.o $ARCH 2>/dev/null \
+    $OUT/lxshortcut.o $ARCH \
     || log "lxshortcut 静态链接失败"
   ls -lh $TARGETPATH/bin/libfm-pref-apps $TARGETPATH/bin/lxshortcut 2>/dev/null
   file $TARGETPATH/bin/libfm-pref-apps $TARGETPATH/bin/lxshortcut 2>/dev/null | head -2
