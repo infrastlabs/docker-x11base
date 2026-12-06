@@ -1,3 +1,4 @@
+# bash-5.2# find /usr/local/static/tigervnc/ -type f |sort
 # /usr/local/static/tigervnc/bin/Xvnc
 # /usr/local/static/tigervnc/bin/vncpasswd
 # /usr/local/static/tigervnc/bin/xkbcomp

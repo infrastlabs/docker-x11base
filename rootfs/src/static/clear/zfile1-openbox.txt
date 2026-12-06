@@ -1,3 +1,4 @@
+# bash-5.2# find /usr/local/static/openbox/ -type f |sort
 /usr/local/static/openbox/bin/gdm-control
 /usr/local/static/openbox/bin/gnome-panel-control
 # /usr/local/static/openbox/bin/obxprop
