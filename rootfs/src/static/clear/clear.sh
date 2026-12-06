@@ -6,7 +6,8 @@ cat $cur/usr-local-static-dir.txt |grep -Ev "^#|^$" |while read one; do
   rm -rf /rootfs/$one
   test "0" != "$?" && echo "ERR: r -rf /rootfs/$one"
 done
-cat $cur/*file*.txt |grep -Ev "^#|^$" |while read one; do
+# ERR: r -f /rootfs//usr/local/static/feh/share/man/man1/feh.1# bash-5.2# find /usr/local/static/xlunch/ -type f |sort
+cat $cur/*file*.txt |grep -Ev "^#|^$" |cut -d'#' -f1 |awk '{print $1}' |while read one; do
   rm -f /rootfs/$one
   test "0" != "$?" && echo "ERR: r -f /rootfs/$one"
 done
