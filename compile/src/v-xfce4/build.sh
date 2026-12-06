@@ -399,6 +399,8 @@ function mousepad(){
 
   log "Configure (GTK2 强制；去 xfconf；dbus 保留单实例；keyfile 后端默认)..."
   cd $SRC
+  # 261206: gsv 已用组件 prefix 装（.pc 在 $PREFIX/lib/pkgconfig），并入 pkg-config 搜索路径。
+  MP_PC="$PKGCONF:$PREFIX/lib/pkgconfig"
   # gio-unix cflags：gdbus-codegen 生成代码 include <gio/gunixfdlist.h>（Alpine 装 /usr/include/gio-unix-2.0，
   # 非 glib-2.0 默认路径——缺则 fatal error: 'gio/gunixfdlist.h' file not found）。
   MP_GSV_CFLAGS=$(PKG_CONFIG_PATH=$PKGCONF pkg-config --cflags gio-unix-2.0 2>/dev/null)
@@ -406,8 +408,8 @@ function mousepad(){
   ./configure --prefix=$PREFIX --enable-gtk3=no --enable-dbus=yes --disable-maintainer-mode \
     $CROSS_HOST \
     CFLAGS="$CFLAGS $MP_GSV_CFLAGS" \
-    LDFLAGS="$LDFLAGS -L${XX_LIBS_PREFIX:-}/usr/local/lib -L${XX_LIBS_PREFIX:-}/usr/local/static/dbus/lib" \
-    PKG_CONFIG_PATH="$PKGCONF" \
+    LDFLAGS="$LDFLAGS -L${XX_LIBS_PREFIX:-}/usr/local/lib -L${XX_LIBS_PREFIX:-}/usr/local/static/dbus/lib -L${XX_LIBS_PREFIX:-}$PREFIX/lib" \
+    PKG_CONFIG_PATH="$MP_PC" \
     || { log "MOUSEPAD CONFIGURE FAILED"; exit 1; }
 
   log "Make mousepad objects (mousepad_LINK=true 跳 libtool bin 链接，只编 .o；autotools LDADD 缺 libpng 等静态依赖，改手动链接)..."
@@ -418,6 +420,8 @@ function mousepad(){
   static_gtk_libs
   # gsv 插进 --start-group 内（依赖 gtk/xml2，组内重复扫描解跨库顺序）。
   MOUSE_LIBS=$(echo "$LIBS" | sed 's/-Wl,--end-group/-lgtksourceview-2.0 -Wl,--end-group/')
+  # 261206: gsv .a 在组件目录（-L$PREFIX/lib 放最前，避免命中 /usr/local/lib 的旧 gsv）。
+  MOUSE_LIBS="-L${XX_LIBS_PREFIX:-}$PREFIX/lib $MOUSE_LIBS"
   ( cd $SRC/mousepad && xx-clang -static -Wl,--strip-all -o $PREFIX/bin/mousepad \
       *.o $MOUSE_LIBS ) \
     || { log "MOUSEPAD STATIC LINK FAILED"; exit 1; }
@@ -454,7 +458,10 @@ function mousepad(){
 # $1=name-ver $2=url $3=检查相对 lib/ 的 .a $4..=configure 额外参数。
 function xfce_lib(){
   local NV=$1 URL=$2 CHECK=$3; shift 3
-  local PREFIX=/usr/local   # 2026-12-05: 装默认系统目录（原 /usr/local/static/xfce，参考二章 dbus-glib 搞法）
+  # 2026-12-05: 装默认系统目录（原 /usr/local/static/xfce，参考二章 dbus-glib 搞法）
+  # 2026-12-06: XFCE_PREFIX 可覆盖——gtksourceview 单独用组件 prefix 装（/usr/local/static/mousepad），
+  #   使 gsv 的 baked datadir(语言规格) 落到组件目录，rootfs 只带 /usr/local/static 也能找到。
+  local PREFIX=${XFCE_PREFIX:-/usr/local}
   xf_cross
   # 交叉: .a 经 DESTDIR 落 sysroot，跳过/校验判 sysroot 路径（native 判 $PREFIX 原路径不变）。
   local CHK=$PREFIX/lib/$CHECK
@@ -463,6 +470,19 @@ function xfce_lib(){
   log "Fetch xfce $NV..."
   fetch_src $NV "$URL"
   local SRC=$SRCROOT/xfce-build/$NV
+  # 261206: 应用可选 <NV>-*.patch（如 gtksourceview-datadir.patch——静态下让语言/样式搜索含 baked
+  # DATADIR，见组件目录）。幂等守卫：patch 后源码含标记串则跳过。
+  PATCH_DIR=$(dirname "$0")
+  for p in $PATCH_DIR/$NV-*.patch; do
+    if [ -f "$p" ]; then
+      # 幂等：补丁已应用则源码含 "DATADIR"（gtksourceview-datadir.patch 加的标记串；原始 utils.c 不含 DATADIR）
+      if grep -q "DATADIR" $SRC/gtksourceview/gtksourceview-utils.c 2>/dev/null; then
+        log "xfce patch already applied: $p"
+      else
+        patch -p1 -d $SRC < "$p" >/dev/null 2>&1 || log "XFCE PATCH WARN: $NV ($p)"
+      fi
+    fi
+  done
   log "Configure xfce $NV (xx-clang static)..."
   cd $SRC
   xx_runfix
@@ -472,12 +492,14 @@ function xfce_lib(){
   # thunar/ristretto 只需库本身。真正的闸门是下方 $CHECK 存在性检查。
   make -j$(nproc) >/dev/null 2>&1 || log "XFCE MAKE WARN: $NV (daemon/subtarget 失败，继续)"
   make install $XX_DESTDIR >/dev/null 2>&1 || log "XFCE INSTALL WARN: $NV"
-  # 交叉兜底: 若 make install 未把 .a 落 sysroot（libtool 布局差异），从源码树 cp 到 sysroot /usr/lib（找不到不致命）。
-  cp "$(find $SRC -name "$CHECK" 2>/dev/null | head -1)" ${XX_SYSROOT:-}/usr/lib/ 2>/dev/null || true
+  # 交叉兜底: 若 make install 未把 .a 落（sysroot）$PREFIX/lib（libtool 布局差异），从源码树 cp 到 $PREFIX/lib（找不到不致命）。
+  # 2026-12-06 改: 原写死 /usr/lib，不满足 CHK=$PREFIX/lib/$CHECK（gsv 组件 prefix 时 CHK=组件 lib，兜底落 /usr/lib 判不到）。
+  mkdir -p ${XX_SYSROOT:-}$PREFIX/lib 2>/dev/null || true
+  cp "$(find $SRC -name "$CHECK" 2>/dev/null | head -1)" ${XX_SYSROOT:-}$PREFIX/lib/ 2>/dev/null || true
   # .pc 兜底（261206 gsv 实测：make install 部分失败不装 .pc → 下游 pkg-config 找不到库）。
-  # 从源码树补装 *.pc 到（sysroot）/usr/local/lib/pkgconfig。
-  mkdir -p ${XX_SYSROOT:-}/usr/local/lib/pkgconfig 2>/dev/null || true
-  for pc in $SRC/*.pc; do [ -f "$pc" ] && cp -f "$pc" ${XX_SYSROOT:-}/usr/local/lib/pkgconfig/ 2>/dev/null; done
+  # 从源码树补装 *.pc 到（sysroot）$PREFIX/lib/pkgconfig（2026-12-06 改：跟随 PREFIX，gsv 组件 prefix 时落组件目录）。
+  mkdir -p ${XX_SYSROOT:-}$PREFIX/lib/pkgconfig 2>/dev/null || true
+  for pc in $SRC/*.pc; do [ -f "$pc" ] && cp -f "$pc" ${XX_SYSROOT:-}$PREFIX/lib/pkgconfig/ 2>/dev/null; done
   test -f $CHK || { log "XFCE CHECK FAILED: $NV ($CHECK)"; exit 1; }
   log "xfce $NV installed"
 }
@@ -509,7 +531,11 @@ b_deps)
     doExec libexif || exit 1
     # gtksourceview-2.10.5（mousepad 0.4.2 语法高亮需要；最后 GTK2 版，依赖仅 gtk2+libxml2 均已有）。
     # xfce_lib 复用（装 /usr/local；--disable-nls/--disable-gtk-doc 受支持已核）。
+    # 261206: gsv 用组件 prefix 装——.a/.pc/.lang(语言规格) 全落 /usr/local/static/mousepad，
+    #   baked datadir=组件目录，rootfs 只带 /usr/local/static 也能找到语言规格，无需 Dockerfile 补 COPY。
+    export XFCE_PREFIX=/usr/local/static/mousepad
     doExec xfce_lib gtksourceview-2.10.5 "https://download.gnome.org/sources/gtksourceview/2.10/gtksourceview-2.10.5.tar.bz2" libgtksourceview-2.0.a --disable-nls --disable-gtk-doc || exit 1
+    unset XFCE_PREFIX
     ;;
 full)
     sh /src/v-xfce4/build.sh xfce4settings &
