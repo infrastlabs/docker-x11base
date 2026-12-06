@@ -56,6 +56,12 @@ function geany(){
     patch -p1 -d $SRCROOT/geany < "$PATCH_DIR/geany-filebrowser-static.patch" \
       || { log "GEANY filebrowser patch FAILED"; exit 1; }
 
+      log "Apply defer-newdoc startup patch (2026-12-06)..."
+        # 启动优化: 空白文档(Scintilla 编辑器控件)创建是最大启动开销, 推迟到主窗口显示后(g_idle_add),
+        # 窗口可见时间 771ms → 414ms(load 2.2 实测)。详见 docs/2026/11241240-v-oth-impl03.md 1.3.2 节。
+        patch -p1 -d $SRCROOT/geany < "$PATCH_DIR/geany-defer-newdoc.patch" \
+      || { log "GEANY defer-newdoc patch FAILED"; exit 1; }
+
   log "Configuring GEANY (static only, no shared)..."
     # 关键：LT_INIT([disable-static]) 默认只出 .so；--enable-static 覆盖之，--disable-shared 强制纯静态。
     # --disable-vte：VTE 是 GTK2 终端组件，非必需；--disable-*-docs 跳过文档。
