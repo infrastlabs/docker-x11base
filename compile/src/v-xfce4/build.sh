@@ -383,7 +383,13 @@ function mousepad(){
   local VER=0.4.2
   local SRC=$SRCROOT/xfce-build/mousepad-$VER
   local PREFIX=/usr/local/static/mousepad
+  # 261206 cross: 安装/产出落 sysroot（DEST=${XX_LIBS_PREFIX:-}$PREFIX），baked 路径（configure/localedir）
+  #   仍用 $PREFIX（rootfs 里就是这些路径）；native 时 XX_LIBS_PREFIX 空 → DEST=$PREFIX 零影响。
+  #   否则 cross 时 mousepad 二进制/数据装 native 路径（不在 sysroot），而 gsv(xfce_lib make install
+  #   DESTDIR) 装 sysroot → 两者分离，arm64 rootfs 缺 mousepad（或缺 gsv 数据，见实测）。
   xf_cross
+  # DEST 必须在 xf_cross 之后算（xf_cross 才设 XX_LIBS_PREFIX；提前则空 → DEST=native 误装）。
+  local DEST=${XX_LIBS_PREFIX:-}$PREFIX
 
   log "Download mousepad $VER..."
   fetch_src mousepad-$VER "https://archive.xfce.org/src/apps/mousepad/0.4/mousepad-$VER.tar.bz2"
@@ -429,44 +435,47 @@ function mousepad(){
     || { log "MOUSEPAD CONFIGURE FAILED"; exit 1; }
 
   log "Make mousepad objects (mousepad_LINK=true 跳 libtool bin 链接，只编 .o；autotools LDADD 缺 libpng 等静态依赖，改手动链接)..."
+  # 261206: 强制清 .o 重编——configure 改 CC/prefix 后 make 不会自动重编 .o（.o 比源新则跳过），
+  #   cross 切换时残留 native .o 会让 aarch64 链接报 "Relocations in generic ELF (EM: 62)" 失败。
+  rm -f mousepad/*.o
   make -C mousepad mousepad_LINK=true localedir=$PREFIX/share/locale 2>&1 || log "make mousepad failed (objects built?)"
 
   log "Static-link mousepad (static_gtk_libs + gtksourceview-2.0 入组；*.o 24 个)..."
-  mkdir -p $PREFIX/bin
+  mkdir -p $DEST/bin
   static_gtk_libs
   # gsv 插进 --start-group 内（依赖 gtk/xml2，组内重复扫描解跨库顺序）。
   MOUSE_LIBS=$(echo "$LIBS" | sed 's/-Wl,--end-group/-lgtksourceview-2.0 -Wl,--end-group/')
   # 261206: gsv .a 在组件目录（-L$PREFIX/lib 放最前，避免命中 /usr/local/lib 的旧 gsv）。
   MOUSE_LIBS="-L${XX_LIBS_PREFIX:-}$PREFIX/lib $MOUSE_LIBS"
-  ( cd $SRC/mousepad && xx-clang -static -Wl,--strip-all -o $PREFIX/bin/mousepad \
+  ( cd $SRC/mousepad && xx-clang -static -Wl,--strip-all -o $DEST/bin/mousepad \
       *.o $MOUSE_LIBS ) \
     || { log "MOUSEPAD STATIC LINK FAILED"; exit 1; }
 
   log "Install mousepad data (desktop/policy/locale/schema 手动装——make install 会因 libtool 重链 mousepad 失败中止，故绕开；对照 make install-data 权威清单 50mo+1xml+1desktop+1policy)..."
   # desktop: intltool-merge 生成 mousepad.desktop（_Name 等翻译；Exec=mousepad %F 靠 clear.sh 软链 bin→/usr/bin）
   intltool-merge -d $SRC/po $SRC/mousepad.desktop.in.in $SRC/mousepad.desktop >/dev/null 2>&1 || log "intltool-merge warn"
-  mkdir -p $PREFIX/share/applications
-  [ -f $SRC/mousepad.desktop ] && cp -f $SRC/mousepad.desktop $PREFIX/share/applications/
+  mkdir -p $DEST/share/applications
+  [ -f $SRC/mousepad.desktop ] && cp -f $SRC/mousepad.desktop $DEST/share/applications/
   # polkit policy（sudo 编辑文件授权，intltool-merge 同 desktop 处理 .policy.in.in）
   intltool-merge -d $SRC/po $SRC/org.xfce.mousepad.policy.in.in $SRC/org.xfce.mousepad.policy >/dev/null 2>&1 || log "intltool-merge policy warn"
-  mkdir -p $PREFIX/share/polkit-1/actions
-  [ -f $SRC/org.xfce.mousepad.policy ] && cp -f $SRC/org.xfce.mousepad.policy $PREFIX/share/polkit-1/actions/
+  mkdir -p $DEST/share/polkit-1/actions
+  [ -f $SRC/org.xfce.mousepad.policy ] && cp -f $SRC/org.xfce.mousepad.policy $DEST/share/polkit-1/actions/
   # locale（GETTEXT_PACKAGE=mousepad → .mo 名 mousepad.mo）
   if [ -d $SRC/po ]; then
     for p in $SRC/po/*.po; do
       lang=$(basename "$p" .po)
-      mkdir -p $PREFIX/share/locale/$lang/LC_MESSAGES
-      msgfmt "$p" -o $PREFIX/share/locale/$lang/LC_MESSAGES/mousepad.mo 2>/dev/null || log "msgfmt warn: $lang"
+      mkdir -p $DEST/share/locale/$lang/LC_MESSAGES
+      msgfmt "$p" -o $DEST/share/locale/$lang/LC_MESSAGES/mousepad.mo 2>/dev/null || log "msgfmt warn: $lang"
     done
     log "locales installed: $(ls $SRC/po/*.po | wc -l) langs"
   fi
   # GSettings schema（改默认值 patch 后编译 gschemas.compiled；交叉需 native glib-compile-schemas，engrampa 先例）
-  mkdir -p $PREFIX/share/glib-2.0/schemas
-  cp -f $SRC/mousepad/org.xfce.mousepad.gschema.xml $PREFIX/share/glib-2.0/schemas/ 2>/dev/null
-  glib-compile-schemas $PREFIX/share/glib-2.0/schemas 2>/dev/null || log "glib-compile-schemas warn"
+  mkdir -p $DEST/share/glib-2.0/schemas
+  cp -f $SRC/mousepad/org.xfce.mousepad.gschema.xml $DEST/share/glib-2.0/schemas/ 2>/dev/null
+  glib-compile-schemas $DEST/share/glib-2.0/schemas 2>/dev/null || log "glib-compile-schemas warn"
 
   log "Verify..."
-  xx-verify --static $PREFIX/bin/mousepad || { log "MOUSEPAD xx-verify FAILED"; exit 1; }
+  xx-verify --static $DEST/bin/mousepad || { log "MOUSEPAD xx-verify FAILED"; exit 1; }
   log "mousepad $VER static verified"
 }
 
