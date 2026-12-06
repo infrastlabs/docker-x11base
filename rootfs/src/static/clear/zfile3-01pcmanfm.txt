@@ -1,15 +1,19 @@
 # bash-5.2# find /usr/local/static/pcmanfm/ -type f |sort
 # /usr/local/static/pcmanfm/.buildinfo.txt
 # /usr/local/static/pcmanfm/bin/pcmanfm
+###261206:libfm-pref-apps只有browser/mail没什么用
+/usr/local/static/pcmanfm/bin/libfm-pref-apps
+/usr/local/static/pcmanfm/bin/lxshortcut
 # /usr/local/static/pcmanfm/etc/xdg/libfm/libfm.conf
 # /usr/local/static/pcmanfm/etc/xdg/menus/lxde-applications.menu
 # /usr/local/static/pcmanfm/etc/xdg/pcmanfm/default/pcmanfm.conf
 # /usr/local/static/pcmanfm/libexec/menu-cache/menu-cache-gen
 # /usr/local/static/pcmanfm/libexec/menu-cache/menu-cached
-# /usr/local/static/pcmanfm/share/applications/libfm-pref-apps.desktop
-# /usr/local/static/pcmanfm/share/applications/lxshortcut.desktop
-# /usr/local/static/pcmanfm/share/applications/pcmanfm-desktop-pref.desktop
 # /usr/local/static/pcmanfm/share/applications/pcmanfm.desktop
+###pcmanfm --desktop模式pcmanfm-desktop-pref方可打开设置;(桌面右键:本身有设置项链接)
+/usr/local/static/pcmanfm/share/applications/pcmanfm-desktop-pref.desktop
+/usr/local/static/pcmanfm/share/applications/libfm-pref-apps.desktop
+/usr/local/static/pcmanfm/share/applications/lxshortcut.desktop
 # /usr/local/static/pcmanfm/share/desktop-directories/lxde-audio-video.directory
 # /usr/local/static/pcmanfm/share/desktop-directories/lxde-debian.directory
 # /usr/local/static/pcmanfm/share/desktop-directories/lxde-development.directory
@@ -178,3 +182,10 @@
 # /usr/local/static/pcmanfm/share/pcmanfm/ui/connect.ui
 # /usr/local/static/pcmanfm/share/pcmanfm/ui/desktop-pref.ui
 # /usr/local/static/pcmanfm/share/pcmanfm/ui/pref.ui
+
+
+
+
+/usr/local/static/pcmanfm/share/applications/pcmanfm.desktop
+# /usr/local/static/pcmanfm/share/applications/libfm-pref-apps.desktop
+# /usr/local/static/pcmanfm/share/applications/lxshortcut.desktop
