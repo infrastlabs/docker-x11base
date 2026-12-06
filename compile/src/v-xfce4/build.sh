@@ -403,6 +403,13 @@ function mousepad(){
   else
     patch -p1 -d $SRC < "$PATCH_DIR/mousepad-null-guard.patch" || { log "MOUSEPAD NULL-GUARD PATCH FAILED"; exit 1; }
   fi
+  # 261206: tab 复用补丁（dbus LaunchFiles 复用运行实例窗口开新 tab，而非永远新窗口）。
+  #   独立幂等守卫（前几个补丁已应用但本补丁未应用时也要补上）；标记串 open_files_in_window。
+  if grep -q "open_files_in_window" $SRC/mousepad/mousepad-application.c 2>/dev/null; then
+    log "mousepad open-tabs-reuse patch already applied"
+  else
+    patch -p1 -d $SRC < "$PATCH_DIR/mousepad-open-tabs-reuse.patch" || { log "MOUSEPAD OPEN-TABS-REUSE PATCH FAILED"; exit 1; }
+  fi
 
   log "Configure (GTK2 强制；去 xfconf；dbus 保留单实例；keyfile 后端默认)..."
   cd $SRC
