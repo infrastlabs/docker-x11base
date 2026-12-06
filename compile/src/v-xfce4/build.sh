@@ -244,9 +244,10 @@ function thunar(){
   local SRC=$SRCROOT/xfce-build/Thunar-$VER
   local PREFIX=/usr/local/static/thunar
   xf_cross
-  # 261206: cross 安装/产出落 sysroot（同 mousepad——bin 手动链接、locale 手动装用 DEST；
-  #   install-data 走 make 需 DESTDIR；baked --prefix 仍 $PREFIX）。
-  local DEST=${XX_LIBS_PREFIX:-}$PREFIX
+  # 2026-12-07 订正: DEST 恢复 native（撤销 261206 cross 落 sysroot）——sysroot 产物不被 Dockerfile 集成段
+  #   COPY --from=xfce4 ${STATIC} /rootfs${STATIC}（只拷 native /usr/local/static）→ thunar 不进 rootfs。
+  #   thunarx 强制 clean（261206）保留：防 native/arm64 .o 混合。
+  local DEST=$PREFIX
 
   log "Download Thunar (文件名大写 T)..."
   fetch_src Thunar-$VER "https://archive.xfce.org/src/xfce/thunar/1.6/Thunar-$VER.tar.bz2"
@@ -305,7 +306,7 @@ function thunar(){
     || { log "THUNAR STATIC LINK FAILED"; exit 1; }
 
   log "Install data (desktop/pixmaps/thunar-settings script, best-effort)..."
-  make -C $SRC/thunar install-data DESTDIR=$XX_SYSROOT >/dev/null 2>&1 || log "thunar install-data warn"
+  make -C $SRC/thunar install-data >/dev/null 2>&1 || log "thunar install-data warn"
 
   log "Install THUNAR locale (静态 LOCALEDIR=$PREFIX/share/locale；po/ 各 .po 由 msgfmt 转 .mo——make 默认只产 .o，po 未生成 .mo，手装才带中文)..."
     if [ -d $SRC/po ]; then
@@ -331,8 +332,8 @@ function ristretto(){
   local SRC=$SRCROOT/xfce-build/ristretto-$VER
   local PREFIX=/usr/local/static/ristretto
   xf_cross
-  # 261206: cross 安装/产出落 sysroot（同 mousepad/thunar）。
-  local DEST=${XX_LIBS_PREFIX:-}$PREFIX
+  # 2026-12-07 订正: DEST 恢复 native（同 thunar 订正——sysroot 产物不进 rootfs）。
+  local DEST=$PREFIX
 
   libexif   # 前置：ristretto 必需 libexif>=0.6.0
 
@@ -367,7 +368,7 @@ function ristretto(){
     || { log "RISTRETTO STATIC LINK FAILED"; exit 1; }
 
   log "Install data (desktop/icons, best-effort)..."
-  make -C $SRC install-data DESTDIR=$XX_SYSROOT >/dev/null 2>&1 || log "ristretto install-data warn"
+  make -C $SRC install-data >/dev/null 2>&1 || log "ristretto install-data warn"
 
   log "Install RISTRETTO locale (静态 LOCALEDIR=$PREFIX/share/locale；po/ 各 .po 由 msgfmt 转 .mo——make 默认只产 .o，po 未生成 .mo，手装才带中文)..."
     if [ -d $SRC/po ]; then
@@ -396,8 +397,8 @@ function mousepad(){
   #   否则 cross 时 mousepad 二进制/数据装 native 路径（不在 sysroot），而 gsv(xfce_lib make install
   #   DESTDIR) 装 sysroot → 两者分离，arm64 rootfs 缺 mousepad（或缺 gsv 数据，见实测）。
   xf_cross
-  # DEST 必须在 xf_cross 之后算（xf_cross 才设 XX_LIBS_PREFIX；提前则空 → DEST=native 误装）。
-  local DEST=${XX_LIBS_PREFIX:-}$PREFIX
+  # 2026-12-07 订正: DEST 恢复 native（撤销 261206 cross 落 sysroot，同 thunar/ristretto——sysroot 不进 rootfs）。
+  local DEST=$PREFIX
 
   log "Download mousepad $VER..."
   fetch_src mousepad-$VER "https://archive.xfce.org/src/apps/mousepad/0.4/mousepad-$VER.tar.bz2"
@@ -545,12 +546,19 @@ function xfce_lib(){
   make install $XX_DESTDIR >/dev/null 2>&1 || log "XFCE INSTALL WARN: $NV"
   # 交叉兜底: 若 make install 未把 .a 落（sysroot）$PREFIX/lib（libtool 布局差异），从源码树 cp 到 $PREFIX/lib（找不到不致命）。
   # 2026-12-06 改: 原写死 /usr/lib，不满足 CHK=$PREFIX/lib/$CHECK（gsv 组件 prefix 时 CHK=组件 lib，兜底落 /usr/lib 判不到）。
+  # 2026-12-07 改: 递归兜底所有 .a（不只 $CHECK 主库）——garcon make 部分失败时 garcon-gtk2-1.a（附属 GTK2 库）
+  #   在 garcon-gtk/.libs/ 已产出但未装/未兜底，下游 xfce4settings 链 -lgarcon-gtk2-1 报 "cannot find: Invalid argument"。
   mkdir -p ${XX_SYSROOT:-}$PREFIX/lib 2>/dev/null || true
-  cp "$(find $SRC -name "$CHECK" 2>/dev/null | head -1)" ${XX_SYSROOT:-}$PREFIX/lib/ 2>/dev/null || true
+  for a in $(find $SRC -name "*.a" 2>/dev/null); do
+    cp -f "$a" ${XX_SYSROOT:-}$PREFIX/lib/ 2>/dev/null || true
+  done
   # .pc 兜底（261206 gsv 实测：make install 部分失败不装 .pc → 下游 pkg-config 找不到库）。
   # 从源码树补装 *.pc 到（sysroot）$PREFIX/lib/pkgconfig（2026-12-06 改：跟随 PREFIX，gsv 组件 prefix 时落组件目录）。
+  # 2026-12-07 改: 递归 find 所有子目录 .pc（garcon-gtk/garcon-gtk2-1.pc 等在子目录，原 $SRC/*.pc 取不到）。
   mkdir -p ${XX_SYSROOT:-}$PREFIX/lib/pkgconfig 2>/dev/null || true
-  for pc in $SRC/*.pc; do [ -f "$pc" ] && cp -f "$pc" ${XX_SYSROOT:-}$PREFIX/lib/pkgconfig/ 2>/dev/null; done
+  for pc in $(find $SRC -name "*.pc" 2>/dev/null); do
+    cp -f "$pc" ${XX_SYSROOT:-}$PREFIX/lib/pkgconfig/ 2>/dev/null || true
+  done
   test -f $CHK || { log "XFCE CHECK FAILED: $NV ($CHECK)"; exit 1; }
   log "xfce $NV installed"
 }
@@ -588,6 +596,14 @@ b_deps)
     #   baked datadir=组件目录，rootfs 只带 /usr/local/static 也能找到语言规格，无需 Dockerfile 补 COPY。
     export XFCE_PREFIX=/usr/local/static/mousepad
     doExec xfce_lib gtksourceview-2.10.5 "https://download.gnome.org/sources/gtksourceview/2.10/gtksourceview-2.10.5.tar.bz2" libgtksourceview-2.0.a --disable-nls --disable-gtk-doc || exit 1
+    # 2026-12-07: gsv 数据（language-specs/styles）经 xfce_lib DESTDIR 落 sysroot，但 mousepad 运行时读 baked
+    #   DATADIR（native /usr/local/static/mousepad/share/gtksourceview-2.0/，编译进 libgtksourceview）→ 拷 native
+    #   供 rootfs（Dockerfile 集成段只 COPY native /usr/local/static，sysroot 产物不进 rootfs）。
+    if [ -n "$XX_SYSROOT" ] && [ -d "$XX_SYSROOT/usr/local/static/mousepad/share" ]; then
+      mkdir -p /usr/local/static/mousepad/share 2>/dev/null || true
+      cp -r "$XX_SYSROOT/usr/local/static/mousepad/share/." /usr/local/static/mousepad/share/ 2>/dev/null || true
+      log "gsv 数据 sysroot->native 拷贝完成"
+    fi
     unset XFCE_PREFIX
     ;;
 full)
