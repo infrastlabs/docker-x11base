@@ -407,7 +407,9 @@ function mousepad(){
   log "Configure (GTK2 强制；去 xfconf；dbus 保留单实例；keyfile 后端默认)..."
   cd $SRC
   # 261206: gsv 已用组件 prefix 装（.pc 在 $PREFIX/lib/pkgconfig），并入 pkg-config 搜索路径。
-  MP_PC="$PKGCONF:$PREFIX/lib/pkgconfig"
+  #   cross: PKGCONF 已 sysroot 前缀（xf_cross），$PREFIX/lib/pkgconfig 需同样加 XX_LIBS_PREFIX（=sysroot）前缀，
+  #   否则 arm64 下 pkg-config 找不到 gsv .pc（native 时 XX_LIBS_PREFIX 空 → 原路径零影响）。
+  MP_PC="$PKGCONF:${XX_LIBS_PREFIX:-}$PREFIX/lib/pkgconfig"
   # gio-unix cflags：gdbus-codegen 生成代码 include <gio/gunixfdlist.h>（Alpine 装 /usr/include/gio-unix-2.0，
   # 非 glib-2.0 默认路径——缺则 fatal error: 'gio/gunixfdlist.h' file not found）。
   MP_GSV_CFLAGS=$(PKG_CONFIG_PATH=$PKGCONF pkg-config --cflags gio-unix-2.0 2>/dev/null)
@@ -490,6 +492,24 @@ function xfce_lib(){
       fi
     fi
   done
+  # 261206: 交叉时旧源树 config.sub 不认 aarch64（gsv 2.10.5 的 2010 版 config.sub 只认到 armv7，
+  #   "machine `aarch64' not recognized"）→ 用系统 automake/autoconf 现代版替换（strictly 更全）。
+  #   native 不替换（零影响，避免不必要改动源树）；libxfce4util 等自带新 config.sub 的组件不受影响。
+  if [ -n "$XX_CROSS_FILE" ]; then
+    for csub in /usr/share/automake-*/config.sub /usr/share/autoconf/build-aux/config.sub /usr/share/libtool/build-aux/config.sub; do
+      if [ -f "$csub" ]; then
+        cp -f "$csub" $SRC/config.sub 2>/dev/null || true
+        log "config.sub replaced (cross): $csub"
+        break
+      fi
+    done
+    for cguess in /usr/share/automake-*/config.guess; do
+      if [ -f "$cguess" ]; then
+        cp -f "$cguess" $SRC/config.guess 2>/dev/null || true
+        break
+      fi
+    done
+  fi
   log "Configure xfce $NV (xx-clang static)..."
   cd $SRC
   xx_runfix
@@ -521,10 +541,12 @@ b_deps)
     # dbus / dbus-glib（xfce 库栈与 app 静态链依赖，x-dbus 建到 /usr/local/static/dbus[/-glib]）。
     # 注意：x-dbus 的 ${TARGETPATH:-...} 回退会被 common.sh 默认(static_temp1)/调用方污染——必须显式传对。
     # 注意：TARGETPATH=... doExec func 不生效(dash 函数前缀 env 不传到子进程)，故经 env 显式传（env 前缀在 doExec 内仍会 word-split，但 TARGETPATH=... 无空格，安全）。
-    if ! test -f /usr/local/static/dbus/lib/libdbus-1.a; then
+    # 261206 cross: dbus 产物（.a/.pc）经 XX_SYSROOT 落 sysroot，判存在须加 XX_SYSROOT 前缀——否则 native 已有就
+    #   跳过 cross 构建，下游 xfconf configure 报 "dbus-1 not found"（实跑根因）。
+    if ! test -f ${XX_SYSROOT:-}/usr/local/static/dbus/lib/libdbus-1.a; then
       doExec env TARGETPATH=/usr/local/static/dbus sh /src/x-dbus/build.sh dbus || exit 1
     fi
-    if ! test -f /usr/local/lib/libdbus-glib-1.a; then
+    if ! test -f ${XX_SYSROOT:-}/usr/local/lib/libdbus-glib-1.a; then
       doExec sh /src/x-dbus/build.sh dbus_glib || exit 1   # 2026-12-04 用户拍板「参考其他库装法」：去 env TARGETPATH（dbus_glib 函数已改 PREFIX=/usr/local，不 oneBuild 不写 buildinfo）
     fi
     # xfce 库栈（依赖序；xfconf 起需 pc 链：xfce + dbus + dbus-glib）。
