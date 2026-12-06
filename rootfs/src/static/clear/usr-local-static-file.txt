@@ -6,8 +6,8 @@
 /usr/local/static/dropbear/bin/dbclient
 /usr/local/static/dropbear/bin/dropbearconvert
 
-# /usr/local/static/suckless/bin/dwm
 # /usr/local/static/suckless/bin/st
+/usr/local/static/suckless/bin/dwm
 /usr/local/static/suckless/bin/dmenu
 /usr/local/static/suckless/bin/dmenu_path
 /usr/local/static/suckless/bin/dmenu_run
@@ -22,18 +22,21 @@
 
 #2611Add: 3rd,xcompmgr,x11vnc
 # bash-5.2# find /usr/local/static/3rd/ -type f |sort      
+# /usr/local/static/3rd/sbin/tini
 # /usr/local/static/3rd/bin/bash
 # /usr/local/static/3rd/bin/curl
-# /usr/local/static/3rd/bin/gosu
-# /usr/local/static/3rd/bin/undock
 # /usr/local/static/3rd/bin/upx
 # /usr/local/static/3rd/bin/yq
-# /usr/local/static/3rd/sbin/tini
+/usr/local/static/3rd/bin/gosu
+# /usr/local/static/3rd/bin/undock
+
 # bash-5.2# find /usr/local/static/xcompmgr/ -type f |sor>
 # /usr/local/static/xcompmgr/bin/xcompmgr
 /usr/local/static/xcompmgr/share/man/man1/xcompmgr.1
+
 # bash-5.2# find /usr/local/static/x11vnc/ -type f |sort     
+# bin/Xdummy 46K
 /usr/local/static/x11vnc/bin/Xdummy
-/usr/local/static/x11vnc/bin/x11vnc
+# /usr/local/static/x11vnc/bin/x11vnc
 /usr/local/static/x11vnc/share/applications/x11vnc.desktop
-# /usr/local/static/x11vnc/share/man/man1/x11vnc.1
+/usr/local/static/x11vnc/share/man/man1/x11vnc.1
