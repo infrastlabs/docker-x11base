@@ -244,6 +244,9 @@ function thunar(){
   local SRC=$SRCROOT/xfce-build/Thunar-$VER
   local PREFIX=/usr/local/static/thunar
   xf_cross
+  # 261206: cross 安装/产出落 sysroot（同 mousepad——bin 手动链接、locale 手动装用 DEST；
+  #   install-data 走 make 需 DESTDIR；baked --prefix 仍 $PREFIX）。
+  local DEST=${XX_LIBS_PREFIX:-}$PREFIX
 
   log "Download Thunar (文件名大写 T)..."
   fetch_src Thunar-$VER "https://archive.xfce.org/src/xfce/thunar/1.6/Thunar-$VER.tar.bz2"
@@ -272,6 +275,9 @@ function thunar(){
     || { log "THUNAR CONFIGURE FAILED"; exit 1; }
 
   log "Build libthunarx..."
+  # 261206: 强制 clean——增量归档会保留跨切换前的 native .o（libthunarx-2.a 混 x86_64+aarch64，
+  #   aarch64 链接报 "file in wrong format"）。thunar 主程序已有 clean，thunarx 曾漏。
+  make -C thunarx clean >/dev/null 2>&1 || true
   make -C thunarx 2>&1 || { log "THUNARX BUILD FAILED"; exit 1; }
 
   log "Make thunar (localedir=/usr/share/locale；CCLD 动态链 libICE.la 缺失可容错，只用 .o)..."
@@ -292,31 +298,31 @@ function thunar(){
   done
 
   log "Static-link thunar (libthunarx + UCA 内链；UCA 对象放 --start-group 内解决跨库符号顺序)..."
-  mkdir -p $PREFIX/bin
+  mkdir -p $DEST/bin
   static_gtk_libs
-  ( cd $SRC/thunar && xx-clang -static -Wl,--strip-all -o $PREFIX/bin/thunar \
+  ( cd $SRC/thunar && xx-clang -static -Wl,--strip-all -o $DEST/bin/thunar \
       *.o -Wl,--start-group $UCA_OBJS ../thunarx/.libs/libthunarx-2.a -Wl,--end-group $LIBS ) \
     || { log "THUNAR STATIC LINK FAILED"; exit 1; }
 
   log "Install data (desktop/pixmaps/thunar-settings script, best-effort)..."
-  make -C $SRC/thunar install-data >/dev/null 2>&1 || log "thunar install-data warn"
+  make -C $SRC/thunar install-data DESTDIR=$XX_SYSROOT >/dev/null 2>&1 || log "thunar install-data warn"
 
   log "Install THUNAR locale (静态 LOCALEDIR=$PREFIX/share/locale；po/ 各 .po 由 msgfmt 转 .mo——make 默认只产 .o，po 未生成 .mo，手装才带中文)..."
     if [ -d $SRC/po ]; then
       for p in $SRC/po/*.po; do
         lang=$(basename "$p" .po)
-        mkdir -p $PREFIX/share/locale/$lang/LC_MESSAGES
+        mkdir -p $DEST/share/locale/$lang/LC_MESSAGES
         # GETTEXT_PACKAGE="Thunar"（大写 T，见 config.h）→ .mo 文件名须与 domain 匹配，
         # 否则 gettext 找 Thunar.mo 找不到（曾只输出小写 thunar.mo → 窗口标题英文）。双输出保兼容。
-        msgfmt "$p" -o $PREFIX/share/locale/$lang/LC_MESSAGES/Thunar.mo 2>/dev/null \
-          && cp -f $PREFIX/share/locale/$lang/LC_MESSAGES/Thunar.mo $PREFIX/share/locale/$lang/LC_MESSAGES/thunar.mo \
+        msgfmt "$p" -o $DEST/share/locale/$lang/LC_MESSAGES/Thunar.mo 2>/dev/null \
+          && cp -f $DEST/share/locale/$lang/LC_MESSAGES/Thunar.mo $DEST/share/locale/$lang/LC_MESSAGES/thunar.mo \
           || log "msgfmt warn: $lang"
       done
       log "locales installed: $(ls $SRC/po/*.po | wc -l) langs"
     fi
 
   log "Verify..."
-  xx-verify --static $PREFIX/bin/thunar || { log "THUNAR xx-verify FAILED"; exit 1; }
+  xx-verify --static $DEST/bin/thunar || { log "THUNAR xx-verify FAILED"; exit 1; }
   log "thunar 1.6.18 static verified"
 }
 
@@ -325,6 +331,8 @@ function ristretto(){
   local SRC=$SRCROOT/xfce-build/ristretto-$VER
   local PREFIX=/usr/local/static/ristretto
   xf_cross
+  # 261206: cross 安装/产出落 sysroot（同 mousepad/thunar）。
+  local DEST=${XX_LIBS_PREFIX:-}$PREFIX
 
   libexif   # 前置：ristretto 必需 libexif>=0.6.0
 
@@ -353,27 +361,27 @@ function ristretto(){
   make -C src ristretto_LINK=true localedir=$PREFIX/share/locale 2>&1 || log "make src failed (objects built?)"
 
   log "Static-link ristretto..."
-  mkdir -p $PREFIX/bin
+  mkdir -p $DEST/bin
   static_gtk_libs
-  ( cd $SRC/src && xx-clang -static -Wl,--strip-all -o $PREFIX/bin/ristretto *.o $LIBS ) \
+  ( cd $SRC/src && xx-clang -static -Wl,--strip-all -o $DEST/bin/ristretto *.o $LIBS ) \
     || { log "RISTRETTO STATIC LINK FAILED"; exit 1; }
 
   log "Install data (desktop/icons, best-effort)..."
-  make -C $SRC install-data >/dev/null 2>&1 || log "ristretto install-data warn"
+  make -C $SRC install-data DESTDIR=$XX_SYSROOT >/dev/null 2>&1 || log "ristretto install-data warn"
 
   log "Install RISTRETTO locale (静态 LOCALEDIR=$PREFIX/share/locale；po/ 各 .po 由 msgfmt 转 .mo——make 默认只产 .o，po 未生成 .mo，手装才带中文)..."
     if [ -d $SRC/po ]; then
       for p in $SRC/po/*.po; do
         lang=$(basename "$p" .po)
-        mkdir -p $PREFIX/share/locale/$lang/LC_MESSAGES
-        msgfmt "$p" -o $PREFIX/share/locale/$lang/LC_MESSAGES/ristretto.mo 2>/dev/null \
+        mkdir -p $DEST/share/locale/$lang/LC_MESSAGES
+        msgfmt "$p" -o $DEST/share/locale/$lang/LC_MESSAGES/ristretto.mo 2>/dev/null \
           || log "msgfmt warn: $lang"
       done
       log "locales installed: $(ls $SRC/po/*.po | wc -l) langs"
     fi
 
   log "Verify..."
-  xx-verify --static $PREFIX/bin/ristretto || { log "RISTRETTO xx-verify FAILED"; exit 1; }
+  xx-verify --static $DEST/bin/ristretto || { log "RISTRETTO xx-verify FAILED"; exit 1; }
   log "ristretto 0.8.5 static verified"
 }
 
