@@ -1,8 +1,8 @@
 diff --git a/gtk/gtkbuilder.c b/gtk/gtkbuilder.c
-index 0ef6087..85e1f21 100644
+index 0ef6087..3c2332a 100644
 --- a/gtk/gtkbuilder.c
 +++ b/gtk/gtkbuilder.c
-@@ -171,6 +171,66 @@ gtk_builder_get_property (GObject    *object,
+@@ -171,6 +171,75 @@ gtk_builder_get_property (GObject    *object,
  }
  
  
@@ -20,6 +20,7 @@ index 0ef6087..85e1f21 100644
 +    { "GtkAlignment", gtk_alignment_get_type },
 +    { "GtkButton", gtk_button_get_type },
 +    { "GtkButtonBox", gtk_button_box_get_type },
++    { "GtkCellRendererPixbuf", gtk_cell_renderer_pixbuf_get_type },
 +    { "GtkCellRendererText", gtk_cell_renderer_text_get_type },
 +    { "GtkCheckButton", gtk_check_button_get_type },
 +    { "GtkCheckMenuItem", gtk_check_menu_item_get_type },
@@ -36,6 +37,9 @@ index 0ef6087..85e1f21 100644
 +    { "GtkHBox", gtk_hbox_get_type },
 +    { "GtkHButtonBox", gtk_hbutton_box_get_type },
 +    { "GtkHPaned", gtk_hpaned_get_type },
++    { "GtkHScale", gtk_hscale_get_type },
++    { "GtkHandleBox", gtk_handle_box_get_type },
++    { "GtkIconView", gtk_icon_view_get_type },
 +    { "GtkImage", gtk_image_get_type },
 +    { "GtkImageMenuItem", gtk_image_menu_item_get_type },
 +    { "GtkLabel", gtk_label_get_type },
@@ -44,6 +48,7 @@ index 0ef6087..85e1f21 100644
 +    { "GtkMenuBar", gtk_menu_bar_get_type },
 +    { "GtkMenuItem", gtk_menu_item_get_type },
 +    { "GtkNotebook", gtk_notebook_get_type },
++    { "GtkProgressBar", gtk_progress_bar_get_type },
 +    { "GtkRadioButton", gtk_radio_button_get_type },
 +    { "GtkRadioMenuItem", gtk_radio_menu_item_get_type },
 +    { "GtkScrolledWindow", gtk_scrolled_window_get_type },
@@ -53,7 +58,11 @@ index 0ef6087..85e1f21 100644
 +    { "GtkTable", gtk_table_get_type },
 +    { "GtkTextBuffer", gtk_text_buffer_get_type },
 +    { "GtkTextView", gtk_text_view_get_type },
++    { "GtkToolButton", gtk_tool_button_get_type },
++    { "GtkToolItem", gtk_tool_item_get_type },
++    { "GtkToolbar", gtk_toolbar_get_type },
 +    { "GtkTreeView", gtk_tree_view_get_type },
++    { "GtkTreeViewColumn", gtk_tree_view_column_get_type },
 +    { "GtkVBox", gtk_vbox_get_type },
 +    { "GtkVPaned", gtk_vpaned_get_type },
 +    { "GtkViewport", gtk_viewport_get_type },
@@ -69,7 +78,7 @@ index 0ef6087..85e1f21 100644
  /*
   * Try to map a type name to a _get_type function
   * and call it, eg:
-@@ -209,9 +265,16 @@ _gtk_builder_resolve_type_lazily (const gchar *name)
+@@ -209,9 +278,16 @@ _gtk_builder_resolve_type_lazily (const gchar *name)
    
    symbol = g_string_free (symbol_name, FALSE);
  
