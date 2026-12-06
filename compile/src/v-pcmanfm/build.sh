@@ -258,6 +258,47 @@ function menu_cache(){ ##依赖libfm-extra @libfm
   fi
 }
 
+# 2026-12-06: libfm EXTRA_PROGRAMS(libfm-pref-apps/lxshortcut) 默认 make 不编(只在 GTK 使能时
+#   bin_PROGRAMS 有, 但 clone 自带 Makefile.in 无规则/autogen 未重生成), 而其 desktop 启动器
+#   (libfm-pref-apps.desktop/lxshortcut.desktop) 已被 make install 装到 share/applications →
+#   hdmi 实测 bin/ 缺这两程序、启动器空。手动 gcc -static 编+链(menu-cached/menu-cache-gen 同法)。
+#   闭包 = pcmanfm() LIBS0 去掉 -lfm/-lfm-gtk(本函数 .a 直链); 全 .a 进 --start-group 防回扫顺序。
+#   交叉: GTK_CFLAGS/MENU_CACHE_CFLAGS 取 configure 生成的 src/Makefile(per-arch 已 sysroot 前缀),
+#   .a 在 $XX_SYSROOT/usr/local|usr/lib, 头在 $XX_SYSROOT/usr/local/include, $CC=xx-clang。
+function libfm_tools(){
+  fm_cross
+  export TARGETPATH=${TARGETPATH:-/usr/local/static/pcmanfm}
+  local S=$SRCROOT/libfm
+  local L=/usr/local; local U=/usr
+  [ -n "$XX_SYSROOT" ] && L=$XX_SYSROOT/usr/local && U=$XX_SYSROOT/usr
+  log "Build libfm-pref-apps + lxshortcut (EXTRA_PROGRAMS, static)..."
+  [ -f $S/src/Makefile ] || { log "libfm src/Makefile 缺失, 跳过工具构建"; return; }
+  cd $S
+  local GTKC=$(grep '^GTK_CFLAGS' src/Makefile | sed 's/^GTK_CFLAGS = //')
+  local MCC=$(grep '^MENU_CACHE_CFLAGS' src/Makefile | sed 's/^MENU_CACHE_CFLAGS = //')
+  local CF="-include $S/config.h -I$S/src -I$S/src/gtk -I$L/include/libfm-1.0 $GTKC $MCC -DPACKAGE_UI_DIR=\"$TARGETPATH/share/libfm/ui\" -DPACKAGE_LOCALE_DIR=\"$TARGETPATH/share/locale\""
+  local OUT=/tmp/lfm-tools; rm -rf $OUT; mkdir -p $OUT
+  ${CC:-gcc} -O2 $CF -c $S/src/glib-compat.c -o $OUT/glib-compat.o 2>/dev/null \
+    || { log "libfm-pref-apps 编译失败(glib-compat)"; return; }
+  ${CC:-gcc} -O2 $CF -c $S/src/gtk-compat.c -o $OUT/gtk-compat.o 2>/dev/null \
+    || { log "libfm-pref-apps 编译失败(gtk-compat)"; return; }
+  ${CC:-gcc} -O2 $CF -c $S/src/tools/libfm-pref-apps.c -o $OUT/libfm-pref-apps.o 2>/dev/null \
+    || { log "libfm-pref-apps 编译失败"; return; }
+  ${CC:-gcc} -O2 $CF -c $S/src/tools/lxshortcut.c -o $OUT/lxshortcut.o 2>/dev/null \
+    || { log "lxshortcut 编译失败"; return; }
+  local SYS="-lXinerama -lXfixes -lXrandr -lgdk-x11-2.0 -lgtk-x11-2.0 -latk-1.0 -lgdk_pixbuf-2.0 -lrsvg-2 -lcroco-0.6 -lpangocairo-1.0 -lpangoft2-1.0 -lpango-1.0 -lfontconfig -lcairo -lX11 -lxcb -lXdmcp -lXau -lXext -lXft -lfreetype -lpng -lXrender -lXcursor -lexpat -lxml2 -lz -lbz2 -llzma -lbrotlidec -lbrotlicommon -lintl -lfribidi -lharfbuzz -lgio-2.0 -lgobject-2.0 -lglib-2.0 -lpcre -lgraphite2 -lffi -lgmodule-2.0 -lgpg-error -lpixman-1 -ljpeg -lmenu-cache -luuid -lmount -lblkid -lXcomposite -lXdamage"
+  local ARCH="-Wl,--start-group $L/lib/libfm.a $L/lib/libfm-gtk.a $L/lib/libfm-extra.a $U/lib/libmenu-cache.a $SYS -Wl,--end-group"
+  mkdir -p $TARGETPATH/bin
+  ${CC:-gcc} -static -Wl,--strip-all -o $TARGETPATH/bin/libfm-pref-apps \
+    $OUT/libfm-pref-apps.o $OUT/glib-compat.o $OUT/gtk-compat.o $ARCH 2>/dev/null \
+    || log "libfm-pref-apps 静态链接失败"
+  ${CC:-gcc} -static -Wl,--strip-all -o $TARGETPATH/bin/lxshortcut \
+    $OUT/lxshortcut.o $ARCH 2>/dev/null \
+    || log "lxshortcut 静态链接失败"
+  ls -lh $TARGETPATH/bin/libfm-pref-apps $TARGETPATH/bin/lxshortcut 2>/dev/null
+  file $TARGETPATH/bin/libfm-pref-apps $TARGETPATH/bin/lxshortcut 2>/dev/null | head -2
+}
+
 #
 # Build pcmanfm
 #
@@ -389,6 +430,7 @@ full)
     doExec gtk || exit 1 ##long-cost: 共历时766秒 (比首次手动长??)
     doExec libfm || exit 1
     doExec menu_cache || exit 1
+    doExec libfm_tools || exit 1
     doExec pcmanfm || exit 1
     ;;
 b_deps)
@@ -405,6 +447,7 @@ b_deps)
     # bash /src/v-pcmanfm/build.sh gtk
     doExec bash /src/v-pcmanfm/build.sh libfm || exit 1
     doExec bash /src/v-pcmanfm/build.sh menu_cache || exit 1 #在libfm之后
+    doExec bash /src/v-pcmanfm/build.sh libfm_tools || exit 1 #tools: libfm-pref-apps/lxshortcut 静态
 
     # view x8; +libgdk
     # lost: Xrandr, atk, gtk
