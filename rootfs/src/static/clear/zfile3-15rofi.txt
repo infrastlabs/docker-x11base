@@ -8,8 +8,9 @@
 /usr/local/static/rofi/include/rofi/rofi-icon-fetcher.h
 /usr/local/static/rofi/include/rofi/rofi-types.h
 /usr/local/static/rofi/lib/pkgconfig/rofi.pc
-# /usr/local/static/rofi/share/applications/rofi-theme-selector.desktop
-# /usr/local/static/rofi/share/applications/rofi.desktop
+# desktop.x2: non-icon
+/usr/local/static/rofi/share/applications/rofi-theme-selector.desktop
+/usr/local/static/rofi/share/applications/rofi.desktop
 /usr/local/static/rofi/share/icons/hicolor/scalable/apps/rofi.svg
 # /usr/local/static/rofi/share/rofi/themes/Adapta-Nokto.rasi
 # /usr/local/static/rofi/share/rofi/themes/Arc-Dark.rasi
