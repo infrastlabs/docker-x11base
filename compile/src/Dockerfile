@@ -619,11 +619,14 @@ COPY --from=ff /rootfs /rootfs
 # find |while read one; do md5sum..; echo "$md5|$one" > list-$rq-f.txt; done
 RUN \
   # clear old
-  rm -rf /rootfs${STATIC}/gsn; \
-  rm -rf /rootfs${STATIC}/gtop; \
-  rm -rf /rootfs${STATIC}/wnck; \
-  rm -rf /rootfs${STATIC}/dbus; \
-  rm -rf /rootfs${STATIC}/dbus-glib; \
+  # rm -rf /rootfs${STATIC}/gsn; \
+  # rm -rf /rootfs${STATIC}/gtop; \
+  # rm -rf /rootfs${STATIC}/wnck; \
+  # rm -rf /rootfs${STATIC}/dbus; \
+  # rm -rf /rootfs${STATIC}/dbus-glib; \
+  # rm -rf /rootfs${STATIC}/exif; \
+  # rm -rf /rootfs${STATIC}/xfce; \
+  rm -rf /rootfs${STATIC}/pcmanfm; \
   \
   find /rootfs${STATIC} -type f |sort |wc; \
   du -sh /rootfs${STATIC}/*; \
