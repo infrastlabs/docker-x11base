@@ -52,6 +52,14 @@ function scrot(){
     gitclone https://gitee.com/g-system/fk-scrot $SRCROOT/scrot $branch
   fi
 
+  log "Applying notify patch (libnotify in-process)..."
+  if ! grep -q "notify_send" $SRCROOT/scrot/src/scrot.c 2>/dev/null; then
+    patch -p1 -d $SRCROOT/scrot < /src/w-scrot/scrot-notify.patch \
+      || { log "SCROT NOTIFY PATCH FAILED"; exit 1; }
+  else
+    log "scrot notify patch already applied"
+  fi
+
   log "Configuring SCROT..."
   cd $SRCROOT/scrot
   # 交叉下 autogen 若自动跑 configure(不带 --host) 报 cannot run C compiled programs → NOCONFIGURE=1,
@@ -73,9 +81,15 @@ function scrot(){
   deps3="-lXext -lXinerama -lXfixes -lXrandr -ljpeg -lXcomposite"
   RSVG_LIBS=$(pkg-config --static --libs librsvg-2.0 cairo pangocairo | tr ' ' '\n' | grep -vE '^-l(zstd|tiff)$' | tr '\n' ' ')
 
+  # 通知集成: libnotify 静态链(glib/gdk-pixbuf 已就位)。CFLAGS 需 glib/libnotify include;
+  #   LIBS 补 libnotify/gdk-pixbuf/gio/glib 闭包(pkg-config --static 自动, 剔 dlopen 模块 tiff/webp/zstd)。
+  NOTIFY_CFLAGS=$(pkg-config --cflags libnotify gdk-pixbuf-2.0 2>/dev/null | sed 's/-DG_LOG_DOMAIN=libnotify//g' | tr ' ' '\n' | grep -v '^$' | tr '\n' ' ')
+  NOTIFY_LIBS=$(pkg-config --static --libs libnotify gdk-pixbuf-2.0 2>/dev/null \
+    | tr ' ' '\n' | grep -vE '^-l(tiff|webp|zstd)$' | tr '\n' ' ')
+
   log "Make SCROT..."
-  make LDFLAGS="$LDFLAGS -L${XX_LIBS_PREFIX:-}/usr/local/lib" \
-    LIBS="-Wl,--start-group -lImlib2 $deps1 $deps2 $deps3 $RSVG_LIBS -lxml2 -lcroco-0.6 -Wl,--end-group" 2>&1 \
+  make CFLAGS="$CFLAGS $NOTIFY_CFLAGS" LDFLAGS="$LDFLAGS -L${XX_LIBS_PREFIX:-}/usr/local/lib" \
+    LIBS="-Wl,--start-group -lImlib2 $deps1 $deps2 $deps3 $RSVG_LIBS -lxml2 -lcroco-0.6 $NOTIFY_LIBS -Wl,--end-group" 2>&1 \
     || { log "SCROT build FAILED"; exit 1; }
 
   log "Install SCROT..."
@@ -95,6 +109,10 @@ b_deps)
     # scrot autogen 需 autoconf-archive（AX_ 宏，configure.ac:25/28 报 not present）
     apk add autoconf-archive
     # 公共库(jpeg/libjpeg)已由 u-gtk 统一装(1.4.1)
+    # 通知集成: 先建 libnotify 静态(缺即建, 复用 v-pasystray libnotify(); 约 30s)
+    [ -f ${XX_SYSROOT:-}/usr/lib/libnotify.a ] || { \
+      log "building libnotify (scrot notify)"; \
+      bash /src/v-pasystray/build.sh libnotify || { log "LIBNOTIFY build FAILED"; exit 1; }; }
     # doExec bash /src/w-xlunch/build.sh imlib2 || exit 1
     ;;
 *) #compile
