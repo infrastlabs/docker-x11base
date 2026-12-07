@@ -1,5 +1,5 @@
 diff --git a/src/scrot.c b/src/scrot.c
-index d5b2664..f5d3dd8 100644
+index d5b2664..e0a6f9c 100644
 --- a/src/scrot.c
 +++ b/src/scrot.c
 @@ -55,6 +55,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
@@ -11,7 +11,7 @@ index d5b2664..f5d3dd8 100644
  #include <Imlib2.h>
  #include <X11/Xlib.h>
  #include <X11/Xutil.h>
-@@ -96,6 +98,25 @@ Window root;
+@@ -96,6 +98,26 @@ Window root;
  Window clientWindow;
  Screen *scr;
  
@@ -22,6 +22,7 @@ index d5b2664..f5d3dd8 100644
 +        return;
 +    NotifyNotification *n = notify_notification_new(summary, body, NULL);
 +    if (n != NULL) {
++        notify_notification_set_app_icon(n, "camera-photo");
 +        notify_notification_set_hint_byte(n, "urgency", is_error ? 2 : 1);
 +        notify_notification_set_hint_string(n, "category",
 +            is_error ? "scrot-error" : "screenshot");
@@ -37,7 +38,7 @@ index d5b2664..f5d3dd8 100644
  int main(int argc, char *argv[])
  {
      Imlib_Image image = NULL;
-@@ -166,6 +187,14 @@ int main(int argc, char *argv[])
+@@ -166,6 +188,14 @@ int main(int argc, char *argv[])
  
      scrotSaveImage(filenameIM);
  
@@ -52,7 +53,7 @@ index d5b2664..f5d3dd8 100644
      if (opt.thumb != THUMB_DISABLED) {
          int cwidth, cheight;
          int twidth, theight;
-@@ -281,6 +310,7 @@ static void scrotSaveImage(const char *filename)
+@@ -281,6 +311,7 @@ static void scrotSaveImage(const char *filename)
  #endif
          if (strncmp(errmsg, imlibPrefix, sizeof(imlibPrefix) - 1) == 0)
              errmsg += sizeof(imlibPrefix) - 1;
