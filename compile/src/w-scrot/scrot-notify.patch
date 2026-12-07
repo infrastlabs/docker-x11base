@@ -1,0 +1,62 @@
+diff --git a/src/scrot.c b/src/scrot.c
+index d5b2664..f5d3dd8 100644
+--- a/src/scrot.c
++++ b/src/scrot.c
+@@ -55,6 +55,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ #include <time.h>
+ #include <unistd.h>
+ 
++#include <libnotify/notify.h>
++
+ #include <Imlib2.h>
+ #include <X11/Xlib.h>
+ #include <X11/Xutil.h>
+@@ -96,6 +98,25 @@ Window root;
+ Window clientWindow;
+ Screen *scr;
+ 
++static void notify_send(const char *summary, const char *body,
++                        const char *image_path, gboolean is_error)
++{
++    if (!notify_init("scrot"))
++        return;
++    NotifyNotification *n = notify_notification_new(summary, body, NULL);
++    if (n != NULL) {
++        notify_notification_set_hint_byte(n, "urgency", is_error ? 2 : 1);
++        notify_notification_set_hint_string(n, "category",
++            is_error ? "scrot-error" : "screenshot");
++        if (image_path != NULL)
++            notify_notification_set_hint_string(n, "image-path", image_path);
++        notify_notification_set_timeout(n, NOTIFY_EXPIRES_DEFAULT);
++        notify_notification_show(n, NULL);
++        g_object_unref(n);
++    }
++    notify_uninit();
++}
++
+ int main(int argc, char *argv[])
+ {
+     Imlib_Image image = NULL;
+@@ -166,6 +187,14 @@ int main(int argc, char *argv[])
+ 
+     scrotSaveImage(filenameIM);
+ 
++    /* 截图成功通知（进程内 libnotify 直发；无 D-Bus 静默降级）。 */
++    {
++        char body[512];
++        snprintf(body, sizeof(body), "%s  %dx%d", filenameIM,
++            imlib_image_get_width(), imlib_image_get_height());
++        notify_send("截图完成", body, filenameIM, false);
++    }
++
+     if (opt.thumb != THUMB_DISABLED) {
+         int cwidth, cheight;
+         int twidth, theight;
+@@ -281,6 +310,7 @@ static void scrotSaveImage(const char *filename)
+ #endif
+         if (strncmp(errmsg, imlibPrefix, sizeof(imlibPrefix) - 1) == 0)
+             errmsg += sizeof(imlibPrefix) - 1;
++        notify_send("截图失败", filename, filename, true);
+         errx(EXIT_FAILURE, "failed to save image: %s%s%s",
+             filename, colon, errmsg);
+     }
