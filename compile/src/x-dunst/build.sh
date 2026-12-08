@@ -169,6 +169,10 @@ notify_send)
     doExec notify_send || exit 1
     ;;
 b_deps)
+    # doExec env STATIC=yes bash /src/w-tint2/build.sh librsvg & #librsvg > libcroco；STATIC=yes 只出 .a
+    # wait
+    # doExec_check || exit 1
+    
     # 依赖 xscrnsaver(libXss.a) 缺失需自建; pango/cairo/glib/gdk-pixbuf/X11 已随 gtk2 静态栈就位
     doExec libxscrnsaver || exit 1
     ;;
