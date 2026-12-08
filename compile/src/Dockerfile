@@ -79,7 +79,7 @@ RUN . /src/common.sh && \
 FROM --platform=$BUILDPLATFORM base AS xrdp
 ARG TARGETPLATFORM
 ARG COMPILE_XRDP="yes"
-ENV CONSOLE_LOG=no \
+ENV \
   TARGETPATH=/usr/local/static/xrdp
 ## build.sh: split multi steps, to speed up
 RUN mkdir -p $TARGETPATH; \
@@ -100,7 +100,7 @@ RUN mkdir -p $TARGETPATH; \
 FROM --platform=$BUILDPLATFORM base AS x11vnc
 ARG TARGETPLATFORM
 ARG COMPILE_X11VNC="yes"
-ENV CONSOLE_LOG=no \
+ENV \
   TARGETPATH=/usr/local/static/x11vnc
 ## build.sh: split multi steps, to speed up
 RUN mkdir -p $TARGETPATH; \
@@ -115,7 +115,7 @@ RUN mkdir -p $TARGETPATH; \
 FROM --platform=$BUILDPLATFORM base AS dropbear
 ARG TARGETPLATFORM
 ARG COMPILE_SSH="yes"
-ENV CONSOLE_LOG=no \
+ENV \
   TARGETPATH=/usr/local/static/dropbear
 RUN mkdir -p $TARGETPATH; \
   # sh /src/x-dropbear/build.sh cache; \
@@ -131,7 +131,7 @@ RUN mkdir -p $TARGETPATH; \
 FROM --platform=$BUILDPLATFORM base AS suckless
 ARG TARGETPLATFORM
 ARG COMPILE_SUCKLESS="yes"
-ENV CONSOLE_LOG=no \
+ENV \
   TARGETPATH=/usr/local/static/suckless
 RUN mkdir -p $TARGETPATH; \
   # sh /src/suckless/build.sh cache; \
@@ -147,7 +147,7 @@ RUN mkdir -p $TARGETPATH; \
 FROM --platform=$BUILDPLATFORM base AS fluxbox
 ARG TARGETPLATFORM
 ARG COMPILE_FLUX="yes"
-ENV CONSOLE_LOG=no \
+ENV \
   TARGETPATH=/usr/local/static/fluxbox
 RUN mkdir -p $TARGETPATH; \
   # sh /src/fluxbox/build.sh cache; \
@@ -171,7 +171,7 @@ RUN mkdir -p $TARGETPATH; \
 FROM --platform=$BUILDPLATFORM base AS openbox
 ARG TARGETPLATFORM
 ARG COMPILE_OPENBOX="yes"
-ENV CONSOLE_LOG=no \
+ENV \
   TARGETPATH=/usr/local/static/openbox
 # ARG TARGETPLATFORM
 # COPY --from=fontconfig /tmp/fontconfig-install /tmp/fontconfig-install
@@ -221,7 +221,7 @@ RUN mkdir -p $TARGETPATH; \
 FROM --platform=$BUILDPLATFORM base AS xcompmgr
 ARG TARGETPLATFORM
 ARG COMPILE_XCOMPMGR="yes"
-ENV CONSOLE_LOG=no \
+ENV \
   TARGETPATH=/usr/local/static/xcompmgr
 RUN mkdir -p $TARGETPATH; \
   # sh /src/xcompmgr/build.sh cache; \
@@ -235,7 +235,7 @@ RUN mkdir -p $TARGETPATH; \
 FROM --platform=$BUILDPLATFORM base AS perp
 ARG TARGETPLATFORM
 ARG COMPILE_PERP="yes"
-ENV CONSOLE_LOG=no \
+ENV \
   TARGETPATH=/usr/local/static/perp
 RUN mkdir -p $TARGETPATH; \
   # sh /src/xperp/build.sh cache; \
@@ -249,7 +249,7 @@ RUN mkdir -p $TARGETPATH; \
 FROM --platform=$BUILDPLATFORM base AS misc
 ARG TARGETPLATFORM
 ARG COMPILE_MISC="yes"
-ENV CONSOLE_LOG=no \
+ENV \
   TARGETPATH=/usr/local/static/misc
 RUN mkdir -p $TARGETPATH; \
   # sh /src/v-misc/build.sh cache; \
@@ -266,7 +266,7 @@ RUN mkdir -p $TARGETPATH; \
 FROM --platform=$BUILDPLATFORM base AS xbindkeys
 ARG TARGETPLATFORM
 ARG COMPILE_XBINDKEYS="yes"
-ENV CONSOLE_LOG=no \
+ENV \
   TARGETPATH=/usr/local/static/xbindkeys
 RUN mkdir -p $TARGETPATH; \
   # 源码: 落仓 tarball(容器内 nongnu 截断, 不可在线) -> cp 到 /tmp 供 build.sh
@@ -281,7 +281,7 @@ RUN mkdir -p $TARGETPATH; \
 FROM --platform=$BUILDPLATFORM base AS xrandr
 ARG TARGETPLATFORM
 ARG COMPILE_XRANDR="yes"
-ENV CONSOLE_LOG=no \
+ENV \
   TARGETPATH=/usr/local/static/xrandr
 RUN mkdir -p $TARGETPATH; \
   \
@@ -295,7 +295,7 @@ RUN mkdir -p $TARGETPATH; \
 FROM --platform=$BUILDPLATFORM base AS dunst
 ARG TARGETPLATFORM
 ARG COMPILE_DUNST="yes"
-ENV CONSOLE_LOG=no \
+ENV \
   TARGETPATH=/usr/local/static/dunst
 RUN mkdir -p $TARGETPATH; \
   test "yes" != "$COMPILE_DUNST" && exit 0 || echo doMake; \
@@ -308,7 +308,7 @@ RUN mkdir -p $TARGETPATH; \
 FROM --platform=$BUILDPLATFORM base AS rofi
 ARG TARGETPLATFORM
 ARG COMPILE_ROFI="yes"
-ENV CONSOLE_LOG=no \
+ENV \
   TARGETPATH=/usr/local/static/rofi
 RUN mkdir -p $TARGETPATH; \
   test "yes" != "$COMPILE_ROFI" && exit 0 || echo doMake; \
@@ -322,7 +322,7 @@ RUN mkdir -p $TARGETPATH; \
 FROM --platform=$BUILDPLATFORM base AS feh
 ARG TARGETPLATFORM
 ARG COMPILE_FEH="yes"
-ENV CONSOLE_LOG=no \
+ENV \
   TARGETPATH=/usr/local/static/feh
 RUN mkdir -p $TARGETPATH; \
   # sh /src/w-feh/build.sh cache; \
@@ -339,7 +339,7 @@ RUN mkdir -p $TARGETPATH; \
 FROM --platform=$BUILDPLATFORM base AS hsetroot
 ARG TARGETPLATFORM
 ARG COMPILE_HSETROOT="yes"
-ENV CONSOLE_LOG=no \
+ENV \
   TARGETPATH=/usr/local/static/hsetroot
 RUN mkdir -p $TARGETPATH; \
   test "yes" != "$COMPILE_HSETROOT" && exit 0 || echo doMake; \
@@ -351,7 +351,7 @@ RUN mkdir -p $TARGETPATH; \
 FROM --platform=$BUILDPLATFORM base AS scrot
 ARG TARGETPLATFORM
 ARG COMPILE_SCROT="yes"
-ENV CONSOLE_LOG=no \
+ENV \
   TARGETPATH=/usr/local/static/scrot
 RUN mkdir -p $TARGETPATH; \
   test "yes" != "$COMPILE_SCROT" && exit 0 || echo doMake; \
@@ -364,7 +364,7 @@ RUN mkdir -p $TARGETPATH; \
 FROM --platform=$BUILDPLATFORM base AS tint2
 ARG TARGETPLATFORM
 ARG COMPILE_TINT2="yes"
-ENV CONSOLE_LOG=no \
+ENV \
   TARGETPATH=/usr/local/static/tint2
 RUN mkdir -p $TARGETPATH; \
   # sh /src/w-tint2/build.sh cache; \
@@ -380,7 +380,7 @@ RUN mkdir -p $TARGETPATH; \
 FROM --platform=$BUILDPLATFORM base AS xlunch
 ARG TARGETPLATFORM
 ARG COMPILE_XLUNCH="yes"
-ENV CONSOLE_LOG=no \
+ENV \
   TARGETPATH=/usr/local/static/xlunch
 RUN mkdir -p $TARGETPATH; \
   sh /src/w-xlunch/build.sh cache; \
@@ -397,7 +397,7 @@ RUN mkdir -p $TARGETPATH; \
 FROM --platform=$BUILDPLATFORM base AS lxde
 ARG TARGETPLATFORM
 ARG COMPILE_LXDE="yes"
-ENV CONSOLE_LOG=no \
+ENV \
   TARGETPATH=/usr/local/static/lxde
 RUN mkdir -p $TARGETPATH; \
   # sh /src/v-lxde/build.sh cache; \
@@ -411,7 +411,7 @@ RUN mkdir -p $TARGETPATH; \
 FROM --platform=$BUILDPLATFORM base AS pcmanfm
 ARG TARGETPLATFORM
 ARG COMPILE_PCMANFM="yes"
-ENV CONSOLE_LOG=no \
+ENV \
   TARGETPATH=/usr/local/static/pcmanfm
 RUN mkdir -p $TARGETPATH; \
   # sh /src/v-pcmanfm/build.sh cache; \
@@ -428,7 +428,7 @@ RUN mkdir -p $TARGETPATH; \
 FROM --platform=$BUILDPLATFORM base AS xfce4
 ARG TARGETPLATFORM
 ARG COMPILE_XFCE4="yes"
-ENV CONSOLE_LOG=no \
+ENV \
   TARGETPATH=/usr/local/static/xfce4
 RUN mkdir -p $TARGETPATH; \
   # sh /src/v-xfce4/build.sh cache; \
@@ -447,7 +447,7 @@ RUN mkdir -p $TARGETPATH; \
 FROM --platform=$BUILDPLATFORM base AS geany
 ARG TARGETPLATFORM
 ARG COMPILE_GEANY="yes"
-ENV CONSOLE_LOG=no \
+ENV \
   TARGETPATH=/usr/local/static/geany
 RUN mkdir -p $TARGETPATH; \
   # sh /src/v-geany/build.sh cache; \
@@ -462,7 +462,7 @@ RUN mkdir -p $TARGETPATH; \
 FROM --platform=$BUILDPLATFORM base AS engrampa
 ARG TARGETPLATFORM
 ARG COMPILE_ENGRAMPA="yes"
-ENV CONSOLE_LOG=no \
+ENV \
   TARGETPATH=/usr/local/static/engrampa
 RUN mkdir -p $TARGETPATH; \
   test "yes" != "$COMPILE_ENGRAMPA" && exit 0 || echo doMake; \
@@ -473,7 +473,7 @@ RUN mkdir -p $TARGETPATH; \
 FROM --platform=$BUILDPLATFORM base AS gpicview
 ARG TARGETPLATFORM
 ARG COMPILE_GPICVIEW="yes"
-ENV CONSOLE_LOG=no \
+ENV \
   TARGETPATH=/usr/local/static/gpicview
 RUN mkdir -p $TARGETPATH; \
   test "yes" != "$COMPILE_GPICVIEW" && exit 0 || echo doMake; \
@@ -488,7 +488,6 @@ RUN mkdir -p $TARGETPATH; \
 # pavucontrol 需 pulse 静态库 -> gtkmm 建在 pulseaudio stage 上 (继承 pulse), pavucontrol 再 FROM gtkmm
 # FROM pulseaudio AS gtkmm
 # ARG COMPILE_GTKMM="yes"
-# ENV CONSOLE_LOG=no
 # RUN mkdir -p /usr/local/static; \
 #   test "yes" != "$COMPILE_GTKMM" && exit 0 || echo doMake; \
 #   sh /src/u-gtkmm/build.sh b_deps; \
@@ -500,7 +499,7 @@ RUN mkdir -p $TARGETPATH; \
 FROM --platform=$BUILDPLATFORM basemm AS pulseaudio
 ARG TARGETPLATFORM
 ARG COMPILE_PULSE="yes"
-ENV CONSOLE_LOG=no \
+ENV \
   TARGETPATH=/usr/local/static/pulseaudio
 RUN mkdir -p $TARGETPATH; \
   # sh /src/x-dropbear/build.sh cache; \
@@ -515,7 +514,7 @@ RUN mkdir -p $TARGETPATH; \
 FROM --platform=$BUILDPLATFORM pulseaudio AS pavucontrol
 ARG TARGETPLATFORM
 ARG COMPILE_PAVUCONTROL="yes"
-ENV CONSOLE_LOG=no \
+ENV \
   TARGETPATH=/usr/local/static/pavucontrol
 RUN mkdir -p $TARGETPATH; \
   # sh /src/v-pavucontrol/build.sh cache; \
@@ -530,7 +529,7 @@ RUN mkdir -p $TARGETPATH; \
 FROM --platform=$BUILDPLATFORM pulseaudio AS pasystray
 ARG TARGETPLATFORM
 ARG COMPILE_PASYSTRAY="yes"
-ENV CONSOLE_LOG=no \
+ENV \
   TARGETPATH=/usr/local/static/pasystray
 RUN mkdir -p $TARGETPATH; \
   test "yes" != "$COMPILE_PASYSTRAY" && exit 0 || echo doMake; \
@@ -545,7 +544,7 @@ RUN mkdir -p $TARGETPATH; \
 FROM --platform=$BUILDPLATFORM basemm AS sysmonitor
 ARG TARGETPLATFORM
 ARG COMPILE_SYSMONITOR="yes"
-ENV CONSOLE_LOG=no \
+ENV \
   TARGETPATH=/usr/local/static/gsm
 RUN mkdir -p $TARGETPATH; \
   test "yes" != "$COMPILE_SYSMONITOR" && exit 0 || echo doMake; \
@@ -558,7 +557,7 @@ RUN mkdir -p $TARGETPATH; \
 FROM --platform=$BUILDPLATFORM base AS clipit
 ARG TARGETPLATFORM
 ARG COMPILE_CLIPIT="yes"
-ENV CONSOLE_LOG=no \
+ENV \
   TARGETPATH=/usr/local/static/clipit
 RUN mkdir -p $TARGETPATH; \
   test "yes" != "$COMPILE_CLIPIT" && exit 0 || echo doMake; \
@@ -570,7 +569,7 @@ RUN mkdir -p $TARGETPATH; \
 FROM --platform=$BUILDPLATFORM base AS dbus
 ARG TARGETPLATFORM
 ARG COMPILE_DBUS="yes"
-ENV CONSOLE_LOG=no \
+ENV \
   TARGETPATH=/usr/local/static/dbus
 RUN mkdir -p $TARGETPATH; \
   test "yes" != "$COMPILE_DBUS" && exit 0 || echo doMake; \
@@ -584,7 +583,7 @@ RUN mkdir -p $TARGETPATH; \
 FROM --platform=$BUILDPLATFORM dbus AS ibus
 ARG TARGETPLATFORM
 ARG COMPILE_IBUS="yes"
-ENV CONSOLE_LOG=no \
+ENV \
   TARGETPATH=/usr/local/static/ibus
 RUN mkdir -p $TARGETPATH; \
   test "yes" != "$COMPILE_IBUS" && exit 0 || echo doMake; \
@@ -626,7 +625,8 @@ RUN \
   # rm -rf /rootfs${STATIC}/dbus-glib; \
   # rm -rf /rootfs${STATIC}/exif; \
   # rm -rf /rootfs${STATIC}/xfce; \
-  rm -rf /rootfs${STATIC}/pcmanfm; \
+  # rm -rf /rootfs${STATIC}/pcmanfm; \
+  rm -rf /rootfs${STATIC}/temp1; \
   \
   find /rootfs${STATIC} -type f |sort |wc; \
   du -sh /rootfs${STATIC}/*; \
@@ -680,13 +680,6 @@ COPY ./src/report-app.sh /usr/local/bin/report-app.sh
 
 # clear lib,share/man; create links: (ubt/deb: bin> /usr/bin)
 RUN rm -rf  /rootfs/bin /rootfs/sbin;
-# keeplist, outDir;
-# ..
-# upx
-# RUN \
-#   upx /rootfs${STATIC}/suckless/bin/st; \
-#   upx /rootfs${STATIC}/suckless/bin/dwm; \
-#   upx /rootfs${STATIC}/suckless/bin/dmenu
 # view02
 # RUN find /rootfs${STATIC} -type f |sort
 # 2026-11-30(2.7 定案): 两份报告统一在此出。BUILDID 判 new/old，EX_REPORT_APP 双向互补，report-app.sh 零改动。
@@ -696,12 +689,14 @@ RUN rm -rf  /rootfs/bin /rootfs/sbin;
 RUN find /rootfs${STATIC} -type f |sort |wc; \
   du -sh /rootfs${STATIC}/*; \
   cat /tmp/NOCACHE; \
+  \
   S=/rootfs${STATIC}; RPT=$S/.report; mkdir -p $RPT; \
   ls -d $S/*/ 2>/dev/null | sed "s#^$S/##; s#/\$##" | sort > /tmp/.full.txt; \
   grep -l "build_id=$BUILDID" $S/*/.buildinfo.txt 2>/dev/null | sed "s#^$S/##; s#/.buildinfo.txt\$##" | sort -u > /tmp/.new.txt; \
   NEWLIST=$(paste -sd, /tmp/.new.txt); \
   OLDLIST=$(comm -23 /tmp/.full.txt /tmp/.new.txt | paste -sd,); \
   echo "[report] BUILDID=$BUILDID"; echo "[report] NEW=[$NEWLIST]"; echo "[report] OLD=[$OLDLIST]"; \
+  \
   EX_REPORT_APP="$OLDLIST" sh /usr/local/bin/report-app.sh amd64 $S > $RPT/app-new.txt 2>&1; \
   grep -v 'SKIP .*EX_REPORT_APP' $RPT/app-new.txt > $RPT/.t && mv $RPT/.t $RPT/app-new.txt; \
   EX_REPORT_APP="$NEWLIST" sh /usr/local/bin/report-app.sh amd64 $S > $RPT/app-old.txt 2>&1; \
