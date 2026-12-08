@@ -469,7 +469,7 @@ b_deps)
     # doExec_mark "openbox b_deps grp2"
     # doExec env STATIC=yes bash /src/w-tint2/build.sh librsvg & #librsvg > libcroco；STATIC=yes 只出 .a
     # wait
-    doExec_check || exit 1
+    # doExec_check || exit 1
     # view libs
     find /usr/lib |egrep "libpango|libXrandr|libfontconfig" |grep "\.a$" |sort
     find /usr/local/lib |egrep "librsvg|libcroco" |grep "\.a$" |sort
