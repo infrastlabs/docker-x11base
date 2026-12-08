@@ -86,6 +86,8 @@ function libfm(){
     git apply /src/v-pcmanfm/libfm-hide-cdrom-usb.patch
     # 261208: GAppInfo 改造——OpenWith 应用列表/去重换 GIO GAppInfo，弃 menu-cache（menu-cached daemon）
     git apply /src/v-pcmanfm/libfm-app-menu-gappinfo.patch
+    # 261208: 补充——fm-file-info.c/.h menu_cache 函数加 ENABLE_MENU_CACHE 条件编译 + stub（configure 后 sed 注入=0）
+    git apply /src/v-pcmanfm/libfm-menu-cache-stub.patch
     # attempted static link of dynamic object `/usr/lib/libmenu-cache.so'
     #ref_pcmanfm.md>> # 改动态编译：OK
     export LDFLAGS="-Wl,--strip-all -Wl,--as-needed"
@@ -105,6 +107,10 @@ function libfm(){
     #   默认编入 /usr/local（builder 路径），部署后 UI/locale 找不到 → 属性框/chooser 崩、菜单英文。
     #   库/头/.pc 仍手动装 /usr/local（build.sh 后段），prefix 只影响 UI/LOCALE 宏编入路径。
     ./configure --disable-shared --enable-static --prefix=$TARGETPATH $CROSS_HOST;
+    # 261208: menu-cache 禁用——config.h 里不定义 ENABLE_MENU_CACHE（#ifdef 假=跳过 menu_cache 代码）
+    sed -i '/^#define.*ENABLE_MENU_CACHE/d' config.h
+    # 261208: 从生成的 Makefile 删 MENU_CACHE_CFLAGS（避免 -I/usr/include/menu-cache）
+    find . -name Makefile -exec sed -i 's/$(MENU_CACHE_CFLAGS) //g' {} \; 2>/dev/null || true
 
   log "Compiling libfm..."
   # 2026-11-14: 方案A(自动注册)后 gdk_pixbuf loader(io-png/jpeg/svg + gdk-pixbuf-io 的 g_module_*)整链拉入,
