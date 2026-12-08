@@ -11,6 +11,11 @@ cat $cur/*file*.txt |grep -Ev "^#|^$" |cut -d'#' -f1 |awk '{print $1}' |while re
   rm -f /rootfs/$one
   test "0" != "$?" && echo "ERR: r -f /rootfs/$one"
 done
+# clear emp dir
+find /rootfs/usr/local/static/ -type d -empty |grep -E "/lib/|/include/|/share/" |sort |wc #cnt
+find /rootfs/usr/local/static/ -type d -empty |grep -E "/lib/|/include/|/share/" |sort |while read one; do rm -rf $one; done
+sync #sync avoid del-fs-view cache;
+find /rootfs/usr/local/static/ -type d -empty |grep -Ev "/\.dotfiles/" |sort |wc #view
 
 # upx ###########################################
 # 261130: UPX_BIN 可env覆盖(默认shipped的3rd/bin/upx); files1 跑amd64时注入 /tmp/upx-amd64
@@ -26,7 +31,8 @@ upx -V
 #     |-- [ 13M]  frpc
 #     |-- [ 15M]  frps
 #     `-- [ 24K]  tini
-ulog=/rootfs/usr/local/static/upx.log; : > $ulog
+mkdir -p /rootfs/usr/local/static/.logs
+ulog=/rootfs/usr/local/static/.logs/_upx.log; : > $ulog
 find /rootfs/usr/local/static -type f |grep -E "/sbin/|/bin/" |grep -v "/3rd/bin/upx" |sort |while read one; do
   # 只 upx ELF 二进制；脚本(shebang #!)跳过——UPX --shell 压 bash/sh 脚本运行会坏(genentries 报 can: command not found)
   # 纯 bash 内置判文件头魔数(零外部命令, 不依赖 file/od): read -N4 读前4字节, = \177ELF 才是 ELF
