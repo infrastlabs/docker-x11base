@@ -133,6 +133,11 @@ function libfm(){
   mkdir -p ${XX_SYSROOT:-}/usr/local/include/libfm-1.0
   find $SRCROOT/libfm/src -name "*.h" -exec cp -f {} ${XX_SYSROOT:-}/usr/local/include/libfm-1.0/ \; \
     || log "manual libfm headers copy warn (平铺拷贝)"
+   # 2026-12-08 补: pcmanfm.c 用 #include <libfm/fm-gtk.h>(带 libfm/ 前缀), 但头文件平铺在 libfm-1.0/。
+   #   make install 的 install-data-local 在 $TARGETPATH/include/ 建 libfm→libfm-1.0 软链, 但 sed 修正 .pc prefix 后
+   #   Cflags 指向 /usr/local/include, 该处无 libfm/ → CI fatal error: 'libfm/fm-gtk.h' file not found。
+   ln -sf libfm-1.0 ${XX_SYSROOT:-}/usr/local/include/libfm \
+     || log "libfm symlink warn"
   # 2026-11-15 补: make install 中断 → pkg-config .pc 也没装(menu_cache/pcmanfm 的 configure 需 libfm-extra.pc/libfm.pc)——手动拷(prefix=/usr/local 与落点一致)
   mkdir -p ${XX_SYSROOT:-}/usr/local/lib/pkgconfig
   cp -f $SRCROOT/libfm/libfm.pc $SRCROOT/libfm/libfm-extra.pc $SRCROOT/libfm/libfm-gtk.pc ${XX_SYSROOT:-}/usr/local/lib/pkgconfig/ \
