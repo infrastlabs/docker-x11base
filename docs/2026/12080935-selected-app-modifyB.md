@@ -1,0 +1,279 @@
+# selected-app-modifyB：pcmanfm OpenWith 从 menu-cache 换 GAppInfo（5.3.6 细化评估）
+
+> 承接 `docs/2026/11170850-selected-app-use.md` 5.3.5/5.3.6——pcmanfm 的 menu-cached（menu-cache daemon）依赖能否去除。
+> 本文档（2026-12-08）：**1.1 = 历史回顾**（5.3.5/5.3.6 既有提法回顾：合并进主程序 / 换 GAppInfo，均未实施）；**1.2 = 5.3.6 细化**（现状源码实查 + 收益 + 影响/缺陷 + 改动量评析）。
+> 来源：`docs/2026/11170850-selected-app-use.md` 5.3.5/5.3.6。
+
+## 目录
+
+- 一、pcmanfm OpenWith 换 GAppInfo——评估 / 实施 / CI 收口（2026-12-08）
+  - 1、评估与实施——从回顾到 CI 收口
+
+- 二、engrampa-server 去除评估与实施（2026-12-09）
+  - 1、engrampa-server 作用 / 交互 / 去除影响评估
+  - 2、实施结果——build.sh 不编译不部署 + 编译验证
+
+## 一、pcmanfm OpenWith 换 GAppInfo——评估 / 实施 / CI 收口（2026-12-08）
+
+### 1、评估与实施——从回顾到 CI 收口
+
+#### 1.1、历史回顾——"去除 menu-cached 依赖"的既有提法（承接 11170850 5.3.5/5.3.6，均未实施）
+
+**提法出现在 `docs/2026/11170850-selected-app-use.md`，共两处**（都是 2026-11-23 分析结论，**未实施**）：
+
+**① 5.3.5 问题 3「能否合并进主程序」（L417-429）**：
+
+- **合并思路**：loader 去掉 `fork_server/connect_server`，改进程内先确保缓存存在（过期/缺失时调 menu-cache-gen 或进程内直接生成）→ 读缓存文件。
+- **好处**：少一个可执行依赖（`menu-cached`）、无 daemon 部署/静态链负担、单客户端无共享损失。
+- **代价**：失去 `.desktop` 新装软件的实时通知（需重启/手动刷新）+ 多进程各自持缓存副本。
+- **结论（L429）**："若要根治静态环境背 daemon 包袱，合并是正解，工作量约半天到一天。暂维持现状（daemon 已能正常拉起），待用户拍板是否实施。"
+
+**② 5.3.6 落地建议 ②（L476，thunar 对比节）**：
+
+- thunar 走 **GIO GAppInfo，完全不用 menu-cache**（无 daemon、无二进制缓存、无 lxmenu-data）——表 L455 明确列"外部依赖：**无**（GIO 内置，仅需 `.desktop` 存在）"。
+- **落地建议 ②**："若想根治体系负担，可评估把 pcmanfm 的 OpenWith 从 menu-cache 换成 GAppInfo（借鉴 thunar Recommended/Other UI + 弃 daemon，工作量约一天，呼应 5.3.5 的合并分析）。"
+
+**关键区分**：
+
+- **`menu-cached`**（daemon 二进制，`$libexecdir/menu-cached`）= 要"去除"的依赖；**`menu-cache`**（库 `libmenu-cache.a`）仍被 pcmanfm/libfm 链入，去不去看方案（5.3.5 合并 = 仍用库读缓存；5.3.6 换 GAppInfo = 连库都弃）。
+- 其余 grep 命中（`11241320` 构建顺序、`11050341`/`11120827` 依赖未就位、`11241240` 手动静态链）都是**构建/依赖**记录，**不是**"去除 menu-cached 依赖"。
+
+**当前状态**：两处都是**待拍板的分析**，从未实施——现有 pcmanfm 仍是 `libfm→menu-cache→静态 menu-cached daemon + lxmenu-data` 方案（5.3.3 已落地并验证不崩）。
+
+#### 1.2、细化——现状源码实查（menu-cache 真实消费点）+ 收益 + 缺陷 + 改动量评析
+
+**① 现状——menu-cache 在 pcmanfm 1.4.0 / libfm 1.4.1 的实际消费点**（builder-g224 源码实查，`/tmp/libfm`）：
+
+| 点 | 位置 | 用途 | 说明 |
+|---|---|---|---|
+| **A 对话框应用列表** | `fm-app-chooser-dlg.c:335` `data->apps_view = fm_app_menu_view_new()` | OpenWith 对话框"选择应用"**可见列表** = `fm_app_menu_view`（menu-cache 分类树 widget） | **主消费点**；`fm-app-menu-view.c` 412 行，构建分类树（`menu_cache_dir_list_children`/`menu_cache_item_*`） |
+| **B 自定义命令去重回退** | `fm-app-chooser-dlg.c:445-484` | 用户输入命令时查是否已知应用——先 `g_app_info_get_all_for_type`（Recommended，已 GAppInfo），**再 `menu_cache_lookup_sync("applications.menu")` + `menu_cache_list_all_apps` 兜底** | 次消费点；`menu_cache_lookup_sync` 即**拉起 menu-cached daemon 的调用** |
+| C vfs-menu 模块 | `modules/vfs-menu.c:1094` | 虚拟文件系统菜单 | `-module -shared` 共享模块，**不编进静态 pcmanfm**（不影响） |
+
+**已 GAppInfo、无需改的**（同源码实查）：
+
+- 文件右键 **OpenWith 子菜单** `fm-file-menu.c:340-420`——纯 `g_app_info_get_all_for_type`/`g_app_info_get_name/icon/id` + `gtk_action`，**0 menu-cache**。
+- OpenWith 对话框 Recommended 去重 `fm-app-chooser-dlg.c:421-423`——已 `g_app_info_get_all_for_type`。
+
+**最终二进制印证**（`/usr/local/static/pcmanfm/bin/pcmanfm` 14.3M strings）：含 `applications.menu`、`unable to connect to menu-cached.`、`%s/menu-cached-%s`（socket 路径）、`/usr/local/static/pcmanfm/libexec/menu-cache/menu-cached`（静态 daemon 路径）、`failed to find menu-cached`——**menu-cache + daemon fork 代码确在二进制里**，全部来自 A+B 两点。
+
+**② 收益**：
+
+1. **去 menu-cached daemon 依赖**：删 5.3.3 的静态 `menu-cached`（`$TARGETPATH/libexec/menu-cache/`）+ `menu-cache-gen` 静态链 + `failed to find menu-cached` 崩溃风险 + fork/socket 机制（`menu-cache.c:1560` `fork_server`）。
+2. **去 lxmenu-data 数据包**：删 5.3.3 的 `data/lxmenu-data.tar.gz`（81KB/37 文件）+ `menu-cache-menudir.patch` + `/etc/xdg/menus` 需求（不再"缺菜单定义→启动崩"类问题，5.3.1 一类根除）。
+3. **去 `-lmenu-cache` 链接**（libfm→pcmanfm）：二进制更小、静态依赖闭包更少（menu-cache.a + 其传递库）。
+4. **标准 GIO mimeapps.list 默认应用管理**（与 thunar 一致），替代 libfm 自实现；OpenWith 对话框 UI 变 **Recommended/Other 平铺两组**（thunar 式，比分类树更直观——5.3.6 L461 已列为优势）。
+5. 单机静态场景下，menu-cache 的"多进程共享缓存 + GFileMonitor 实时通知"价值**用不上**（本镜像唯一客户端 pcmanfm、文件几乎不变）——甩掉的是纯负担。
+
+**③ 影响/缺陷**：
+
+| 缺陷 | 程度 | 说明 |
+|---|---|---|
+| UI 变化 | 中 | OpenWith 对话框应用列表：menu-cache **分类树** → GAppInfo **Recommended/Other 平铺**（thunar 式）。树形分类丢失；对 OpenWith 场景平铺更直观（可视为改进）。 |
+| 实时性 | 低 | menu-cached GFileMonitor 实时通知 `.desktop` 变化；GAppInfo 每次 `g_app_info_get_all` 重扫（对话框重开即新，无跨进程共享）。单机静态场景损失可忽略。 |
+| Other 需过滤 | 低 | `g_app_info_get_all()` 返回全部应用（含不支持该 mime），需 `g_app_info_supports_type()` 过滤（thunar 同法）。 |
+| 行为差异 | 低 | Other 列表顺序/内容随 GAppInfo（非 menu-cache 顺序）；自定义命令去重从"menu-cache 全量"变"GAppInfo 全量"（行为等价，来源不同）。 |
+| 多进程成本 | 忽略 | 各进程各自扫 `.desktop`（无共享缓存），单次成本低。 |
+
+**④ 改动量评析**：
+
+| 改动 | 位置 | 量 |
+|---|---|---|
+| **核心 A** 对话框应用列表 | `fm-app-chooser-dlg.c:335` 把 `fm_app_menu_view_new()` 换成 GAppInfo 列表；或重写 `fm-app-menu-view.c`（GAppInfo 后端、保留 API） | **~200-300 行**（最大头，widget 重建） |
+| **核心 B** 自定义命令去重 | `fm-app-chooser-dlg.c:445-484` menu-cache 块 → `g_app_info_get_all()` + `supports_type` 过滤 | ~40 行替换为 ~15-20 行 |
+| 构建拆除 | `v-pcmanfm/build.sh`：去 `menu_cache()` 静态链 `menu-cached`/`menu-cache-gen`、去 lxmenu-data tar 解压、去 `-lmenu-cache`（若 libfm 不再需）；删 `menu-cache-menudir.patch` + `data/lxmenu-data.tar.gz` | ~20-30 行脚本 + 删 2 文件 |
+| 可选清理 | `fm-app-menu-view.c` 若已改 GAppInfo 则无 menu-cache；或整体删除 | — |
+
+**⑤ 结论**：核心改动**集中在两个源文件（`fm-app-chooser-dlg.c` + `fm-app-menu-view.c`，约 200-300 行）+ build.sh 依赖拆除**，实际工作量约**半天到一天**（5.3.6 估"约一天"略保守）。风险可控：文件 OpenWith 子菜单/Recommended 已 GAppInfo，只改"Other/全部列表"与"自定义命令去重"两处；收益是彻底甩掉 **menu-cached daemon + menu-cache-gen + lxmenu-data + -lmenu-cache** 四件套。最大头在 A（对话框列表 widget 从 menu-cache 树换 GAppInfo），改前需确认 OpenWith 对话框 UI 变平铺是否可接受（用户拍板）。
+
+#### 1.3、开工前检查——pcmanfm/libfm 的其他二进制依赖（2026-12-08，用户指示开工前先查）
+
+除 menu-cached 外，libfm 运行时还会调以下外部程序/守护（**全部与 OpenWith/menu-cache 正交**，本次改造不碰）：
+
+| 依赖 | 源码位置 | 用途 | 形态 |
+|---|---|---|---|
+| **dbus-daemon** | `fm-action.c`/`condition.c`/`udisks/*`（GDBus） | 会话总线（启动/动作/卷） | 守护，**必用** |
+| **终端程序**（terminals.list：st/xterm/lxterminal…） | `fm-terminal.c`（读 `PACKAGE_DATA_DIR/terminals.list`） | "Open in Terminal" | 外部程序（按需） |
+| **归档器**（archivers.list：file-roller/xarchiver/squeeze/**engrampa**/ark） | `fm-archiver.c`（读 `archivers.list`） | 压缩/解压 | 外部程序（按需） |
+| **pgrep**（procps） | `condition.c:461` `g_find_program_in_path("pgrep")` | libfm 自定义动作条件 | 外部程序 |
+| **gvfs/udisks 守护**（gvfsd / udisksd） | `udisks/g-udisks-*.c`、`fm-file-info.c` 等 | 卷/挂载监视（U盘/驱动） | 守护，**可选** |
+| **缩略图器**（thumbnailers） | `fm-thumbnailer.c:275` | 文件缩略图 | 外部程序（可选） |
+
+**要点**：
+
+- **OpenWith 路径（`fm-file-menu.c`）本身不用 dbus/终端/归档器**——它只走 GAppInfo，无需任何 daemon。
+- 本次 menu-cache→GAppInfo 改造**只移除 menu-cached 依赖**，上面这些（dbus/终端/归档器/pgrep/gvfs）**一个都不动**。
+- 结论：**除了 menu-cached，没有与 OpenWith 直接相关的其他二进制依赖**；其他依赖属"文件管理/打开/压缩"功能，与 OpenWith 菜单改造无关。
+
+#### 1.4、实施结果——干净环境编译验证通过（2026-12-08 05:20）
+
+**2026-12-08 已在干净环境（`alpine-builder-gtk224-3` 新起容器 `builder-pcmanfm-verify`）编译验证通过**，流程 = 实际 build.sh（`fk-libfm` 1.4.1 + `fk-pcmanfm` 1.4.0），非手工步骤。
+
+**编译流程（build.sh `libfm` + `pcmanfm` 全跑通）**：
+
+```sh
+# 容器内 /src 软链 → 宿主 compile/src（实时）
+# 1. libfm：克隆 fk-libfm 1.4.1 → 4 patch（quickexec/hide-cdrom/gappinfo/stub）→ bash autogen.sh
+#    → ./configure --disable-shared --enable-static --prefix=$TARGETPATH
+#    → sed 删 config.h ENABLE_MENU_CACHE + 清 Makefile MENU_CACHE_CFLAGS
+#    → make -k bin_PROGRAMS=（容忍 libfm-pref-apps 工具失败）
+# 2. pcmanfm：克隆 fk-pcmanfm 1.4.0 → 2 patch（staticfix/localedir）→ ./autogen.sh
+#    → ./configure --prefix=$TARGETPATH --localedir=$TARGETPATH/share/locale + LIBS
+#    → make LDFLAGS="-static -Wl,--strip-all" LIBS="--start-group ... --end-group"
+```
+
+**验证结果**：
+
+| 项 | 结果 |
+|---|---|
+| `build.sh libfm` 完整跑通 | ✅ LIBFM_RC=0，`libfm.a`+`libfm-gtk.a` 均产出 |
+| `build.sh pcmanfm` 完整跑通 | ✅ PCMANFM_RC=0，locale 54 语 |
+| `xx-verify --static pcmanfm` | ✅ rc=0（真静态，statically linked） |
+| 二进制大小 | 14.3 MB（stripped） |
+| `nm pcmanfm \| grep -ci menu_cache` | **0**（menu-cache 符号完全消失） |
+| `nm libfm.a \| grep -c " U menu_cache_"` | **0**（无未定义 menu_cache 引用） |
+
+**验证结论**：**menu-cache→GAppInfo 改造在干净环境编译通过，产物真静态，menu_cache 全部符号（含 fm-file-info.c 的 `fm_file_info_*_from_menu_cache_item`、`fm_file_action_menu_cache_children`）从最终二进制消失**。
+
+**调试中踩的关键坑（记录备查）**：
+
+1. **`#ifdef ENABLE_MENU_CACHE` 检查"是否定义"而非值**：config.h 里 `#define ENABLE_MENU_CACHE 0` 仍使 `#ifdef` 为真（宏已定义）→ menu_cache 代码仍编入。**正确做法：config.h 里不定义该宏**（`sed -i '/^#define.*ENABLE_MENU_CACHE/d' config.h`），`#ifdef` 为假走 stub。
+2. **stub 函数签名不能用 `MenuCacheItem*`**：`#else` 分支 stub 用 `void* item` 参数（menu-cache.h 未 include，类型未定义）。
+3. **`g_app_info_supports_type()` 在 glib-2.70 不存在**：Alpine 3.15 glib 2.70 头文件无此函数（编译报 implicit declaration + `-Werror`）→ 用 `_fm_app_info_supports_type()` helper（`g_app_info_get_supported_types()` 遍历比对）。
+4. **gappinfo patch 的 fm-app-chooser-dlg.c 多一个 `}`**：Python 替换 menu_cache 块时遗留多余右括号（`extraneous closing brace`）→ 需删掉。
+5. **`libfm-gtk.a` 由 `make libfm-gtk.la` 产出**（`EXTRA_LTLIBRARIES`，不在默认 bin_PROGRAMS），`make -k bin_PROGRAMS=` 时不自动产；需完整跑 `make`（不带 bin_PROGRAMS=）或显式 `make libfm-gtk.la`。
+6. **pcmanfm 找不到 `libfm/fm-gtk.h`**：libfm 头平铺拷 `libfm-1.0/`，但 pcmanfm `#include <libfm/fm-gtk.h>` 需 `libfm/` 子目录——需把全部 `.h` 拷到 `/usr/local/include/libfm/`。
+
+**提交记录（feat/ai-260925）**：
+
+- `eac2f0a9` build.sh——应用 stub patch + sed 删 ENABLE_MENU_CACHE + 清 Makefile CFLAGS
+- `4eaabed8` gappinfo patch（补 helper + 括号修正）+ stub patch 新建
+
+#### 1.5、CI 镜像排查——menu-cached 仍在二进制的根因与修复（2026-12-08 12:30）
+
+改造代码已推送（`9112b1a4`），但 **CI 构建的 rootfs-v3 镜像内 pcmanfm 二进制仍含 menu-cached**。用 UPX 4.0.1 解压后 `strings` 实证：4 处 menu-cached 字符串 + 硬编码 `/usr/local/static/pcmanfm/libexec/menu-cache/menu-cached` 路径。
+
+**① 铁证——镜像内 `.logs/native/` 构建日志**：
+
+| 日志 | 日期 | 内容 |
+|---|---|---|
+| `oneBuild-pcmanfm.log` | **Dec 7 13:31** | 旧成功构建（含 menu-cached） |
+| `oneBuild-menu_cache.log` | **Dec 7 13:30** | 旧 menu_cache 构建（已删的函数） |
+| `oneBuild-libfm.log` | **Dec 8 05:29** | 新构建 ✓ |
+| `oneBuild-libfm_tools.log` | **Dec 8 05:29** | 新构建 ✓ |
+| `doExec/v-pcmanfm/pcmanfm.log` | **Dec 8 05:29** | **PCMANFM build FAILED** |
+
+Dec 8 CI 跑 libfm + libfm_tools 成功，**但 pcmanfm 编译失败**：
+
+```
+pcmanfm.c:40:10: fatal error: 'libfm/fm-gtk.h' file not found
+>>> [native] PCMANFM build FAILED
+```
+
+Dockerfile line 423 `# test -x ... || exit 1` **被注释掉** → 失败被静默吞掉，旧 Dec 7 二进制留在镜像里。`.buildinfo.txt` 只有 `component=libfm_tools`，无 `component=pcmanfm`。
+
+**② 根因**：`libfm()` 函数把头文件平铺拷到 `/usr/local/include/libfm-1.0/`（无 `libfm/` 子目录），但 pcmanfm.c 用 `#include <libfm/fm-gtk.h>`（带 `libfm/` 前缀）。
+
+- `make install` 的 `install-data-local` 只在 `$TARGETPATH/include/` 建 `libfm→libfm-1.0` 软链
+- build.sh line 145 的 `sed` 把 `.pc` prefix 从 `$TARGETPATH` 改成 `/usr/local` → Cflags 指向 `/usr/local/include`
+- `/usr/local/include/` 下只有 `libfm-1.0/`，**没有 `libfm/`** → `#include <libfm/fm-gtk.h>` 找不到
+
+**③ 踩过的坑**：
+
+| 坑 | 说明 |
+|---|---|
+| **UPX 压缩导致 strings/nm 全部失效** | 镜像内 pcmanfm 是 UPX 4.0.1 压缩（6.2M），必须先 `upx -d` 解压（Alpine repo 的 upx 3.96 解不了 4.0.1 格式，需用 builder 容器的 upx 4.0.1）才能查 strings/符号 |
+| **Docker 层缓存假设** | 最初怀疑"层缓存"导致没重编，实际是编译失败 + 静默吞错 |
+| **Dockerfile `test -x` 被注释** | line 423 `# test -x ... || exit 1`——构建失败不中断，旧产物冒充新产物。这是所有"改了代码但镜像里没变"类问题的通用隐患 |
+
+**④ 修复**（`ffb6a2dc`）：
+
+`build.sh` `libfm()` 函数——在头文件平铺拷贝后补建软链：
+
+```bash
+# 2026-12-08 补: pcmanfm.c 用 #include <libfm/fm-gtk.h>(带 libfm/ 前缀), 但头文件平铺在 libfm-1.0/。
+ln -sf libfm-1.0 ${XX_SYSROOT:-}/usr/local/include/libfm
+```
+
+CI x64 + arm64 双架构验证通过。
+
+---
+
+## 二、engrampa-server 去除评估与实施（2026-12-09）
+
+### 1、engrampa-server 作用 / 交互 / 去除影响评估（2026-12-09 20:15）
+
+#### 1.1、它是什么
+
+`engrampa-server` = `engrampa` 全部对象（`COMMON_SOURCES`）+ `server.c` 独立编译的**静态二进制**（14M，与 engrampa 本体同体积）。源码 `src/Makefile.am:4` 无条件 `libexec_PROGRAMS = engrampa-server`，**无 configure 开关**（无 `--enable-server`）。
+
+它是一个 **D-Bus 服务端**：
+
+- 注册总线名 `org.mate.Engrampa`（server.c:31）、对象路径 `/org/mate/Engrampa`（server.c:32）、接口 `org.mate.ArchiveManager`（server.c:37）
+- 提供远程归档操作：`create` / `create_single_file` / `extract`（server.c:236-247）
+- 与 engrampa 共享同一套窗口/归档逻辑（`COMMON_SOURCES`），只是入口不同（`main.c` vs `server.c`）——`engrampa_SOURCES = COMMON_SOURCES + main.c`，`engrampa_server_SOURCES = COMMON_SOURCES + server.c`（Makefile.am:192-203）
+
+#### 1.2、与 engrampa 的交互
+
+**engrampa 本体完全不引用它**：
+
+- `main.c`/`COMMON_SOURCES` 无任何 `g_dbus_connection`/`g_bus`/`org.mate.Engrampa` 客户端代码（grep 实证：仅 server.c/test-server.c 有 D-Bus；dlg-package-installer.c 是 PackageKit 已 `--disable-packagekit` 禁用；fr-archive.c 的 "remote" 是远程文件传输变量名，非 D-Bus）
+- `strings` 二进制无 `engrampa-server`
+
+交互**仅通过 dbus-daemon 激活**：
+
+```
+org.mate.Engrampa.service  (Exec=/usr/local/static/engrampa/libexec/engrampa-server)
+   └─ 软链到 /usr/share/dbus-1/services/ (clear.sh:57-59)
+       └─ 有客户端请求 org.mate.Engrampa 名 → dbus-daemon 启动 engrampa-server
+```
+
+用于**单实例/远程转发**——MATE 文件管理器（caja）"打开方式"二次调用时并入已有窗口，而非新起进程。
+
+#### 1.3、本镜像实际会不会用到？
+
+**基本不会**。本镜像文件管理器是 **pcmanfm（libfm）**，非 MATE caja。pcmanfm 打开方式走 GAppInfo → `.desktop` 的 `Exec=engrampa` → **直接启动 engrampa 二进制**，不经过 D-Bus。本镜像**没有任何 MATE/caja 客户端**会请求 `org.mate.Engrampa` 名 → **engrampa-server 永远不被激活**，是 14M 静态纯负担。
+
+#### 1.4、去除改造方案
+
+- **build.sh `engrampa()` 函数**——删两段 cp（`libexec/engrampa-server` + `share/dbus-1/services/org.mate.Engrampa.service`）
+- **无需 configure 开关**（无 `--enable-server`）；make 仍会编 server，可加 `make libexec_PROGRAMS=` 覆盖省编译
+- **clear.sh 的 dbus-1/services 规则保留**——通用规则（`find ... | grep "\.service$"`），dunst 等也可能用，删了无益
+- **`libexec/engrampa/{isoinfo.sh,rpm2cpio}` 保留**——ISO/RPM 处理必需，与 server 无关
+
+#### 1.5、去除影响
+
+| 项 | 说明 |
+|---|---|
+| **engrampa 本体功能** | **完全不受影响**（build.sh 注释明确：降级为每启动一个独立进程，本体功能不受影响） |
+| **失去** | 单实例/远程转发——未来若接入 MATE 环境或有 D-Bus 客户端请求 `org.mate.Engrampa`，无法并入已有窗口 |
+| **收益** | 省 **14M** 静态体积（server 与 engrampa 同体积） |
+| **本镜像下实际损失** | **无**（无 MATE 客户端激活它，纯负担） |
+
+**结论**：engrampa-server 在本镜像（pcmanfm/libfm 环境）下是**纯 14M 负担**，去除零功能损失、本体不受影响。唯一的理论损失是未来接入 MATE/caja 时的单实例能力。
+
+### 2、实施结果——build.sh 不编译不部署 + 编译验证（2026-12-09 20:25）
+
+#### 2.1、build.sh 改动
+
+`compile/src/v-engrampa/build.sh` `engrampa()` 函数两处：
+
+- **make 段加 `libexec_PROGRAMS=`**：覆盖 automake 默认，make 期不编 `engrampa-server`（源码 `Makefile.am:4` 是无条件 `libexec_PROGRAMS = engrampa-server`，无 configure 开关，只能 make 变量覆盖）
+- **cp engrampa-server + service 段注释**：原 `2026-12-05` 补装的 `libexec/engrampa-server`（14M）+ `share/dbus-1/services/org.mate.Engrampa.service` 两段 cp 全注释（保留注释备查，未来接 MATE/caja 可反注释恢复）
+
+#### 2.2、编译验证（干净环境 `builder-pcmanfm-verify`，88 秒）
+
+`TARGETPATH=/usr/local/static/engrampa sh /src/v-engrampa/build.sh engrampa` → `err 0, pass`（`BUILD_EXIT=0`，88 秒）。
+
+| 验证项 | 结果 |
+|---|---|
+| `bin/engrampa` 编译产出 | ✅ 13.4M，`xx-verify --static` rc=0 PASS |
+| `libexec/engrampa-server` | ✅ **不存在**（已去除，cp 注释 + make 不编） |
+| 源码树 `src/engrampa-server` | ✅ **未编译**（`libexec_PROGRAMS=` 生效，make 期无 server 产物） |
+| `libexec/engrampa/{isoinfo.sh,rpm2cpio}` | ✅ 保留（565B + 863K，ISO/RPM 处理必需，与 server 无关） |
+| `share/dbus-1/services/org.mate.Engrampa.service` | ✅ **不存在**（已去除） |
+| locale | 106 langs 正常 |
+
+#### 2.3、结论
+
+build.sh 不编译 + 不部署 engrampa-server 后，**engrampa 本体编译通过、真静态（xx-verify PASS）、13.4M**；`engrampa-server` 二进制与 `org.mate.Engrampa.service` 均不再产出；`libexec/engrampa/{isoinfo.sh,rpm2cpio}` 等必需文件保留。省 14M 静态体积，本镜像（pcmanfm/libfm 环境）零功能损失。
