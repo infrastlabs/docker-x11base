@@ -48,7 +48,7 @@ index 1b01297..9e9e072 100644
  	libfm.la \
  	@LIBFM_GTK_LTLIBRARIES@ \
 diff --git a/src/base/fm-file-info.c b/src/base/fm-file-info.c
-index 3c42112..f5d3faf 100644
+index 3c42112..a77ac1e 100644
 --- a/src/base/fm-file-info.c
 +++ b/src/base/fm-file-info.c
 @@ -38,7 +38,9 @@
@@ -61,7 +61,23 @@ index 3c42112..f5d3faf 100644
  #include "fm-file-info.h"
  #include <glib.h>
  #include <glib/gi18n-lib.h>
-@@ -783,6 +785,7 @@ FmFileInfo* fm_file_info_new_from_g_file_data(GFile *gf, GFileInfo *inf, FmPath
+@@ -55,15 +57,6 @@
+ #include "fm-config.h"
+ #include "fm-utils.h"
+ 
+-/* support for libmenu-cache 0.4.x */
+-#ifndef MENU_CACHE_CHECK_VERSION
+-# ifdef HAVE_MENU_CACHE_DIR_LIST_CHILDREN
+-#  define MENU_CACHE_CHECK_VERSION(_a,_b,_c) (_a == 0 && _b < 5) /* < 0.5.0 */
+-# else
+-#  define MENU_CACHE_CHECK_VERSION(_a,_b,_c) 0 /* not even 0.4.0 */
+-# endif
+-#endif
+-
+ #define COLLATE_USING_DISPLAY_NAME    ((char*)-1)
+ 
+ static FmIcon* icon_locked_folder = NULL;
+@@ -783,6 +776,7 @@ FmFileInfo* fm_file_info_new_from_g_file_data(GFile *gf, GFileInfo *inf, FmPath
      return fi;
  }
  
@@ -69,7 +85,7 @@ index 3c42112..f5d3faf 100644
  /**
   * fm_file_info_set_from_menu_cache_item
   * @fi: a file info to update
-@@ -842,6 +845,11 @@ FmFileInfo* fm_file_info_new_from_menu_cache_item(FmPath* path, MenuCacheItem* i
+@@ -842,6 +836,11 @@ FmFileInfo* fm_file_info_new_from_menu_cache_item(FmPath* path, MenuCacheItem* i
      fm_file_info_set_from_menu_cache_item(fi, item);
      return fi;
  }

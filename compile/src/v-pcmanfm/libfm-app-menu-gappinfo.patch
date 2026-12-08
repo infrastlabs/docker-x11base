@@ -1,16 +1,27 @@
 diff --git a/src/gtk/fm-app-chooser-dlg.c b/src/gtk/fm-app-chooser-dlg.c
-index e1bb185..0f400e6 100644
+index e1bb185..9356457 100644
 --- a/src/gtk/fm-app-chooser-dlg.c
 +++ b/src/gtk/fm-app-chooser-dlg.c
-@@ -45,7 +45,6 @@
+@@ -45,18 +45,8 @@
  #include "fm-app-chooser-dlg.h"
  #include "fm-app-menu-view.h"
  #include "fm-gtk-utils.h"
 -#include <menu-cache.h>
  #include <gio/gdesktopappinfo.h>
  
- /* support for libmenu-cache 0.4.x */
-@@ -338,7 +337,7 @@ GtkDialog *fm_app_chooser_dlg_new(FmMimeType* mime_type, gboolean can_set_defaul
+-/* support for libmenu-cache 0.4.x */
+-#ifndef MENU_CACHE_CHECK_VERSION
+-# ifdef HAVE_MENU_CACHE_DIR_LIST_CHILDREN
+-#  define MENU_CACHE_CHECK_VERSION(_a,_b,_c) (_a == 0 && _b < 5) /* < 0.5.0 */
+-# else
+-#  define MENU_CACHE_CHECK_VERSION(_a,_b,_c) 0 /* not even 0.4.0 */
+-# endif
+-#endif
+-
+ typedef struct _AppChooserData AppChooserData;
+ struct _AppChooserData
+ {
+@@ -338,7 +328,7 @@ GtkDialog *fm_app_chooser_dlg_new(FmMimeType* mime_type, gboolean can_set_defaul
          gtk_widget_hide(GTK_WIDGET(data->set_default));
      }
  
@@ -19,7 +30,7 @@ index e1bb185..0f400e6 100644
      gtk_tree_view_set_headers_visible(data->apps_view, FALSE);
      gtk_widget_show(GTK_WIDGET(data->apps_view));
      gtk_container_add(scroll, GTK_WIDGET(data->apps_view));
-@@ -418,7 +417,6 @@ GAppInfo* fm_app_chooser_dlg_dup_selected_app(GtkDialog* dlg, gboolean* set_defa
+@@ -418,7 +408,6 @@ GAppInfo* fm_app_chooser_dlg_dup_selected_app(GtkDialog* dlg, gboolean* set_defa
                  /* We need to ensure that no duplicated items are added */
                  if (app_name && app_name[0] && data->mime_type)
                  {
@@ -27,7 +38,7 @@ index e1bb185..0f400e6 100644
                      /* see if the command is already in the list of known apps for this mime-type */
                      GList* apps = g_app_info_get_all_for_type(fm_mime_type_get_type(data->mime_type));
                      GList* l;
-@@ -441,48 +439,29 @@ GAppInfo* fm_app_chooser_dlg_dup_selected_app(GtkDialog* dlg, gboolean* set_defa
+@@ -441,48 +430,29 @@ GAppInfo* fm_app_chooser_dlg_dup_selected_app(GtkDialog* dlg, gboolean* set_defa
                      if(app)
                          goto _out;
  
