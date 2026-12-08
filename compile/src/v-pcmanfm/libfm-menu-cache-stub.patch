@@ -1,0 +1,100 @@
+diff --git a/src/Makefile.am b/src/Makefile.am
+index 1b01297..9e9e072 100644
+--- a/src/Makefile.am
++++ b/src/Makefile.am
+@@ -259,7 +259,6 @@ libfm_la_SOURCES = \
+ 
+ libfm_la_CFLAGS = \
+ 	$(GIO_CFLAGS) \
+-	$(MENU_CACHE_CFLAGS) \
+ 	$(DBUS_CFLAGS) \
+ 	$(EXIF_CFLAGS) \
+ 	-DPACKAGE_DATA_DIR=\""$(datadir)/libfm"\" \
+@@ -268,7 +267,6 @@ libfm_la_CFLAGS = \
+ 
+ libfm_la_LIBADD = \
+ 	$(GIO_LIBS) \
+-	$(MENU_CACHE_LIBS) \
+ 	$(DBUS_LIBS) \
+ 	$(EXIF_LIBS) \
+ 	$(INTLLIBS) \
+@@ -316,13 +314,11 @@ libfm_gtk_la_CFLAGS = \
+ 	-DPACKAGE_UI_DIR=\""$(datadir)/libfm/ui"\" \
+ 	-DPACKAGE_THEME_DIR=\""$(datadir)/libfm/images"\" \
+ 	$(GTK_CFLAGS) \
+-	$(MENU_CACHE_CFLAGS) \
+ 	$(NULL)
+ libfm_gtk3_la_CFLAGS = $(libfm_gtk_la_CFLAGS)
+ 
+ libfm_gtk_la_LIBADD = \
+ 	$(GTK_LIBS) \
+-	$(MENU_CACHE_LIBS) \
+ 	$(INTLLIBS) \
+ 	libfm.la \
+ 	$(NULL)
+@@ -357,14 +353,12 @@ libfm_pref_apps_DEPENDENCIES = \
+ libfm_pref_apps_CFLAGS = \
+ 	-I$(srcdir)/gtk \
+ 	$(GTK_CFLAGS) \
+-	$(MENU_CACHE_CFLAGS) \
+ 	-DPACKAGE_UI_DIR=\""$(datadir)/libfm/ui"\" \
+ 	-DPACKAGE_LOCALE_DIR=\""$(prefix)/$(DATADIRNAME)/locale"\" \
+ 	$(NULL)
+ 
+ libfm_pref_apps_LDADD = \
+ 	$(GTK_LIBS) \
+-	$(MENU_CACHE_LIBS) \
+ 	$(INTLLIBS) \
+ 	libfm.la \
+ 	@LIBFM_GTK_LTLIBRARIES@ \
+diff --git a/src/base/fm-file-info.c b/src/base/fm-file-info.c
+index 3c42112..f5d3faf 100644
+--- a/src/base/fm-file-info.c
++++ b/src/base/fm-file-info.c
+@@ -38,7 +38,9 @@
+ #include <config.h>
+ #endif
+ 
++#ifdef ENABLE_MENU_CACHE
+ #include <menu-cache.h>
++#endif
+ #include "fm-file-info.h"
+ #include <glib.h>
+ #include <glib/gi18n-lib.h>
+@@ -783,6 +785,7 @@ FmFileInfo* fm_file_info_new_from_g_file_data(GFile *gf, GFileInfo *inf, FmPath
+     return fi;
+ }
+ 
++#ifdef ENABLE_MENU_CACHE
+ /**
+  * fm_file_info_set_from_menu_cache_item
+  * @fi: a file info to update
+@@ -842,6 +845,11 @@ FmFileInfo* fm_file_info_new_from_menu_cache_item(FmPath* path, MenuCacheItem* i
+     fm_file_info_set_from_menu_cache_item(fi, item);
+     return fi;
+ }
++#else
++/* 261208: menu-cache stub (OpenWith now uses GIO GAppInfo) */
++void fm_file_info_set_from_menu_cache_item(FmFileInfo* fi, void* item) { (void)fi; (void)item; }
++FmFileInfo* fm_file_info_new_from_menu_cache_item(FmPath* path, void* item) { (void)path; (void)item; return NULL; }
++#endif
+ 
+ static void fm_file_info_clear(FmFileInfo* fi)
+ {
+diff --git a/src/base/fm-file-info.h b/src/base/fm-file-info.h
+index 0c91136..c0b01e6 100644
+--- a/src/base/fm-file-info.h
++++ b/src/base/fm-file-info.h
+@@ -55,10 +55,12 @@ void fm_file_info_set_from_gfileinfo(FmFileInfo* fi, GFileInfo* inf);
+ FmFileInfo *fm_file_info_new_from_g_file_data(GFile *gf, GFileInfo *inf, FmPath *path);
+ void fm_file_info_set_from_g_file_data(FmFileInfo* fi, GFile* gf, GFileInfo* inf);
+ 
++#ifdef ENABLE_MENU_CACHE
+ FmFileInfo* fm_file_info_new_from_menu_cache_item(FmPath* path, struct _MenuCacheItem* item);
+ #ifndef FM_DISABLE_DEPRECATED
+ void fm_file_info_set_from_menu_cache_item(FmFileInfo* fi, struct _MenuCacheItem* item);
+ #endif
++#endif
+ 
+ gboolean fm_file_info_set_from_native_file(FmFileInfo* fi, const char* path, GError** err);
+ FmFileInfo *fm_file_info_new_from_native_file(FmPath *path, const char *path_str, GError **err);

@@ -1,33 +1,5 @@
-diff --git a/src/Makefile.am b/src/Makefile.am
-index 1b01297e..52e1570c 100644
---- a/src/Makefile.am
-+++ b/src/Makefile.am
-@@ -268,7 +268,6 @@ libfm_la_CFLAGS = \
- 
- libfm_la_LIBADD = \
- 	$(GIO_LIBS) \
--	$(MENU_CACHE_LIBS) \
- 	$(DBUS_LIBS) \
- 	$(EXIF_LIBS) \
- 	$(INTLLIBS) \
-@@ -322,7 +321,6 @@ libfm_gtk3_la_CFLAGS = $(libfm_gtk_la_CFLAGS)
- 
- libfm_gtk_la_LIBADD = \
- 	$(GTK_LIBS) \
--	$(MENU_CACHE_LIBS) \
- 	$(INTLLIBS) \
- 	libfm.la \
- 	$(NULL)
-@@ -364,7 +362,6 @@ libfm_pref_apps_CFLAGS = \
- 
- libfm_pref_apps_LDADD = \
- 	$(GTK_LIBS) \
--	$(MENU_CACHE_LIBS) \
- 	$(INTLLIBS) \
- 	libfm.la \
- 	@LIBFM_GTK_LTLIBRARIES@ \
 diff --git a/src/gtk/fm-app-chooser-dlg.c b/src/gtk/fm-app-chooser-dlg.c
-index e1bb185d..0f400e60 100644
+index e1bb185..0f400e6 100644
 --- a/src/gtk/fm-app-chooser-dlg.c
 +++ b/src/gtk/fm-app-chooser-dlg.c
 @@ -45,7 +45,6 @@
@@ -124,7 +96,7 @@ index e1bb185d..0f400e60 100644
                          goto _out;
                  }
 diff --git a/src/gtk/fm-app-menu-view.c b/src/gtk/fm-app-menu-view.c
-index f0ba4358..ac453048 100644
+index f0ba435..b67c858 100644
 --- a/src/gtk/fm-app-menu-view.c
 +++ b/src/gtk/fm-app-menu-view.c
 @@ -22,12 +22,13 @@
@@ -144,7 +116,7 @@ index f0ba4358..ac453048 100644
   */
  
  #ifdef HAVE_CONFIG_H
-@@ -37,170 +38,111 @@
+@@ -37,170 +38,124 @@
  #include "../glib-compat.h"
  #include "fm-app-menu-view.h"
  #include "fm-icon.h"
@@ -220,22 +192,7 @@ index f0ba4358..ac453048 100644
 -#else
 -    for (l = menu_cache_dir_get_children(dir); l != NULL; l = l->next)
 -#endif
-+    gtk_tree_store_append(store, &it, NULL);
-+    gtk_tree_store_set(store, &it, COL_ICON, NULL, COL_TITLE, title, COL_APP, NULL, -1);
-+    return it;
-+}
-+
-+/* 260912: 平铺两组——Recommended（该 mime 已关联）+ Other（其余应用，supports_type 过滤）。
-+   mime_type 为 NULL 时平铺全部应用（无分组）。 */
-+static void populate_store(GtkTreeStore* store, const gchar* mime_type)
-+{
-+    GList *all, *rec = NULL, *l;
-+
-+    if(mime_type)
-+        rec = g_app_info_get_all_for_type(mime_type);
-+
-+    if(rec)
-     {
+-    {
 -        /* Get the menu item. */
 -        MenuCacheItem* item = MENU_CACHE_ITEM(l->data);
 -        switch(menu_cache_item_get_type(item))
@@ -256,38 +213,40 @@ index f0ba4358..ac453048 100644
 -                                   COL_ITEM, item, -1);
 -                if(gicon)
 -                    g_object_unref(gicon);
-+        GtkTreeIter rec_iter, other_iter;
-+        rec_iter = add_group_row(store, _("Recommended"));
-+        for(l = rec; l; l = l->next)
-+            add_app_row(store, &rec_iter, G_APP_INFO(l->data));
-+        g_list_foreach(rec, (GFunc)g_object_unref, NULL);
-+        g_list_free(rec);
++    gtk_tree_store_append(store, &it, NULL);
++    gtk_tree_store_set(store, &it, COL_ICON, NULL, COL_TITLE, title, COL_APP, NULL, -1);
++    return it;
++}
  
 -                if(menu_cache_item_get_type(item) == MENU_CACHE_TYPE_DIR)
 -                    add_menu_items(&it, MENU_CACHE_DIR(item));
 -                break;
-+        other_iter = add_group_row(store, _("Other Applications"));
-+        all = g_app_info_get_all();
-+        for(l = all; l; l = l->next)
-+        {
-+            GAppInfo* app = G_APP_INFO(l->data);
-+            if(!g_app_info_supports_type(app, mime_type))
-+                add_app_row(store, &other_iter, app);
-         }
-+        g_list_foreach(all, (GFunc)g_object_unref, NULL);
-+        g_list_free(all);
+-        }
++/* 260912: 平铺两组——Recommended（该 mime 已关联）+ Other（其余应用，supports_type 过滤）。
++   mime_type 为 NULL 时平铺全部应用（无分组）。 */
++
++/* 261208: g_app_info_supports_type not in glib-2.70; use get_supported_types */
++static gboolean
++_fm_app_info_supports_type(GAppInfo *app, const char *content_type)
++{
++    const char **types = g_app_info_get_supported_types(app);
++    if (!types) return FALSE;
++    for (int i = 0; types[i]; i++) {
++        if (g_strcmp0(types[i], content_type) == 0) return TRUE;
      }
 -#if MENU_CACHE_CHECK_VERSION(0, 4, 0)
 -    g_slist_free_full(list, (GDestroyNotify)menu_cache_item_unref);
 -#endif
--}
--
++    return FALSE;
+ }
+ 
 -#if MENU_CACHE_CHECK_VERSION(0, 4, 0)
 -static void on_menu_cache_reload(MenuCache* mc, gpointer user_data)
 -#else
 -static void on_menu_cache_reload(gpointer mc, gpointer user_data)
 -#endif
--{
++static void populate_store(GtkTreeStore* store, const gchar* mime_type)
+ {
 -    g_return_if_fail(store);
 -    gtk_tree_store_clear(store);
 -#if MENU_CACHE_CHECK_VERSION(0, 4, 0)
@@ -297,12 +256,37 @@ index f0ba4358..ac453048 100644
 -#endif
 -    /* FIXME: preserve original selection */
 -    if(dir)
-+    else
++    GList *all, *rec = NULL, *l;
++
++    if(mime_type)
++        rec = g_app_info_get_all_for_type(mime_type);
++
++    if(rec)
      {
 -        add_menu_items(NULL, dir);
 -#if MENU_CACHE_CHECK_VERSION(0, 4, 0)
 -        menu_cache_item_unref(MENU_CACHE_ITEM(dir));
 -#endif
++        GtkTreeIter rec_iter, other_iter;
++        rec_iter = add_group_row(store, _("Recommended"));
++        for(l = rec; l; l = l->next)
++            add_app_row(store, &rec_iter, G_APP_INFO(l->data));
++        g_list_foreach(rec, (GFunc)g_object_unref, NULL);
++        g_list_free(rec);
++
++        other_iter = add_group_row(store, _("Other Applications"));
++        all = g_app_info_get_all();
++        for(l = all; l; l = l->next)
++        {
++            GAppInfo* app = G_APP_INFO(l->data);
++            if(!_fm_app_info_supports_type(app, mime_type))
++                add_app_row(store, &other_iter, app);
++        }
++        g_list_foreach(all, (GFunc)g_object_unref, NULL);
++        g_list_free(all);
++    }
++    else
++    {
 +        all = g_app_info_get_all();
 +        for(l = all; l; l = l->next)
 +            add_app_row(store, NULL, G_APP_INFO(l->data));
@@ -380,7 +364,7 @@ index f0ba4358..ac453048 100644
  
      render = gtk_cell_renderer_pixbuf_new();
      col = gtk_tree_view_column_new();
-@@ -218,6 +160,19 @@ GtkTreeView *fm_app_menu_view_new(void)
+@@ -218,6 +173,19 @@ GtkTreeView *fm_app_menu_view_new(void)
      return view;
  }
  
@@ -400,7 +384,7 @@ index f0ba4358..ac453048 100644
  /**
   * fm_app_menu_view_dup_selected_app
   * @view: a widget
-@@ -225,49 +180,34 @@ GtkTreeView *fm_app_menu_view_new(void)
+@@ -225,49 +193,34 @@ GtkTreeView *fm_app_menu_view_new(void)
   * Retrieves selected application from the widget.
   * The returned data should be freed with g_object_unref() after usage.
   *
@@ -429,10 +413,10 @@ index f0ba4358..ac453048 100644
   *
 - * Retrieves name of selected application from the widget.
 - * The returned data should be freed with g_free() after usage.
+- *
+- * Before 1.0.0 this call had name fm_app_menu_view_get_selected_app_desktop_id.
 + * Retrieves id of selected application from the widget.
   *
-- * Before 1.0.0 this call had name fm_app_menu_view_get_selected_app_desktop_id.
-- *
 - * Returns: (transfer full): selected application name.
 + * Returns: (transfer full): application id.
   *
@@ -458,14 +442,14 @@ index f0ba4358..ac453048 100644
      }
      return id;
  }
-@@ -277,39 +217,29 @@ char* fm_app_menu_view_dup_selected_app_desktop_id(GtkTreeView* view)
+@@ -277,39 +230,29 @@ char* fm_app_menu_view_dup_selected_app_desktop_id(GtkTreeView* view)
   * @view: a widget
   *
   * Retrieves file path to selected application from the widget.
 - * The returned data should be freed with g_free() after usage.
-  *
-- * Before 1.0.0 this call had name fm_app_menu_view_get_selected_app_desktop_file.
 - *
+- * Before 1.0.0 this call had name fm_app_menu_view_get_selected_app_desktop_file.
+  *
 - * Returns: (transfer full): path to selected application file.
 + * Returns: (transfer full): path to selected application file, or %NULL.
   *
@@ -507,7 +491,7 @@ index f0ba4358..ac453048 100644
   * The returned data should be freed with fm_path_unref() after usage.
   *
   * Returns: (transfer full): path to selected application file.
-@@ -318,23 +248,10 @@ char* fm_app_menu_view_dup_selected_app_desktop_file_path(GtkTreeView* view)
+@@ -318,23 +261,10 @@ char* fm_app_menu_view_dup_selected_app_desktop_file_path(GtkTreeView* view)
   */
  FmPath * fm_app_menu_view_dup_selected_app_desktop_path(GtkTreeView* view)
  {
@@ -535,7 +519,7 @@ index f0ba4358..ac453048 100644
  }
  
  /**
-@@ -342,7 +259,7 @@ FmPath * fm_app_menu_view_dup_selected_app_desktop_path(GtkTreeView* view)
+@@ -342,7 +272,7 @@ FmPath * fm_app_menu_view_dup_selected_app_desktop_path(GtkTreeView* view)
   * @view: a widget
   * @it: tree iterator
   *
@@ -544,7 +528,7 @@ index f0ba4358..ac453048 100644
   *
   * Returns: %TRUE if item is an application.
   *
-@@ -350,12 +267,14 @@ FmPath * fm_app_menu_view_dup_selected_app_desktop_path(GtkTreeView* view)
+@@ -350,12 +280,14 @@ FmPath * fm_app_menu_view_dup_selected_app_desktop_path(GtkTreeView* view)
   */
  gboolean fm_app_menu_view_is_item_app(GtkTreeView* view, GtkTreeIter* it)
  {
@@ -564,7 +548,7 @@ index f0ba4358..ac453048 100644
  }
  
 diff --git a/src/gtk/fm-app-menu-view.h b/src/gtk/fm-app-menu-view.h
-index b60afa59..5c9402f9 100644
+index b60afa5..be55a68 100644
 --- a/src/gtk/fm-app-menu-view.h
 +++ b/src/gtk/fm-app-menu-view.h
 @@ -28,7 +28,7 @@
@@ -572,7 +556,7 @@ index b60afa59..5c9402f9 100644
  G_BEGIN_DECLS
  
 -GtkTreeView* fm_app_menu_view_new(void);
-+GtkTreeView* fm_app_menu_view_new(const gchar* mime_type);
++GtkTreeView* fm_app_menu_view_new(const gchar *mime_type);
  
  GAppInfo* fm_app_menu_view_dup_selected_app(GtkTreeView* view);
  
