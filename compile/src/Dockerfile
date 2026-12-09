@@ -626,7 +626,11 @@ RUN \
   # rm -rf /rootfs${STATIC}/exif; \
   # rm -rf /rootfs${STATIC}/xfce; \
   # rm -rf /rootfs${STATIC}/pcmanfm; \
+  rm -rf /rootfs${STATIC}/engrampa; \
   rm -rf /rootfs${STATIC}/temp1; \
+  rm -rf /rootfs${STATIC}/static; \
+  rm -rf /rootfs${STATIC}/.cache; \
+  rm -rf /rootfs${STATIC}/.logs; \
   \
   find /rootfs${STATIC} -type f |sort |wc; \
   du -sh /rootfs${STATIC}/*; \
@@ -674,7 +678,7 @@ COPY --from=gpicview ${STATIC} /tmp${STATIC}
 COPY --from=clipit ${STATIC} /tmp${STATIC}
 COPY --from=dbus ${STATIC} /tmp${STATIC}
 # COPY --from=ibus ${STATIC} /tmp${STATIC}
-COPY --from=base /tmp/NOCACHE /tmp/
+COPY --from=basemm /tmp/Lib.BUILDDATE /tmp${STATIC}/.Lib.BUILDDATE
 # report-app.sh: 集成后应用产物分析报告（view02 调用，判 new/old）。集成段为裸 alpine，无 /src，须单独 COPY。
 COPY ./src/report-app.sh /usr/local/bin/report-app.sh
 
@@ -688,7 +692,9 @@ RUN rm -rf  /rootfs/bin /rootfs/sbin;
 # 2026-11-30(2.9 定案): app-new 事后滤掉逐组件 `-- SKIP <c> (EX_REPORT_APP)` 行；表头/汇总 EXCLUDED 保留(2.9 ③)。
 #   old 报告不过滤(保留 SKIP 记录)；report-app.sh 零改动。LIB-SKIP/SKIP-JUNK 是 SKIP- 不受影响。
 RUN \
-  # clear newItem from old
+  # new: clear emp (if non .buildinfo.txt)
+  ls /tmp${STATIC}/ |while read one; do test -f /tmp${STATIC}/$one/.buildinfo.txt || rm -rf /tmp${STATIC}/$one; done; \
+  # old: clear newItem
   ls /tmp${STATIC}/ |while read one; do rm -rf /rootfs${STATIC}/$one; done; \
   # new
   S=/tmp${STATIC}; RPT=$S/.report; mkdir -p $RPT; \
@@ -699,17 +705,18 @@ RUN \
   ls -d $S/*/ 2>/dev/null | sed "s#^$S/##; s#/\$##" | sort > /tmp/.old.txt; \
   sh /usr/local/bin/report-app.sh amd64 $S > $RPT/app-old.txt 2>&1; \
   \
-  NEWLIST=$(paste -sd, /tmp/.new.txt); \
-  OLDLIST=$(paste -sd, /tmp/.old.txt); \
-  echo "[report] BUILDID=$BUILDID"; echo "[report] NEW=[$NEWLIST]"; echo "[report] OLD=[$OLDLIST]"; \
-  echo "[report] app-new: $(tail -1 $RPT/app-new.txt)"; \
-  echo "[report] app-old: $(tail -1 $RPT/app-old.txt)"; \
-  \
   # copy new>old
-  cp -a /tmp${STATIC} /rootfs${STATIC}; \
+  \cp -a /tmp${STATIC}/. /rootfs${STATIC}/; \
   find /rootfs${STATIC} -type f |sort |wc; \
   du -sh /rootfs${STATIC}/*; \
-  cat /tmp/NOCACHE;
+  # touch if not exist
+  f=/rootfs${STATIC}/.Lib.BUILDDATE; touch $f; cat $f; \
+  \
+  NEWLIST=$(paste -sd, /tmp/.new.txt); \
+  OLDLIST=$(paste -sd, /tmp/.old.txt); \
+  (echo "[report] BUILDID=$BUILDID"; echo "[report] NEW=[$NEWLIST]"; echo "[report] OLD=[$OLDLIST]"; \
+  echo "[report] app-new: $(tail -1 $RPT/app-new.txt)"; \
+  echo "[report] app-old: $(tail -1 $RPT/app-old.txt)";) |tee /rootfs${STATIC}/.App.BUILDINFO;
   ####FF.new/old mixed in /rootfs/
   # S=/rootfs${STATIC}; RPT=$S/.report; mkdir -p $RPT; \
   # ls -d $S/*/ 2>/dev/null | sed "s#^$S/##; s#/\$##" | sort > /tmp/.full.txt; \
@@ -725,8 +732,9 @@ RUN \
   # echo "[report] app-old: $(tail -1 $RPT/app-old.txt)"
 
 FROM registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:library--alpine---3.13.12
+ENV STATIC=/usr/local/static
 COPY --from=merge /rootfs${STATIC} /rootfs${STATIC}
-
+WORKDIR /rootfs/${STATIC}
 # Set multiple labels at once, author,builtdate
 ARG BUILDDATE
 LABEL \
