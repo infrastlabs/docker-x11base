@@ -27,7 +27,16 @@
   - [11170850-selected-app-use.md](11170850-selected-app-use.md) 【gpicview/pcmanfm/geany 升级、xfce4/tint2/rofi 版本评估】
   - [11170851-selected-app-modifyA.md](11170851-selected-app-modifyA.md) 【gsm 界面改造、dbus/dunst 串接、pasystray 托盘通知】
   - [11241240-v-oth-impl03.md](11241240-v-oth-impl03.md) 【clipit 剪贴板托盘静态化、xdotool 连带】
+  - [11241320-multiarch-buildSpeed.md](11241320-multiarch-buildSpeed.md) 【buildx 多架构慢、qemu 优化、交叉编译参考、xx 改造起由】
+  - [11241321-cross-xx01.md](11241321-cross-xx01.md) 【xx 交叉编译改造、方案二进展、方案一剩余适配】
+  - [11241322-cross-gtk.md](11241322-cross-gtk.md) 【CI 交叉实跑：xdpyprobe/GTK2 应用/并行构建/源码树互踩】
+  - [11280955-cross-check01.md](11280955-cross-check01.md) 【全量组件清单分架构核对、report-app.sh 集成产物分析】
   - [11291300-scrot-notify-annotate.md](11291300-scrot-notify-annotate.md) 【scrot 截图组件解析、截图后程序内部集成通知库、截图+标注/纯图片标注工具选型】
+
+- **12 月**
+  - [12011225-v-oth-impl02-ibusC.md](12011225-v-oth-impl02-ibusC.md) 【ibus 客户端/服务端进度盘点、现况总结与待办】
+  - [12031550-cross-check02.md](12031550-cross-check02.md) 【alpine-compile-3 armv7 校验、dbus-arch-deps.h 缺失根因、库安装路径修正】
+  - [12080935-selected-app-modifyB.md](12080935-selected-app-modifyB.md) 【pcmanfm OpenWith 换 GAppInfo、评估/实施/CI 收口】
 
 ---
 
