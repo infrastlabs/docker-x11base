@@ -4,8 +4,8 @@ FROM ${REPO}infrastlabs/x11-base:alpine-builder AS base
 # FROM infrastlabs/x11-base:builder AS base
   ARG TARGETPLATFORM
   ENV CACHE=/usr/local/static/.cache
-  ARG NOCACHE
-  RUN echo "NOCACHE.gtk=${NOCACHE}" > /tmp/NOCACHE; \
+  ARG BUILDDATE
+  RUN echo "BUILDDATE.gtk=${BUILDDATE}" > /tmp/Lib.BUILDDATE; \
     sed -i 's|http://mirrors.ustc.edu.cn|https://mirrors.tuna.tsinghua.edu.cn|g' /etc/apk/repositories; \
     apk update; apk add gawk git;
   # COPY --from=compile /rootfs${CACHE} ${CACHE}
