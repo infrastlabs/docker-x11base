@@ -107,8 +107,6 @@ FROM scratch AS res
 # ARG COMPILE_IMG=alpine-compile
 # FROM registry.cn-shenzhen.aliyuncs.com/infrastlabs/x11-base:${COMPILE_IMG} AS bin2
 FROM ${REPO}infrastlabs/x11-base:${COMPILE_IMG} AS bin2
-  # ARG NOCACHE
-  # RUN echo "NOCACHE=${NOCACHE}" > /rootfs/NOCACHE.txt; 
 FROM --platform=linux/amd64 registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:library--alpine---3.13.12 AS files1
   # files1: 三方文件, files2: src编译
   # xz-utils > xz
@@ -273,7 +271,6 @@ FROM registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:library--alpine---3.13.12
   # ADD src/bin /rootfs/usr/bin
   ADD src/etc /rootfs/etc
   RUN chmod +x /rootfs/*.sh;
-  # DO: build-arg NOCACHE=$rand.time
   ARG NOCACHE
   RUN echo "NOCACHE=${NOCACHE}"; \
     dst=/rootfs/usr/local/static/.dotfiles; \
@@ -318,8 +315,6 @@ RUN echo 123; \
 COPY --from=files1 /rootfs /rootfs/files1
 COPY --from=files2 /rootfs /rootfs/files2
 COPY --from=res / /rootfs/res_ubt_share
-# 261115: 带 base 构建标记(NOCACHE.gtk=<时间>)进部署镜像，便于对应当时 base
-COPY --from=bin2 /tmp/NOCACHE /tmp/
 
 ENV \
   TERM=xterm \
