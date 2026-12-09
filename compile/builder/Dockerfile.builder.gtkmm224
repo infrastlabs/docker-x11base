@@ -4,8 +4,8 @@ FROM ${REPO}infrastlabs/x11-base:alpine-builder-gtk224-2 AS base
 # FROM infrastlabs/x11-base:builder AS base
   ARG TARGETPLATFORM
   ENV CACHE=/usr/local/static/.cache
-  ARG NOCACHE
-  RUN echo "NOCACHE.gtkmm=${NOCACHE}" >> /tmp/NOCACHE; \
+  ARG BUILDDATE
+  RUN echo "BUILDDATE.gtkmm=${BUILDDATE}" >> /tmp/Lib.BUILDDATE; \
     apk update; apk add icu-static icu-dev libjpeg-turbo-static jpeg-dev;
   # COPY --from=compile /rootfs${CACHE} ${CACHE}
   COPY ./tarsrc /tarsrc
