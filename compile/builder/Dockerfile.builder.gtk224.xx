@@ -5,7 +5,6 @@ FROM ${REPO}infrastlabs/x11-base:alpine-builder AS base
 # 原 native 版见 Dockerfile.builder.gtk224(跑 bash /src/u-gtk/build.sh b_deps 建 amd64 gtk2)
   ARG TARGETPLATFORM
   ENV CACHE=/usr/local/static/.cache
-  ARG NOCACHE
   # 并行开关: 0=串行(默认, 本机 1.9Gi 安全); 1=并行(仅 CI/大内存, 需 --build-arg PARALLEL_BUILD=1)
   #   并行注意: ①3 路 b_deps 峰值内存高(每路编译整条 gtk2 栈), 本机 OOM 风险;
   #   ②apk 并行【实测无冲突】(2026-11-26): cross xx-apk 自带 /var/lock/xx-apk flock 全局互斥(arm64/armv7 互串);
@@ -21,7 +20,8 @@ FROM ${REPO}infrastlabs/x11-base:alpine-builder AS base
   # 要构建的架构列表(空格分隔)——一行切换调试: 全量 "amd64 arm64 armv7", 单架构 "armv7"/"arm64" 等。
   #   armv7 在下方 RUN 内 sed 转译为 arm/v7(TARGETPLATFORM 用), tag=arm-v7; 调用时也可 --build-arg ARCHS="armv7"。
   ARG ARCHS="amd64,arm64,armv7"
-  RUN echo "NOCACHE.gtk.xx=${NOCACHE}" > /tmp/NOCACHE; \
+  ARG BUILDDATE
+  RUN echo "BUILDDATE.gtk.xx=${BUILDDATE}" > /tmp/Lib.BUILDDATE; \
     sed -i 's|http://mirrors.ustc.edu.cn|https://mirrors.aliyun.com|g' /etc/apk/repositories; \
     apk update; apk add gawk git;
   COPY ./tarsrc /tarsrc
