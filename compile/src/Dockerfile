@@ -47,7 +47,7 @@ RUN mkdir -p $TARGETPATH; \
   # https://blog.csdn.net/sodaloveer/article/details/127727729 #wait并行
   test "yes" != "$COMPILE_TIGER" && exit 0 || echo doMake; \
   sh /src/x-tigervnc/build.sh b_deps; \
-  sh /src/x-tigervnc/build.sh b_tiger; \
+  sh /src/x-tigervnc/build.sh tigervnc; \
   \
   find ${TARGETPATH} -type f |grep -E "/bin|/sbin" |sort |head -3
   # xx-verify --static ${TARGETPATH}/bin/Xvnc; \
@@ -600,6 +600,9 @@ FROM ${REPO}infrastlabs/x11-base:${COMPILE_IMG} AS ff
 # FROM registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:library--alpine---3.15 #not-exist
 FROM registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:library--alpine---3.13.12 as merge
 ARG BUILDID
+# TARGETPLATFORM: view02 report-app.sh 需按真实目标架构判 e_machine（amd64=62/arm64=183/arm/v7=40）。
+#   buildx(CI) 注入真实平台；本地 docker build 未注入时回落 amd64（见下方 RARCH）。
+ARG TARGETPLATFORM
 ENV BUILDID=${BUILDID}
 ENV STATIC=/usr/local/static
 WORKDIR ${STATIC}
@@ -611,35 +614,7 @@ RUN export domain="mirrors.ustc.edu.cn"; \
   # apk update; apk add upx; upx -V
 
 # Add files.
-# COPY --link --from=tigervnc /tmp/tigervnc-install/usr/bin/Xvnc /rootfs/usr/bin/
 COPY --from=ff /rootfs /rootfs
-
-# view01
-# find |while read one; do md5sum..; echo "$md5|$one" > list-$rq-f.txt; done
-RUN \
-  # clear old
-  # rm -rf /rootfs${STATIC}/gsn; \
-  # rm -rf /rootfs${STATIC}/gtop; \
-  # rm -rf /rootfs${STATIC}/wnck; \
-  # rm -rf /rootfs${STATIC}/dbus; \
-  # rm -rf /rootfs${STATIC}/dbus-glib; \
-  # rm -rf /rootfs${STATIC}/exif; \
-  # rm -rf /rootfs${STATIC}/xfce; \
-  # rm -rf /rootfs${STATIC}/pcmanfm; \
-  rm -rf /rootfs${STATIC}/engrampa; \
-  rm -rf /rootfs${STATIC}/temp1; \
-  rm -rf /rootfs${STATIC}/static; \
-  rm -rf /rootfs${STATIC}/.cache; \
-  rm -rf /rootfs${STATIC}/.logs; \
-  \
-  find /rootfs${STATIC} -type f |sort |wc; \
-  du -sh /rootfs${STATIC}/*; \
-  exit 0;
-
-# CARE!! dirty clear;
-# RUN rm -rf /rootfs${STATIC}/tigervnc
-# RUN rm -rf /rootfs${STATIC}/xrdp
-# RUN rm -rf /rootfs/usr/local/xrdp /rootfs/usr/local/tigervnc
 # stages: 未用到的stage,会跳过构建
 COPY --from=tiger ${STATIC} /tmp${STATIC}
 COPY --from=xrdp ${STATIC} /tmp${STATIC}
@@ -685,6 +660,30 @@ COPY ./src/report-app.sh /usr/local/bin/report-app.sh
 # clear lib,share/man; create links: (ubt/deb: bin> /usr/bin)
 RUN rm -rf  /rootfs/bin /rootfs/sbin;
 # RUN rm -rf ${STATIC}; ln -s /rootfs${STATIC} ${STATIC}
+
+
+# view01
+# find |while read one; do md5sum..; echo "$md5|$one" > list-$rq-f.txt; done
+RUN \
+  # CARE!! dirty clear;
+  # rm -rf /rootfs${STATIC}/gsn; \
+  # rm -rf /rootfs${STATIC}/gtop; \
+  # rm -rf /rootfs${STATIC}/wnck; \
+  # rm -rf /rootfs${STATIC}/dbus; \
+  # rm -rf /rootfs${STATIC}/dbus-glib; \
+  # rm -rf /rootfs${STATIC}/exif; \
+  # rm -rf /rootfs${STATIC}/xfce; \
+  # rm -rf /rootfs${STATIC}/pcmanfm; \
+  # rm -rf /rootfs${STATIC}/engrampa; \
+  # rm -rf /rootfs${STATIC}/temp1; \
+  # rm -rf /rootfs${STATIC}/static; \
+  \
+  rm -rf /rootfs${STATIC}/.cache; \
+  # rm -rf /rootfs${STATIC}/.logs; \
+  \
+  find /rootfs${STATIC} -type f |sort |wc; \
+  du -sh /rootfs${STATIC}/*; \
+  exit 0;
 # view02
 # RUN find /rootfs${STATIC} -type f |sort
 # 2026-11-30(2.7 定案): 两份报告统一在此出。BUILDID 判 new/old，EX_REPORT_APP 双向互补，report-app.sh 零改动。
@@ -692,6 +691,8 @@ RUN rm -rf  /rootfs/bin /rootfs/sbin;
 # 2026-11-30(2.9 定案): app-new 事后滤掉逐组件 `-- SKIP <c> (EX_REPORT_APP)` 行；表头/汇总 EXCLUDED 保留(2.9 ③)。
 #   old 报告不过滤(保留 SKIP 记录)；report-app.sh 零改动。LIB-SKIP/SKIP-JUNK 是 SKIP- 不受影响。
 RUN \
+  # 架构：buildx 注入 TARGETPLATFORM（linux/arm64→arm64、linux/arm/v7→arm/v7）；未注入回落 amd64
+  RARCH=${TARGETPLATFORM##linux/}; RARCH=${RARCH:-amd64}; \
   # new: clear emp (if non .buildinfo.txt)
   ls /tmp${STATIC}/ |while read one; do test -f /tmp${STATIC}/$one/.buildinfo.txt || rm -rf /tmp${STATIC}/$one; done; \
   # old: clear newItem
@@ -699,13 +700,13 @@ RUN \
   # new
   S=/tmp${STATIC}; RPT=$S/.report; mkdir -p $RPT; \
   ls -d $S/*/ 2>/dev/null | sed "s#^$S/##; s#/\$##" | sort > /tmp/.new.txt; \
-  sh /usr/local/bin/report-app.sh amd64 $S > $RPT/app-new.txt 2>&1; \
+  sh /usr/local/bin/report-app.sh $RARCH $S > $RPT/app-new.txt 2>&1; \
   # old
   S=/rootfs${STATIC}; RPT=$S/.report; mkdir -p $RPT; \
   ls -d $S/*/ 2>/dev/null | sed "s#^$S/##; s#/\$##" | sort > /tmp/.old.txt; \
-  sh /usr/local/bin/report-app.sh amd64 $S > $RPT/app-old.txt 2>&1; \
+  sh /usr/local/bin/report-app.sh $RARCH $S > $RPT/app-old.txt 2>&1; \
   \
-  # copy new>old
+  # copy new>old; view02
   \cp -a /tmp${STATIC}/. /rootfs${STATIC}/; \
   find /rootfs${STATIC} -type f |sort |wc; \
   du -sh /rootfs${STATIC}/*; \
