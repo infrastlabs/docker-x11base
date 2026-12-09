@@ -15,7 +15,6 @@ export CXX=xx-clang++
 
 # params
 test -z "$TARGETPATH" && export TARGETPATH=/usr/local/static/.temp1 #/opt/base
-test -z "$CONSOLE_LOG" && export CONSOLE_LOG=yes
 # export GITHUB=https://hub.njuu.cf # nuaa, yzuu, njuu
 test -z "$GITHUB" && export GITHUB=https://github.com 
 # https://blog.csdn.net/Zxiuping/article/details/120764834
@@ -257,7 +256,6 @@ function oneBuild(){
     # env |sort #view
     echo -e "\n$1, start building.."
     begin_time="`gawk 'BEGIN{print systime()}'`"; export logfile=$LOGS/oneBuild-$1.log
-    test "yes" == "$CONSOLE_LOG" && echo CONSOLE_LOG=yes || echo CONSOLE_LOG=no
     # 2026-11-12 方案A: 复用 doExec 拿精确 rc + 白名单实时回显 + 分层日志($LOGS/doExec/<caller>/)。
     # doExec 内部 ( set +e; $1; ... ) 保方法块失败继续跑完(行为与旧版一致, 非 set -e 即停);
     # 保留 oneBuild 的产物清单(find TARGETPATH) + err/pass 判定 + 耗时; 失败 tail doExec 实际日志。
