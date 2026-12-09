@@ -597,23 +597,31 @@ b_deps)
     doExec bash /src/x-tigervnc/build.sh libxshmfence &
     wait
     doExec_check || exit 1
-    ;;
-b_tiger)
+    
     doExec_mark "x-tigervnc b_tiger grp"
-    doExec bash /src/x-tigervnc/build.sh tigervnc &
+    # doExec bash /src/x-tigervnc/build.sh tigervnc &
     doExec bash /src/x-tigervnc/build.sh xkb &
     doExec bash /src/x-tigervnc/build.sh xkbcomp &
     wait
     doExec_check || exit 1
     ;;
+# b_tiger) ##split: b_deps + oneBuild.tigervnc(for .buildinfo.txt)
+#     doExec_mark "x-tigervnc b_tiger grp"
+#     doExec bash /src/x-tigervnc/build.sh tigervnc &
+#     doExec bash /src/x-tigervnc/build.sh xkb &
+#     doExec bash /src/x-tigervnc/build.sh xkbcomp &
+#     wait
+#     doExec_check || exit 1
+#     ;;
 *) #compile
     # POSIX sh: 函数不跨 subshell 继承。doExec 调 bash /src/...build.sh <func> 时，
     # 子进程里函数定义在脚本顶层已就位，直接调即可（避免 doExec→oneBuild→doExec 循环）。
-    if type "$1" 2>/dev/null | grep -q function; then
-      "$1"
-    else
-      oneBuild $1
-    fi
+    #if type "$1" 2>/dev/null | grep -q function; then
+    #  "$1"
+    #else
+    #  oneBuild $1
+    #fi
+    oneBuild $1
     ;;          
 esac
 exit 0
