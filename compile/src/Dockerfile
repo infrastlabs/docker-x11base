@@ -598,7 +598,7 @@ ARG REPO=
 FROM ${REPO}infrastlabs/x11-base:${COMPILE_IMG} AS ff
 # FROM alpine:3.15
 # FROM registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:library--alpine---3.15 #not-exist
-FROM registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:library--alpine---3.13.12
+FROM registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:library--alpine---3.13.12 as merge
 ARG BUILDID
 ENV BUILDID=${BUILDID}
 ENV STATIC=/usr/local/static
@@ -637,72 +637,95 @@ RUN \
 # RUN rm -rf /rootfs${STATIC}/xrdp
 # RUN rm -rf /rootfs/usr/local/xrdp /rootfs/usr/local/tigervnc
 # stages: 未用到的stage,会跳过构建
-COPY --from=tiger ${STATIC} /rootfs${STATIC}
-COPY --from=xrdp ${STATIC} /rootfs${STATIC}
-COPY --from=x11vnc ${STATIC} /rootfs${STATIC}
-COPY --from=dropbear ${STATIC} /rootfs${STATIC}
-COPY --from=fluxbox ${STATIC} /rootfs${STATIC}
-COPY --from=openbox ${STATIC} /rootfs${STATIC}
-COPY --from=suckless ${STATIC} /rootfs${STATIC}
-COPY --from=xcompmgr ${STATIC} /rootfs${STATIC}
-COPY --from=perp ${STATIC} /rootfs${STATIC}
-COPY --from=misc ${STATIC} /rootfs${STATIC}
+COPY --from=tiger ${STATIC} /tmp${STATIC}
+COPY --from=xrdp ${STATIC} /tmp${STATIC}
+COPY --from=x11vnc ${STATIC} /tmp${STATIC}
+COPY --from=dropbear ${STATIC} /tmp${STATIC}
+COPY --from=fluxbox ${STATIC} /tmp${STATIC}
+COPY --from=openbox ${STATIC} /tmp${STATIC}
+COPY --from=suckless ${STATIC} /tmp${STATIC}
+COPY --from=xcompmgr ${STATIC} /tmp${STATIC}
+COPY --from=perp ${STATIC} /tmp${STATIC}
+COPY --from=misc ${STATIC} /tmp${STATIC}
 # 
-COPY --from=hsetroot ${STATIC} /rootfs${STATIC}
-COPY --from=scrot ${STATIC} /rootfs${STATIC}
-COPY --from=tint2 ${STATIC} /rootfs${STATIC}
-COPY --from=feh ${STATIC} /rootfs${STATIC}
-COPY --from=xlunch ${STATIC} /rootfs${STATIC}
+COPY --from=hsetroot ${STATIC} /tmp${STATIC}
+COPY --from=scrot ${STATIC} /tmp${STATIC}
+COPY --from=tint2 ${STATIC} /tmp${STATIC}
+COPY --from=feh ${STATIC} /tmp${STATIC}
+COPY --from=xlunch ${STATIC} /tmp${STATIC}
 # CARE!! dirty clear;
 # RUN rm -rf /rootfs${STATIC}/tint2
 # 
-COPY --from=xbindkeys ${STATIC} /rootfs${STATIC}
-COPY --from=xrandr ${STATIC} /rootfs${STATIC}
-COPY --from=dunst ${STATIC} /rootfs${STATIC}
-COPY --from=rofi ${STATIC} /rootfs${STATIC}
-COPY --from=pulseaudio ${STATIC} /rootfs${STATIC}
-COPY --from=pasystray ${STATIC} /rootfs${STATIC}
-COPY --from=pavucontrol ${STATIC} /rootfs${STATIC}
-COPY --from=sysmonitor ${STATIC} /rootfs${STATIC}
+COPY --from=xbindkeys ${STATIC} /tmp${STATIC}
+COPY --from=xrandr ${STATIC} /tmp${STATIC}
+COPY --from=dunst ${STATIC} /tmp${STATIC}
+COPY --from=rofi ${STATIC} /tmp${STATIC}
+COPY --from=pulseaudio ${STATIC} /tmp${STATIC}
+COPY --from=pasystray ${STATIC} /tmp${STATIC}
+COPY --from=pavucontrol ${STATIC} /tmp${STATIC}
+COPY --from=sysmonitor ${STATIC} /tmp${STATIC}
 # 
-COPY --from=lxde ${STATIC} /rootfs${STATIC}
-COPY --from=pcmanfm ${STATIC} /rootfs${STATIC}
-COPY --from=xfce4 ${STATIC} /rootfs${STATIC}
-COPY --from=geany ${STATIC} /rootfs${STATIC}
-COPY --from=engrampa ${STATIC} /rootfs${STATIC}
-COPY --from=gpicview ${STATIC} /rootfs${STATIC}
-COPY --from=clipit ${STATIC} /rootfs${STATIC}
-COPY --from=dbus ${STATIC} /rootfs${STATIC}
-# COPY --from=ibus ${STATIC} /rootfs${STATIC}
+COPY --from=lxde ${STATIC} /tmp${STATIC}
+COPY --from=pcmanfm ${STATIC} /tmp${STATIC}
+COPY --from=xfce4 ${STATIC} /tmp${STATIC}
+COPY --from=geany ${STATIC} /tmp${STATIC}
+COPY --from=engrampa ${STATIC} /tmp${STATIC}
+COPY --from=gpicview ${STATIC} /tmp${STATIC}
+COPY --from=clipit ${STATIC} /tmp${STATIC}
+COPY --from=dbus ${STATIC} /tmp${STATIC}
+# COPY --from=ibus ${STATIC} /tmp${STATIC}
 COPY --from=base /tmp/NOCACHE /tmp/
 # report-app.sh: 集成后应用产物分析报告（view02 调用，判 new/old）。集成段为裸 alpine，无 /src，须单独 COPY。
 COPY ./src/report-app.sh /usr/local/bin/report-app.sh
 
 # clear lib,share/man; create links: (ubt/deb: bin> /usr/bin)
 RUN rm -rf  /rootfs/bin /rootfs/sbin;
+# RUN rm -rf ${STATIC}; ln -s /rootfs${STATIC} ${STATIC}
 # view02
 # RUN find /rootfs${STATIC} -type f |sort
 # 2026-11-30(2.7 定案): 两份报告统一在此出。BUILDID 判 new/old，EX_REPORT_APP 双向互补，report-app.sh 零改动。
 #   app-new = 本轮重建(build_id==$BUILDID)；app-old = 全量 − new。原 find|wc / du / NOCACHE 保留，往后追加。
 # 2026-11-30(2.9 定案): app-new 事后滤掉逐组件 `-- SKIP <c> (EX_REPORT_APP)` 行；表头/汇总 EXCLUDED 保留(2.9 ③)。
 #   old 报告不过滤(保留 SKIP 记录)；report-app.sh 零改动。LIB-SKIP/SKIP-JUNK 是 SKIP- 不受影响。
-RUN find /rootfs${STATIC} -type f |sort |wc; \
-  du -sh /rootfs${STATIC}/*; \
-  cat /tmp/NOCACHE; \
-  \
+RUN \
+  # clear newItem from old
+  ls /tmp${STATIC}/ |while read one; do rm -rf /rootfs${STATIC}/$one; done; \
+  # new
+  S=/tmp${STATIC}; RPT=$S/.report; mkdir -p $RPT; \
+  ls -d $S/*/ 2>/dev/null | sed "s#^$S/##; s#/\$##" | sort > /tmp/.new.txt; \
+  sh /usr/local/bin/report-app.sh amd64 $S > $RPT/app-new.txt 2>&1; \
+  # old
   S=/rootfs${STATIC}; RPT=$S/.report; mkdir -p $RPT; \
-  ls -d $S/*/ 2>/dev/null | sed "s#^$S/##; s#/\$##" | sort > /tmp/.full.txt; \
-  grep -l "build_id=$BUILDID" $S/*/.buildinfo.txt 2>/dev/null | sed "s#^$S/##; s#/.buildinfo.txt\$##" | sort -u > /tmp/.new.txt; \
-  NEWLIST=$(paste -sd, /tmp/.new.txt); \
-  OLDLIST=$(comm -23 /tmp/.full.txt /tmp/.new.txt | paste -sd,); \
-  echo "[report] BUILDID=$BUILDID"; echo "[report] NEW=[$NEWLIST]"; echo "[report] OLD=[$OLDLIST]"; \
+  ls -d $S/*/ 2>/dev/null | sed "s#^$S/##; s#/\$##" | sort > /tmp/.old.txt; \
+  sh /usr/local/bin/report-app.sh amd64 $S > $RPT/app-old.txt 2>&1; \
   \
-  EX_REPORT_APP="$OLDLIST" sh /usr/local/bin/report-app.sh amd64 $S > $RPT/app-new.txt 2>&1; \
-  grep -v 'SKIP .*EX_REPORT_APP' $RPT/app-new.txt > $RPT/.t && mv $RPT/.t $RPT/app-new.txt; \
-  EX_REPORT_APP="$NEWLIST" sh /usr/local/bin/report-app.sh amd64 $S > $RPT/app-old.txt 2>&1; \
+  NEWLIST=$(paste -sd, /tmp/.new.txt); \
+  OLDLIST=$(paste -sd, /tmp/.old.txt); \
+  echo "[report] BUILDID=$BUILDID"; echo "[report] NEW=[$NEWLIST]"; echo "[report] OLD=[$OLDLIST]"; \
   echo "[report] app-new: $(tail -1 $RPT/app-new.txt)"; \
-  echo "[report] app-old: $(tail -1 $RPT/app-old.txt)"
-# RUN rm -rf ${STATIC}; ln -s /rootfs${STATIC} ${STATIC}
+  echo "[report] app-old: $(tail -1 $RPT/app-old.txt)"; \
+  \
+  # copy new>old
+  cp -a /tmp${STATIC} /rootfs${STATIC}; \
+  find /rootfs${STATIC} -type f |sort |wc; \
+  du -sh /rootfs${STATIC}/*; \
+  cat /tmp/NOCACHE;
+  ####FF.new/old mixed in /rootfs/
+  # S=/rootfs${STATIC}; RPT=$S/.report; mkdir -p $RPT; \
+  # ls -d $S/*/ 2>/dev/null | sed "s#^$S/##; s#/\$##" | sort > /tmp/.full.txt; \
+  # grep -l "build_id=$BUILDID" $S/*/.buildinfo.txt 2>/dev/null | sed "s#^$S/##; s#/.buildinfo.txt\$##" | sort -u > /tmp/.new.txt; \
+  # NEWLIST=$(paste -sd, /tmp/.new.txt); \
+  # OLDLIST=$(comm -23 /tmp/.full.txt /tmp/.new.txt | paste -sd,); \
+  # echo "[report] BUILDID=$BUILDID"; echo "[report] NEW=[$NEWLIST]"; echo "[report] OLD=[$OLDLIST]"; \
+  # \
+  # EX_REPORT_APP="$OLDLIST" sh /usr/local/bin/report-app.sh amd64 $S > $RPT/app-new.txt 2>&1; \
+  # grep -v 'SKIP .*EX_REPORT_APP' $RPT/app-new.txt > $RPT/.t && mv $RPT/.t $RPT/app-new.txt; \
+  # EX_REPORT_APP="$NEWLIST" sh /usr/local/bin/report-app.sh amd64 $S > $RPT/app-old.txt 2>&1; \
+  # echo "[report] app-new: $(tail -1 $RPT/app-new.txt)"; \
+  # echo "[report] app-old: $(tail -1 $RPT/app-old.txt)"
+
+FROM registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:library--alpine---3.13.12
+COPY --from=merge /rootfs${STATIC} /rootfs${STATIC}
 
 # Set multiple labels at once, author,builtdate
 ARG BUILDDATE
