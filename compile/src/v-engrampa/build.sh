@@ -169,7 +169,10 @@ EOF
   sed -i 's#copy-n-paste/libeggsmclient\.la#copy-n-paste/.libs/libeggsmclient.a#' $SRCROOT/engrampa/src/Makefile 2>/dev/null || true
   # $XX_MAKE_GSCHEMAS: 交叉下命令行覆盖 GLIB_COMPILE_SCHEMAS(native glib-compile-schemas, 见 eng_cross),
   #   使 %.gschema.valid 规则不走 qemu;  native 时该变量为空, 展开后无参。
+  # 2026-12-09: libexec_PROGRAMS= 不编 engrampa-server（D-Bus 单实例服务端，本镜像 pcmanfm/libfm 环境无 MATE
+  #   客户端激活它，14M 静态纯负担；engrampa 本体不引用，去除零功能影响——见 modifyB 二章1节）。
   make LDFLAGS="$LDFLAGS" FR_LIBS="" \
+    libexec_PROGRAMS= \
     LINK="xx-clang -static -Wl,--strip-all -Wall -O2 $XX_LINK_EXTRA $(CFLAGS) $(LDFLAGS) -o \$@" \
     LIBS="-Wl,--start-group -lXinerama -lXfixes -lXrandr $LIBS0 -lintl -Wl,--end-group" \
     $XX_MAKE_GSCHEMAS 2>&1 \
@@ -219,16 +222,17 @@ EOF
     cp -f $SRCROOT/engrampa/src/sh/isoinfo.sh $TARGETPATH/libexec/engrampa/ 2>/dev/null || log "isoinfo copy warn"
     log "libexec/engrampa installed: $(ls $TARGETPATH/libexec/engrampa/ 2>/dev/null | wc -l) files"
 
+    # 2026-12-09: engrampa-server + D-Bus 激活注册【已注释不装】——D-Bus 单实例服务端，本镜像
+    #   pcmanfm/libfm 环境无 MATE 客户端激活 org.mate.Engrampa，14M 静态纯负担；engrampa 本体不引用，
+    #   去除零功能影响。保留注释备查（未来接 MATE/caja 可反注释恢复）。
     # 2026-12-05: 补装 engrampa-server + D-Bus 激活注册（make install 未做）。
     #   engrampa-server = engrampa 全部对象 + server.o 独立编译的静态产物（与 engrampa 同体积 14M）；
     #   engrampa 本体**不直接引用**它（strings 无 engrampa-server），仅由 dbus-daemon 按 service 文件激活，
     #   用于单实例/远程转发（从文件管理器"打开方式"二次调用时并入已有窗口）。
-    #   注意（rootfs 侧）：clear.sh 只收集 bin/sbin/applications/desktop-directories，**未收 share/dbus-1/services/**，
-    #   故本文件装到位但暂不被激活（降级为每启动一个独立进程，engrampa 本体功能不受影响）。
-    mkdir -p $TARGETPATH/libexec $TARGETPATH/share/dbus-1/services
-    cp -f $SRCROOT/engrampa/src/engrampa-server $TARGETPATH/libexec/ 2>/dev/null || log "engrampa-server copy warn"
-    chmod +x $TARGETPATH/libexec/engrampa-server 2>/dev/null
-    cp -f $SRCROOT/engrampa/data/org.mate.Engrampa.service $TARGETPATH/share/dbus-1/services/ 2>/dev/null || log "dbus service copy warn"
+    # mkdir -p $TARGETPATH/libexec $TARGETPATH/share/dbus-1/services
+    # cp -f $SRCROOT/engrampa/src/engrampa-server $TARGETPATH/libexec/ 2>/dev/null || log "engrampa-server copy warn"
+    # chmod +x $TARGETPATH/libexec/engrampa-server 2>/dev/null
+    # cp -f $SRCROOT/engrampa/data/org.mate.Engrampa.service $TARGETPATH/share/dbus-1/services/ 2>/dev/null || log "dbus service copy warn"
 
     # 2026-12-05: 核对 make install 完整清单后**明确不装**项（避免体积膨胀/无消费者）：
     #   share/icons/hicolor/{16x16,22x22,24x24,32x32,scalable}/apps/engrampa.{png,svg} —— Papirus 已提供
