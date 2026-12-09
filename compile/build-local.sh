@@ -39,7 +39,7 @@ echo ">>> df=$df  context=. (compile/)"
 docker build \
   --network host \
   --build-arg REPO=$REPO/ \
-  --build-arg NOCACHE=$builddate \
+  --build-arg BUILDDATE=$builddate \
   --build-arg PARALLEL_BUILD=$PARALLEL_BUILD \
   --build-arg ARCHS="$ARCHS" \
   --platform $PLATFORM \
