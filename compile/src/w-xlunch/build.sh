@@ -220,7 +220,8 @@ function xlunch(){
     # 内置 svg loader 需 librsvg/cairo/glib/pango；--start-group 解循环引用；
     # 过滤缺库的 -lzstd -ltiff（gdk-pixbuf 非必需 io）
     RSVG_LIBS=$(pkg-config --static --libs librsvg-2.0 cairo pangocairo | tr ' ' '\n' | grep -vE '^-l(zstd|tiff)$' | tr '\n' ' ')
-    OB_LIBS="-lX11 -lxcb -lXdmcp -lXau -lXext  -lfreetype -lpng   -lexpat -lxml2 -lz -lbz2 -lbrotlidec -lbrotlicommon"
+    # -ljpeg: libImlib2.a 的 jpeg.o 带 JPEG 支持，需 jpeg_* 符号（arm64 实查 17 个 undefined）
+    OB_LIBS="-lX11 -lxcb -lXdmcp -lXau -lXext  -lfreetype -lpng -ljpeg   -lexpat -lxml2 -lz -lbz2 -lbrotlidec -lbrotlicommon"
     # 2026-11-25: xlunch Makefile 硬编码 CC = gcc（make 中 Makefile 变量赋值优先于环境变量，
     #   xl_cross 里 export CC=xx-clang 覆盖不到）→ 交叉须命令行覆盖（优先级最高）。
     #   native 不加（Makefile CC=gcc 原路径零影响）。
