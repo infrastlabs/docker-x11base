@@ -484,6 +484,11 @@ EOF
       # tint2-arm64-hk1box-staticOK:
       sed -i "s/\-rdynamic//g" CMakeFiles/tint2.dir/link.txt
       sed -i "s/dynamic/static/g" CMakeFiles/tint2.dir/link.txt
+      # 2026-12-10: --start-group 包住全组库——静态链 glib↔gmodule/gobject 环（g_scanner_destroy
+      #   undefined）：无 group 单遍扫描，gmodule(link.txt:108) 引用 glib(:104已过) 符号→undefined。
+      #   group 让 ld 反复扫描整组直到收敛（AGENTS「--start-group 静态传递依赖必须」）。
+      sed -i "s#-o tint2#-o tint2 -Wl,--start-group#" CMakeFiles/tint2.dir/link.txt
+      sed -i "s#\$# -Wl,--end-group#" CMakeFiles/tint2.dir/link.txt
 
       # make
       make
