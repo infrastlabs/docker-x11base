@@ -367,6 +367,11 @@ function tint2(){
   branch="--branch=16.7"
   # repo=$GITHUB/o9000/tint2
   rm -rf $SRCROOT/tint2; gitclone https://gitee.com/g-system/fk-tint2 $SRCROOT/tint2 $branch #;
+  # 2026-12-10: common.c SVG→PNG 改 cairo 路径——librsvg pixbuf-free 后 rsvg.h 去 gdk-pixbuf.h
+  #   include，common.c:816 rsvg_handle_get_pixbuf 返回 GdkPixbuf undeclared（x64/arm64 一样炸）。
+  #   改 get_dimensions+render_cairo+cairo_surface_write_to_png（与 get_pixbuf 内部 cairo 路径等价，
+  #   见 12031550-cross-check02.md 三章 7.3）。
+  patch -p1 -d $SRCROOT/tint2 < /src/w-tint2/tint2-16.7-svg-cairo.patch || { log "TINT2 SVG-CAIRO PATCH FAILED"; exit 1; }
   log "Configuring TINT2..."
   cd $SRCROOT/tint2 #&& ./bootstrap;
     # sed -i "s^bash extra/genentries^#bash extra/genentries^g" Makefile

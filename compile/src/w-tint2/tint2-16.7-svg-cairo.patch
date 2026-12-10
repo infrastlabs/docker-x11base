@@ -1,0 +1,30 @@
+diff --git a/src/util/common.c b/src/util/common.c
+index 7d868c1..fc581d6 100644
+--- a/src/util/common.c
++++ b/src/util/common.c
+@@ -46,6 +46,7 @@
+ 
+ #ifdef HAVE_RSVG
+ #include <librsvg/rsvg.h>
++#include <cairo/cairo.h>
+ #endif
+ 
+ #include "../panel.h"
+@@ -813,8 +814,15 @@ Imlib_Image load_image(const char *path, int cached)
+                     fprintf(stderr, "tint2: Could not load svg image!: %s", err->message);
+                     g_error_free(err);
+                 } else {
+-                    GdkPixbuf *pixbuf = rsvg_handle_get_pixbuf(svg);
+-                    gdk_pixbuf_save(pixbuf, tmp_filename, "png", NULL, NULL);
++                    RsvgDimensionData dim;
++                    rsvg_handle_get_dimensions(svg, &dim);
++                    cairo_surface_t *surf = cairo_image_surface_create(CAIRO_FORMAT_ARGB32,
++                        dim.width > 0 ? dim.width : 1, dim.height > 0 ? dim.height : 1);
++                    cairo_t *cr = cairo_create(surf);
++                    rsvg_handle_render_cairo(svg, cr);
++                    cairo_surface_write_to_png(surf, tmp_filename);
++                    cairo_destroy(cr);
++                    cairo_surface_destroy(surf);
+                 }
+                 _exit(0);
+             } else {
