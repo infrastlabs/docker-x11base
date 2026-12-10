@@ -1,9 +1,9 @@
 # bash-5.2# find /usr/local/static/lxde/ -type f |sort   
 # /usr/local/static/lxde/bin/lxappearance
-# /usr/local/static/lxde/bin/lxtask
+/usr/local/static/lxde/bin/lxtask
 /usr/local/static/lxde/lib/pkgconfig/lxappearance.pc
 # /usr/local/static/lxde/share/applications/lxappearance.desktop
-# /usr/local/static/lxde/share/applications/lxtask.desktop
+/usr/local/static/lxde/share/applications/lxtask.desktop
 /usr/local/static/lxde/share/locale/af/LC_MESSAGES/lxtask.mo
 /usr/local/static/lxde/share/locale/ar/LC_MESSAGES/lxappearance.mo
 /usr/local/static/lxde/share/locale/ar/LC_MESSAGES/lxtask.mo
@@ -116,9 +116,9 @@
 /usr/local/static/lxde/share/locale/vi/LC_MESSAGES/lxappearance.mo
 /usr/local/static/lxde/share/locale/vi/LC_MESSAGES/lxtask.mo
 # /usr/local/static/lxde/share/locale/zh_CN/LC_MESSAGES/lxappearance.mo
-# /usr/local/static/lxde/share/locale/zh_CN/LC_MESSAGES/lxtask.mo
 # /usr/local/static/lxde/share/locale/zh_TW/LC_MESSAGES/lxappearance.mo
-# /usr/local/static/lxde/share/locale/zh_TW/LC_MESSAGES/lxtask.mo
+/usr/local/static/lxde/share/locale/zh_CN/LC_MESSAGES/lxtask.mo
+/usr/local/static/lxde/share/locale/zh_TW/LC_MESSAGES/lxtask.mo
 # /usr/local/static/lxde/share/lxappearance/ui/about.ui
 # /usr/local/static/lxde/share/lxappearance/ui/lxappearance.ui
 /usr/local/static/lxde/share/man/man1/lxappearance.1
