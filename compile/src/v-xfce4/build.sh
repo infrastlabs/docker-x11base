@@ -500,7 +500,16 @@ function xfce_lib(){
   # 交叉: .a 经 DESTDIR 落 sysroot，跳过/校验判 sysroot 路径（native 判 $PREFIX 原路径不变）。
   local CHK=$PREFIX/lib/$CHECK
   [ -n "$XX_CROSS_FILE" ] && CHK=$XX_SYSROOT$CHK
-  if test -f $CHK; then log "xfce $NV present, skip"; return; fi
+  # 2026-12-10 多库组件跳过坑（CI arm64 实查：libgarcon-1.a 在但伴生 garcon-gtk2-1.a 缺 →
+  #   skip 整组件不重建 → 下游 xfce4-display-settings 链 -lgarcon-gtk2-1 报 "cannot find: Invalid argument"）。
+  #   只判主库 $CHECK 漏伴生库；XFCE_LIB_EXTRAS（空格分隔伴生 .a 名）任一缺失 → 不 skip 重建。
+  local SKIP=1
+  for _c in $CHECK ${XFCE_LIB_EXTRAS:-}; do
+    local _ck=$PREFIX/lib/$_c
+    [ -n "$XX_CROSS_FILE" ] && _ck=$XX_SYSROOT$_ck
+    test -f "$_ck" || SKIP=0
+  done
+  if [ "$SKIP" = 1 ]; then log "xfce $NV present, skip"; return; fi
   log "Fetch xfce $NV..."
   fetch_src $NV "$URL"
   local SRC=$SRCROOT/xfce-build/$NV
@@ -560,6 +569,12 @@ function xfce_lib(){
     cp -f "$pc" ${XX_SYSROOT:-}$PREFIX/lib/pkgconfig/ 2>/dev/null || true
   done
   test -f $CHK || { log "XFCE CHECK FAILED: $NV ($CHECK)"; exit 1; }
+  # 2026-12-10 多库组件伴生库后置校验（同 XFCE_LIB_EXTRAS）：构建后仍缺 → 显式 fail（不再静默装主库后继续）。
+  for _c in ${XFCE_LIB_EXTRAS:-}; do
+    local _ck=$PREFIX/lib/$_c
+    [ -n "$XX_CROSS_FILE" ] && _ck=$XX_SYSROOT$_ck
+    test -f "$_ck" || { log "XFCE EXTRA CHECK FAILED: $NV ($_c)"; exit 1; }
+  done
   log "xfce $NV installed"
 }
 
@@ -587,7 +602,11 @@ b_deps)
     doExec xfce_lib xfconf-4.12.1 "https://archive.xfce.org/src/xfce/xfconf/4.12/xfconf-4.12.1.tar.bz2" libxfconf-0.a --disable-nls --disable-perl-bindings || exit 1
     doExec xfce_lib libxfce4ui-4.12.1 "https://archive.xfce.org/src/xfce/libxfce4ui/4.12/libxfce4ui-4.12.1.tar.bz2" libxfce4ui-1.a --disable-nls --disable-gtk3 --disable-startup-notification --disable-gladeui || exit 1
     doExec xfce_lib exo-0.10.6 "https://archive.xfce.org/src/xfce/exo/0.10/exo-0.10.6.tar.bz2" libexo-1.a --disable-nls || exit 1
+    # 2026-12-10: garcon 双库（主 libgarcon-1.a + 伴生 libgarcon-gtk2-1.a）。伴生库缺失必须重建（见 xfce_lib 跳过坑），
+    #   XFCE_LIB_EXTRAS 声明伴生库，skip/后置校验都判它（否则只判主库，伴生缺 → 下游链 -lgarcon-gtk2-1 失败）。
+    export XFCE_LIB_EXTRAS="libgarcon-gtk2-1.a"
     doExec xfce_lib garcon-0.4.0 "https://archive.xfce.org/src/xfce/garcon/0.4/garcon-0.4.0.tar.bz2" libgarcon-1.a --disable-nls || exit 1
+    unset XFCE_LIB_EXTRAS
     # libexif（thunar/ristretto 需要）。
     doExec libexif || exit 1
     # gtksourceview-2.10.5（mousepad 0.4.2 语法高亮需要；最后 GTK2 版，依赖仅 gtk2+libxml2 均已有）。
