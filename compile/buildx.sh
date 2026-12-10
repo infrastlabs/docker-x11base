@@ -296,10 +296,10 @@ cache_tarsrc) # 预留：tarsrc 源码包仓库按需克隆/更新（暂未实�
     --provenance=false 
     --build-arg REPO=$repo/
     --build-arg COMPILE_IMG=$compile
-    --build-arg COMPILE_TIGER=yes
+    --build-arg COMPILE_TIGER=no
     --build-arg COMPILE_XRDP=no
     --build-arg COMPILE_SSH=no
-    --build-arg COMPILE_FLUX=no
+    --build-arg COMPILE_FLUX=yes
     --build-arg COMPILE_OPENBOX=no
     --build-arg COMPILE_SUCKLESS=no
     --build-arg COMPILE_XCOMPMGR=no
@@ -308,9 +308,9 @@ cache_tarsrc) # 预留：tarsrc 源码包仓库按需克隆/更新（暂未实�
     --build-arg COMPILE_X11VNC=no
 
     --build-arg COMPILE_SCROT=no
-    --build-arg COMPILE_TINT2=yes
+    --build-arg COMPILE_TINT2=no
     --build-arg COMPILE_FEH=no
-    --build-arg COMPILE_XLUNCH=yes
+    --build-arg COMPILE_XLUNCH=no
     --build-arg COMPILE_HSETROOT=no
 
     --build-arg COMPILE_XBINDKEYS=no
@@ -325,7 +325,7 @@ cache_tarsrc) # 预留：tarsrc 源码包仓库按需克隆/更新（暂未实�
     --build-arg COMPILE_LXDE=no
     --build-arg COMPILE_PCMANFM=yes
     --build-arg COMPILE_XFCE4=yes
-    --build-arg COMPILE_GEANY=yes
+    --build-arg COMPILE_GEANY=no
     --build-arg COMPILE_ENGRAMPA=no
     --build-arg COMPILE_GPICVIEW=no
     --build-arg COMPILE_CLIPIT=no
