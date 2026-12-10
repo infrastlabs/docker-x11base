@@ -568,6 +568,12 @@ function xfce_lib(){
   for pc in $(find $SRC -name "*.pc" 2>/dev/null); do
     cp -f "$pc" ${XX_SYSROOT:-}$PREFIX/lib/pkgconfig/ 2>/dev/null || true
   done
+  # 2026-12-10: 交叉 .la libdir 修正（xx_la_fix，仿 w-xlunch imlib2 用法）。
+  #   实查（fresh b_deps，garcon-0.4.0）：libtool 报 `libxfce4util.la' is not a valid libtool archive /
+  #   `/aarch64-.../usr/local/lib/libxfce4util.la' seems to be moved → garcon-gtk/.libs/libgarcon-gtk2-1.a
+  #   不产出（xfce_lib 的 make WARN 吞掉）→ 下游 xfce4-display-settings 链 -lgarcon-gtk2-1 "cannot find"。
+  #   .la 的 libdir 装成 native 路径（/usr/local/lib），须在后续组件链之前改 sysroot 相对（本次库+前面已装库一并修）。
+  xx_la_fix
   test -f $CHK || { log "XFCE CHECK FAILED: $NV ($CHECK)"; exit 1; }
   # 2026-12-10 多库组件伴生库后置校验（同 XFCE_LIB_EXTRAS）：构建后仍缺 → 显式 fail（不再静默装主库后继续）。
   for _c in ${XFCE_LIB_EXTRAS:-}; do
