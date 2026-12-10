@@ -12,8 +12,15 @@ cat $cur/*file*.txt |grep -Ev "^#|^$" |cut -d'#' -f1 |awk '{print $1}' |while re
   test "0" != "$?" && echo "ERR: r -f /rootfs/$one"
 done
 # clear emp dir
-find /rootfs/usr/local/static/ -type d -empty |grep -E "/lib/|/include/|/share/" |sort |wc #cnt
-find /rootfs/usr/local/static/ -type d -empty |grep -E "/lib/|/include/|/share/" |sort |while read one; do rm -rf $one; done
+find /rootfs/usr/local/static/ -type d -empty |grep -Ev "/\.dotfiles/" |sort |wc #cnt
+# find /rootfs/usr/local/static/ -type d -empty |grep -E "/lib/|/include/|/share/" |sort |while read one; do rm -rf $one; done
+# 原理：find 默认按深度优先遍历（先处理子目录再处理父目录），-delete 会自动启用 -depth。所以：
+#   1.先删掉最深的空目录
+#   2.父目录因子目录被删而变空
+#   3.find 继续判断父目录是否为空，是则删除
+#   4.一直向上，直到不空为止
+#   不想删目标根目录，加 -mindepth 1
+find /rootfs/usr/local/static/ -mindepth 1 -type d -empty -delete ##找出指定目录下的所有空目录删掉，如上层还空则也删
 sync #sync avoid del-fs-view cache;
 find /rootfs/usr/local/static/ -type d -empty |grep -Ev "/\.dotfiles/" |sort |wc #view
 
