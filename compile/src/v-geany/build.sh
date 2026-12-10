@@ -139,6 +139,13 @@ function geany(){
     # 2026-11-14: make install 默认依赖 all(含 geany 二进制), libtool geany_LINK 链 bin 仍踩 loader undefined;
     #   改 install-data 只装数据/库(不装 bin_PROGRAMS), geany 二进制由下方 xx-clang++ -static 手动链。
     make install-data 2>&1 > /dev/null || { log "GEANY install FAILED"; exit 1; }
+    # 2026-12-10: 上面 install-data 在 src/ 跑，只装 src 数据（libgeany.a/include），**不递归顶层
+    #   SUBDIRS(po/data/icons)** → share/locale、share/geany/filedefs、share/applications 全缺
+    #   （geany 只有二进制，见 modifyB 三章 2.1）。补顶层 install-data：automake install-data 只装数据、
+    #   **不依赖 all/不链二进制**（正是避开 make install 的点），顶层跑递归 po/data/icons/src 安全。
+    cd $SRCROOT/geany
+    make install-data 2>&1 > /dev/null || { log "GEANY top install-data FAILED"; exit 1; }
+    cd $SRCROOT/geany/src
     xx_la_fix   # 交叉 .la libdir 修正(仅 is-cross; native 零影响)
 
   log "Static-link geany binary (direct, xx-clang++ -static)..."
