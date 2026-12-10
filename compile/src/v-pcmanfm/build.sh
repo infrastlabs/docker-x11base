@@ -119,15 +119,19 @@ function libfm(){
   #   (2026-11-14 再修: --disable-shared 后 make 不再链 libfm-gtk.so, 但 libfm-pref-apps 等 bin_PROGRAMS
   #   动态链 libgtk-x11-2.0.so(apk menu-cache-dev 只有 .so) 仍报 g_module_open——非核心工具, -k 容忍;
   #   库已产出在 .libs/, make install 会因工具失败中断, 改手动 cp .a 到 /usr/local/lib。)
+  # 261210: 从源头不编测试/演示/工具程序——src/tests 的 fm-path/file-search-cli-demo 是
+  #   noinst_PROGRAMS(无条件收录, configure.ac:321), LDADD 只有 libfm.la+GIO_LIBS, 缺静态闭包
+  #   → 各架构链接失败被本 warn 掩盖(多架构 CI 日志噪声)。产品只需 3 个 .a(工具由 libfm_tools 单独编),
+  #   命令行变量清空各 program 变量(经 MAKEFLAGS 传子目录 make)根除; 详见 v-oth-impl03 二章3.4。
   make -k LDFLAGS="$LDFLAGS" LIBS=" -lgmodule-2.0 -ljpeg -lpng -lrsvg-2 -lcroco-0.6 -lxml2 -llzma" \
-    bin_PROGRAMS= pkglib_LTLIBRARIES= 2>&1 \
-    || log "make libfm warn (非核心工具 libfm-pref-apps 失败可容忍, 静态库已产出)"
+    bin_PROGRAMS= pkglib_LTLIBRARIES= noinst_PROGRAMS= EXTRA_PROGRAMS= 2>&1 \
+    || log "make libfm warn (非核心工具失败可容忍, 静态库已产出)"
 
   log "Installing libfm..."
   # make install 因 libfm-pref-apps(工具)失败会中断 src/ 段 → .a 未装; 手动从 .libs/ 拷(静态库已生成)
   cp -a src/.libs/libfm.a src/.libs/libfm-gtk.a src/.libs/libfm-extra.a ${XX_SYSROOT:-}/usr/local/lib/ \
     || log "manual libfm .a copy warn"
-  make install bin_PROGRAMS= ${XX_DESTDIR:-} >/dev/null 2>&1 || log "make install warn (工具失败可容忍, .a 已手动装)"
+  make install bin_PROGRAMS= noinst_PROGRAMS= EXTRA_PROGRAMS= ${XX_DESTDIR:-} >/dev/null 2>&1 || log "make install warn (工具失败可容忍, .a 已手动装)"
   # 2026-11-15 补: make install 因 bin_PROGRAMS(libfm-pref-apps/lxshortcut)失败中断 → 头文件只装了 fm-actions.h;
   #   手动平铺拷全部源码头文件到 /usr/local/include/libfm-1.0/(libfm 头互 include 为平铺式 "fm-xxx.h", 无子目录路径)。
   mkdir -p ${XX_SYSROOT:-}/usr/local/include/libfm-1.0
