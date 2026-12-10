@@ -339,6 +339,26 @@ clang-12: error: linker command failed with exit code 1
   - 双库全在 → 仍正常 skip（"present, skip"，无回归）。
   - `sh /src/v-xfce4/build.sh xfce4settings`（arm64 交叉）→ `OK: xfce4-display-settings`、`All 1 binary static verified`，产物 13.9M（此前 1.1.1 的 `cannot find -lgarcon-gtk2-1` 不再出现）。
 
+> **订正（2026-12-10 21:10）**：1.2.2 的"跳过坑"是**表象/次因**——实跑 fresh（干净 sysroot）`b_deps` 复现 `XFCE EXTRA CHECK FAILED: garcon-0.4.0 (libgarcon-gtk2-1.a)`，**真因是 `.la` libdir 未改 sysroot**（`xx_la_fix` 未在 `xfce_lib` 调用）→ garcon-gtk 的 libtool 链失败（见 1.3）。1.2.2 的 `XFCE_LIB_EXTRAS` 修复**仍保留**（防御性：skip/后置校验判伴生库，防止只判主库漏伴生缺）。
+
+#### 1.3、真因复核：`.la` libdir 未改 sysroot（`xx_la_fix` 缺）——fresh b_deps 实查（2026-12-10 21:10）
+
+> **订正（2026-12-10 21:10）**：1.1.1 的"garcon-gtk 未产出"根因 = **libtool 链依赖库 `.la` 的 `libdir` 还是 native 路径**（装 sysroot 但 `.la` 写 `/usr/local/lib`）→ garcon-gtk 的 `libtool: link: \`/usr/local/lib/libxfce4util.la' is not a valid libtool archive`（warning: `.../libxfce4util.la' seems to be moved`）→ `garcon-gtk/.libs/libgarcon-gtk2-1.a` 不产出。**与"skip 坑"无关**（1.2.2 的表象）。
+
+- **实查（fresh `alpine-builder-gtk224-3` 容器 + `TARGETARCH=arm64` 交叉 `b_deps`）**：
+  - `make` 全量跑到 `garcon-gtk`：`libtool: link: warning: \`/aarch64-.../usr/local/lib/libxfce4util.la' seems to be moved` + `\`/usr/local/lib/libxfce4util.la' is not a valid libtool archive` → `Makefile:556: libgarcon-gtk2-1.la Error 1` → `.libs/` 空。
+  - `libxfce4util.la` 的 `libdir='/usr/local/lib'`（native），应 `libdir='/aarch64-.../usr/local/lib'`（sysroot）。
+  - **`w-xlunch/build.sh:90` 有调 `xx_la_fix`（imlib2 交叉），但 `v-xfce4/build.sh` 的 `xfce_lib` 从未调**——缺这一步。
+- **修复（commit `bba4467b`）**：`xfce_lib` 在 `.pc` 兜底后、`test -f $CHK` 前加 `xx_la_fix`（仿 w-xlunch；本次库+前面已装库的 `.la` 一并改 sysroot 相对）。
+- **验证（fresh 容器 arm64 交叉）**：`xx_la_fix` 改 `libdir='/aarch64-.../usr/local/lib'`（11→13 个 .la）→ garcon `make` 产出 `garcon-gtk/.libs/libgarcon-gtk2-1.a`（30.6K；剩余 make 失败只在 `tests/test-menu-parser` 交叉链 `Relocations in generic ELF (EM:183)`——预期 daemon/test 子目标，`make WARN` 吞）→ 重跑 `b_deps` RC=0、`libgarcon-gtk2-1.a` 落 sysroot（30.6K）→ `xfce4settings` RC=0、`OK: xfce4-display-settings`、`All 1 binary static verified`、产物 `ELF aarch64 statically linked stripped` 13.9M。
+
+#### 1.4、tint2 交叉未 strip（文件过大）——cmake toolchain 补 `-Wl,--strip-all`（2026-12-10 21:12）
+
+- **症状（新报告 2026-12-10）**：`tint2 33.9M`、`tint2conf 40.8M`（`em=183 static` 但文件巨大）。
+- **根因**：`w-tint2/build.sh` 交叉 cmake toolchain `set(CMAKE_EXE_LINKER_FLAGS "-static")` **无 `-Wl,--strip-all`**；cmake 不读 `LDFLAGS` env（autotools 惯例），故 tint2/tint2conf 带调试符号链接（未 strip）。
+- **修复（commit `d7a9b588`）**：toolchain `CMAKE_EXE_LINKER_FLAGS "-static -Wl,--strip-all"`（仅交叉生成 toolchain，native 零影响）。
+- **验证（arm64 交叉）**：`tint2 10.0M`、`tint2conf 14.1M`；`file` = `ELF aarch64 statically linked stripped`、`nm` 符号数 0、`xx-verify --static` rc=0。
+
 ### 2、geany 部署缺数据文件——只有二进制 share 全缺（2026-12-10 19:50）
 
 #### 2.1、根因：`make install-data` 在 src 子目录跑，漏装顶层 po/data/icons（2026-12-10 19:50）
