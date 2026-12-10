@@ -33,15 +33,13 @@ esac
 [ -d "$APP_ROOT" ] || { echo "APP_ROOT 不存在: $APP_ROOT" >&2; exit 1; }
 LOGSROOT="$APP_ROOT/.logs"
 have_od=0;   command -v od  >/dev/null 2>&1 && have_od=1
-have_ldd=0;  command -v ldd >/dev/null 2>&1 && have_ldd=1
 
 set +e   # 分析容错：单组件失败不中断
 
 echo "=== 应用产物分析 ($arch) ==="
 echo "date: $(date '+%Y-%m-%d %H:%M')   root: $APP_ROOT   want: e_machine=$want"
 echo "EX_REPORT_APP: ${EX_REPORT_APP:-（空=不排除）}"
-[ "$have_od" = 1 ] || echo "WARN: od 缺失，跳过 ELF 头解析"
-[ "$have_ldd" = 1 ] || echo "WARN: ldd 缺失，跳过静态校验"
+[ "$have_od" = 1 ] || echo "WARN: od 缺失，跳过 ELF 头解析/静态校验"
 echo
 
 # elf_desc <file>：解析 ELF 头（head -c20 | od -An -v -tu1，busybox 兼容）
@@ -63,10 +61,41 @@ elf_desc() {
   fi
 }
 
-# is_static <file>：返回 0=静态
+# is_static <file>：返回 0=静态（ELF 无 PT_INTERP 程序头）
+#   静态可执行文件无解释器段；动态可执行文件必有 PT_INTERP（程序头 type=3）。
+#   跨架构可靠，不依赖宿主 ldd（宿主 ldd 对非本机架构动态二进制会误判，2.5 已记局限）。
+#   ELF64: class=2; e_phoff @32-39(8B LE) e_phentsize @54-55(2B) e_phnum @56-57(2B)
+#   ELF32: class=1; e_phoff @28-31(4B LE) e_phentsize @42-43(2B) e_phnum @44-45(2B)
+#   每 phdr: type @0-3(4B LE)；PT_INTERP=3。无 od / 读失败返回 2（未知）。
 is_static() {
-  [ "$have_ldd" = 1 ] || return 2
-  ldd "$1" 2>&1 | grep -qi "not a valid dynamic program"
+  f="$1"
+  [ "$have_od" = 1 ] || return 2
+  d=$(head -c 64 "$f" 2>/dev/null | od -An -v -tu1 2>/dev/null)
+  [ -z "$d" ] && return 2
+  set -- $d
+  [ "$#" -lt 20 ] && return 2
+  if [ "$5" = 2 ]; then
+    [ "$#" -lt 58 ] && return 2
+    phoff=$(( ${33} + ${34}*256 + ${35}*65536 + ${36}*16777216 + ${37}*4294967296 + ${38}*1099511627776 + ${39}*281474976710656 + ${40}*72057594037927936 ))
+    phentsize=$(( ${55} + ${56}*256 ))
+    phnum=$(( ${57} + ${58}*256 ))
+  else
+    [ "$#" -lt 46 ] && return 2
+    phoff=$(( ${29} + ${30}*256 + ${31}*65536 + ${32}*16777216 ))
+    phentsize=$(( ${43} + ${44}*256 ))
+    phnum=$(( ${45} + ${46}*256 ))
+  fi
+  i=0
+  while [ "$i" -lt "$phnum" ]; do
+    off=$(( phoff + i * phentsize ))
+    t=$( { head -c $(( off + 4 )) "$f" 2>/dev/null | tail -c 4 | od -An -v -tu1; } 2>/dev/null )
+    set -- $t
+    [ "$#" -lt 4 ] && return 2
+    typ=$(( ${1} + ${2}*256 + ${3}*65536 + ${4}*16777216 ))
+    [ "$typ" = 3 ] && return 1     # PT_INTERP → 动态
+    i=$(( i + 1 ))
+  done
+  return 0                          # 无 PT_INTERP → 静态
 }
 
 # has_build_log <comp>：构建日志存在（strong evidence）——oneBuild-<comp>.log 或 doExec/*/<comp>.log 以组件名命名
@@ -182,10 +211,10 @@ for d in "$APP_ROOT"/*/; do
     h=$(elf_desc "$b")
     flag=""
     case "$h" in
-      em=$want)
+      em=$want | em32=$want)
         if is_static "$b"; then s=static; else s=DYNAMIC; bad=1; flag="DYN"; fi ;;
       SCRIPT) s=script ;;                  # shebang 包装脚本（如 dunstctl），合法
-      *) bad=1; flag="FORMATBAD"; s=n/a ;; # em32/NOT-ELF/READERR 等
+      *) bad=1; flag="FORMATBAD"; s=n/a ;; # NOT-ELF/READERR 等
     esac
     [ -n "$flag" ] && n_bad=$((n_bad+1))
     printf "       %-42s %8s  %-9s %-7s%s\n" "${b#$APP_ROOT/}" "$(du -h "$b" 2>/dev/null | cut -f1)" "$h" "$s" \
