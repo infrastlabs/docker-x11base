@@ -13,6 +13,10 @@
   - 1、engrampa-server 作用 / 交互 / 去除影响评估
   - 2、实施结果——build.sh 不编译不部署 + 编译验证
 
+- 三、arm64 批次构建问题：xfce4/xlunch 静态链接错误 + geany 部署缺数据文件（2026-12-10）
+  - 1、arm64 alpine-compile-3-dbg 最新批次报告实查（2026-12-10 19:46）
+  - 2、geany 部署缺数据文件——只有二进制 share 全缺（2026-12-10 19:50）
+
 ## 一、pcmanfm OpenWith 换 GAppInfo——评估 / 实施 / CI 收口（2026-12-08）
 
 ### 1、评估与实施——从回顾到 CI 收口
@@ -277,3 +281,130 @@ org.mate.Engrampa.service  (Exec=/usr/local/static/engrampa/libexec/engrampa-ser
 #### 2.3、结论
 
 build.sh 不编译 + 不部署 engrampa-server 后，**engrampa 本体编译通过、真静态（xx-verify PASS）、13.4M**；`engrampa-server` 二进制与 `org.mate.Engrampa.service` 均不再产出；`libexec/engrampa/{isoinfo.sh,rpm2cpio}` 等必需文件保留。省 14M 静态体积，本镜像（pcmanfm/libfm 环境）零功能损失。
+
+## 三、arm64 批次构建问题：xfce4/xlunch 静态链接错误 + geany 部署缺数据文件（2026-12-10）
+
+### 1、arm64 alpine-compile-3-dbg 最新批次报告实查（2026-12-10 19:46）
+
+#### 1.1、报告结论 + 两个真实失败根因（2026-12-10 19:46）
+
+`undock --platform linux/arm64` 取 `hkccr...alpine-compile-3-dbg` 最新（digest `ae1d7815`，2026-12-10 09:14 批次），读 `rootfs/usr/local/static/.report/`。
+
+**① 检测修复已在真实构建生效**：`app-new.txt` / `app-old.txt` 头部均为 `(arm64)` / `want: e_machine=183`，全部二进制 `em=183 static`、`BAD 0`——**之前全 FORMATBAD 的误判消失**（Dockerfile TARGETPLATFORM + report-app.sh em32 case 生效，见 12031550-cross-check02 一章 2节）。
+
+**② app-new（当前批：geany/pcmanfm/tigervnc/tint2）**：`APPS 4 BIN 9 BAD 0`，`CONCLUSION: SUCCESS`。
+
+**③ app-old：`APPS 30 BIN 96 BAD 0`，`CONCLUSION: FAILED`，`FAILED_LIST: xfce4, xlunch`**——两个都是 **`FAIL-NOBIN`**（产物目录无 bin），**真实构建失败**（非误判）；其余 28 组件全 `em=183 static` 无异常。
+
+##### 1.1.1、xfce4：`-lgarcon-gtk2-1` 缺失（2026-12-10 19:46）
+
+```
+/usr/bin/linux-arm64-ld: cannot find -lgarcon-gtk2-1: Invalid argument
+/usr/bin/linux-arm64-ld: have you installed the static version of the garcon-gtk2-1 library ?
+clang-12: error: linker command failed with exit code 1
+>>> [aarch64] STATIC LINK FAILED: xfce4-display-settings
+```
+
+- `FAIL-NOBIN xfce4`（`/rootfs/usr/local/static/xfce4` 无 bin）；错误链 `LOGDIR .logs/aarch64/doExec/v-xfce4`、`FAIL_MODULE xfce4settings (rc=1)`、`FAIL_LOG xfce4settings.log`。
+- 根因：`v-xfce4/build.sh:155` 链 `-lgarcon-gtk2-1`，但 **`libgarcon-gtk2-1.a` 在 aarch64 sysroot 缺失**（garcon 附属 GTK2 库未装/未兜底）。`build.sh:549-552` 已有 2026-12-07 递归 `.a` 兜底，本批仍缺 → **待查 garcon 的 gtk 子库 `.a` 是否产出/为何未兜底**。
+
+##### 1.1.2、xlunch：`jpeg_*` undefined reference（缺 `-ljpeg`）（2026-12-10 19:46）
+
+```
+libImlib2.a(jpeg.o): undefined reference to `jpeg_std_error' / `jpeg_CreateDecompress' / `jpeg_read_header' / ... （17 个 jpeg_*）
+clang-12: error: linker command failed with exit code 1
+```
+
+- `FAIL-NOBIN xlunch`；错误链 `LOGDIR .logs/aarch64/doExec/w-xlunch`、`FAIL_MODULE xlunch (rc=1)`、`FAIL_LOG xlunch.log`。
+- 根因：`w-xlunch/build.sh:176` 把 builtin `jpeg.o` 注入 `libImlib2.a`（`build.sh:228` 链 `-lImlib2`），但 **链接行无 `-ljpeg`** → `jpeg_*` 未解析（png 有 `-lpng` 在 OB_LIBS，jpeg 没有）。
+
+**待修**：xlunch 链接行加 `-ljpeg`；xfce4 查 `libgarcon-gtk2-1.a` aarch64 缺失链路。
+
+#### 1.2、修复实施与验证（2026-12-10 20:45）
+
+> **订正（2026-12-10 20:45）**：1.1 两处根因已定位并修复（见下），"待修"（1.1 末行）作废。
+
+##### 1.2.1、xlunch：链接行加 `-ljpeg`（✅ 已修已验证）
+
+- 修复：`w-xlunch/build.sh` `OB_LIBS` 加 `-ljpeg`（png 已带 `-lpng`，jpeg 漏；`libImlib2.a` 的 `jpeg.o` 带 JPEG 支持需 `jpeg_*` 符号）。
+- 验证：builder-g224（gtk224-3 基准，`TARGETARCH=arm64` 交叉）`sh /src/w-xlunch/build.sh xlunch` → `BUILD_RC=0`，产物 `/usr/local/static/xlunch/bin/xlunch`（9.7M）`xx-verify --static` rc=0、`file` = `ELF 64-bit ARM aarch64 statically linked stripped`。
+
+##### 1.2.2、xfce4：garcon 伴生库跳过坑（✅ 已修已验证）
+
+- **根因（1.1.1 的"待查"已解）**：`xfce_lib` 只判主库 `libgarcon-1.a`——伴生库 `libgarcon-gtk2-1.a` 缺失时**整组件 skip 不重建**（实测：删伴生库、留主库 → `xfce_lib` 报 "present, skip"、伴生库不回）。
+  - base 镜像 `alpine-builder-gtk224-3` sysroot **无 garcon**（fresh CI 本应重建）；实跑 garcon 交叉构建**能产出**伴生库（源码树 `garcon-gtk/.libs/libgarcon-gtk2-1.a` 30.6K、兜底 `find` 也拷到 sysroot）→ **1.1.1 的缺库 = skip 造成**（sysroot 已有主库的增量态），非 garcon-gtk 构建失败。
+- 修复：`v-xfce4/build.sh` `xfce_lib` 加 `XFCE_LIB_EXTRAS`（空格分隔伴生 .a 名）——skip 判据改为**主库+伴生库全在才 skip**；构建后置校验也判伴生库（仍缺 → `exit 1` 显式 fail，不再静默装主库继续）。`b_deps` garcon 调用前 `export XFCE_LIB_EXTRAS="libgarcon-gtk2-1.a"`、调用后 unset。
+- 验证：
+  - 复现 skip 态（主库在、伴生缺）+ 修复后 `xfce_lib garcon` → **不再 skip、重建**，伴生库落 sysroot（30.6K）。
+  - 双库全在 → 仍正常 skip（"present, skip"，无回归）。
+  - `sh /src/v-xfce4/build.sh xfce4settings`（arm64 交叉）→ `OK: xfce4-display-settings`、`All 1 binary static verified`，产物 13.9M（此前 1.1.1 的 `cannot find -lgarcon-gtk2-1` 不再出现）。
+
+### 2、geany 部署缺数据文件——只有二进制 share 全缺（2026-12-10 19:50）
+
+#### 2.1、根因：`make install-data` 在 src 子目录跑，漏装顶层 po/data/icons（2026-12-10 19:50）
+
+**现状**（pull hkccs 最新 `rootfs-v3-dbg` `8842a9c35aa7`，2h ago，起临时容器 `--entrypoint sh` 查）：
+
+```
+/usr/local/static/geany/   （镜像实际 /rootfs/files1/usr/local/static/geany/）
+├── bin/geany          6.5M（二进制）
+├── .buildinfo.txt
+└── include/geany/     （空目录）
+```
+
+**share 下 0 个文件**——对比 engrampa（bin + share/locale + share/ui + share/applications + libexec 全套），geany 缺：
+
+| 缺失文件 | 影响 |
+|---|---|
+| `share/locale/*/geany.mo`（105+ 语言）| **中文界面失效**（全英文）|
+| `share/geany/filedefs/filetypes.*`（文件类型定义）| 语法高亮/文件类型识别异常 |
+| `share/geany/colorschemes`、`geany.css`、`geany.glade`、`snippets.conf` | 主题/模板/部分 UI 异常 |
+| `share/applications/geany.desktop` | 应用菜单无入口 |
+
+**根因**——`v-geany/build.sh`:
+
+```sh
+:136  cd $SRCROOT/geany/src          # ← 进了 src 子目录
+...
+:141  make install-data ...          # ← 在 src/ 跑 install-data！
+```
+
+`make install-data` 在 `src/` 子目录执行，**只装 src 的数据（libgeany.a）**，**不递归顶层 SUBDIRS**——geany 顶层 `Makefile.am:3`：
+
+```
+SUBDIRS = ctags scintilla src plugins icons po doc data tests
+```
+
+`po`（locale）、`data`（filedefs/colorschemes/css/glade）、`icons` 这些数据目录**只有从顶层跑 install-data 才会递归安装**。
+
+**这就是「只有二进制缺数据文件」的根因**——不是 `make install-data` 没用，而是**在 src 子目录跑了，漏装顶层 po/data/icons**。
+
+**为何当初在 src 跑**：`:139-140` 注释——`make install` 默认依赖 `all`（含 geany 二进制），libtool `geany_LINK` 链 bin 踩 loader undefined，故改 `install-data` 只装数据/库（不装 bin_PROGRAMS），geany 二进制由 `xx-clang++ -static` 手动链（`:155`）。**但 install-data 跑在了 src 子目录，只装了 src 的 libgeany.a，漏了顶层 po/data/icons 数据文件。**
+
+**修复方向**：src 的 install-data（装 libgeany.a 供静态链）保留，**补一次顶层 install-data**（装 po/data/icons 数据文件）。`install-data` 目标在 automake 里只装数据（`-data` 后缀），**不依赖 `all`、不触发 libtool 链二进制**（正是当初避开 make install 的原因），顶层跑安全。见 2.2 实施。
+
+#### 2.2、实施 + 验证：share 数据文件全装齐（2026-12-10 20:05）
+
+**实施**（`v-geany/build.sh` `geany()` install 段）：src 的 install-data（装 libgeany.a/include 供静态链）保留，其后**补顶层 install-data**：
+
+```sh
+make install-data ...          # src/（装 libgeany.a/include）
+cd $SRCROOT/geany
+make install-data ...          # 顶层（递归 po/data/icons/src）
+cd $SRCROOT/geany/src          # 回 src（后续静态链）
+```
+
+**验证**（builder-g224 跑 geany，install 段执行后查 `$TARGETPATH/share`）：
+
+| 数据文件 | 结果 |
+|---|---|
+| `share/geany/filedefs/filetypes.*` | ✅ **76 个**（语法高亮定义全装）|
+| `share/geany/`（colorschemes/geany.glade/geany.gtkrc/snippets.conf/templates/ui_toolbar.xml）| ✅ 全装 |
+| `share/locale/zh_CN/LC_MESSAGES/geany.mo` | ✅ 中文 |
+| `share/locale/` | ✅ **47 种语言** |
+| `share/applications/geany.desktop` | ✅ 应用菜单入口 |
+| `share/icons/`（Tango/hicolor + gtk-update-icon-cache）| ✅ 图标 |
+
+**结论**：install-data 补顶层跑后，**geany share 数据文件全装齐**（对比修复前只有 bin/geany + 空 share），「只有二进制缺数据文件」问题根治。
+
+**注（静态链）**：本次 builder-g224 跑 geany，install-data 段执行成功（share 全装），但后续静态链报 `libgdk-x11-2.0.a: EM:183 (aarch64) file in wrong format`——系 **builder-g224 环境 `/usr/lib/` 被 arm64 库污染**（跑 10 天期间 arm64 交叉覆盖 x86_64 .a），**与本次 install-data 改动无关**（静态链逻辑 `:155` 未动；geany 静态链此前 CI 产出 6.5M 二进制正常）。CI 干净环境静态链不受影响。
