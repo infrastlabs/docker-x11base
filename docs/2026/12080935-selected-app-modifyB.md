@@ -6,8 +6,8 @@
 
 ## 目录
 
-- 一、pcmanfm OpenWith 换 GAppInfo——评估 / 实施 / CI 收口（2026-12-08）
-  - 1、评估与实施——从回顾到 CI 收口
+- 一、pcmanfm 功能优化/借鉴增强（2026-12-08）
+  - 1、pcmanfm OpenWith 换 GAppInfo——评估 / 实施 / CI 收口（2026-12-08）
   - 2、thunar 功能借鉴评估——可借鉴到 pcmanfm 的特性清单 + 架构启示（2026-12-11 14:44）
 
 - 二、engrampa-server 去除评估与实施（2026-12-09）
@@ -19,9 +19,9 @@
   - 2、geany 部署缺数据文件——只有二进制 share 全缺（2026-12-10 19:50）
   - 3、fluxbox amd64 静态链接 `jpeg_*` undefined——`-ljpeg` 仅靠 RSVG_LIBS 传递（2026-12-11 14:26）
 
-## 一、pcmanfm OpenWith 换 GAppInfo——评估 / 实施 / CI 收口（2026-12-08）
+## 一、pcmanfm 功能优化/借鉴增强（2026-12-08）
 
-### 1、评估与实施——从回顾到 CI 收口
+### 1、pcmanfm OpenWith 换 GAppInfo——评估 / 实施 / CI 收口（2026-12-08）
 
 #### 1.1、历史回顾——"去除 menu-cached 依赖"的既有提法（承接 11170850 5.3.5/5.3.6，均未实施）
 
@@ -209,24 +209,24 @@ CI x64 + arm64 双架构验证通过。
 
 **历史依据**：`docs/2026/11170850-selected-app-use.md` §5.3.6（2026-11-23 已做 thunar/pcmanfm 对比 + "thunar 值得借鉴的功能特性"表）；最近 thunar 部署/数据文件补齐（本章 1.5-1.7）补充了架构启示。
 
-**1、高价值（pcmanfm/libfm 无对应，差异化亮点）**
+**① 高价值（pcmanfm/libfm 无对应，差异化亮点）**
 
 | 特性 | thunar 实现 | 借鉴价值 |
 |---|---|---|
 | **自定义动作（uca.xml）** | `~/.config/Thunar/uca.xml` 右键自定义命令，按 mime/文件名条件显示；源码 `plugins/thunar-uca`（本仓已 patch 内链） | ⭐高：pcmanfm/libfm **无**，可定制性最强的核心特性 |
 | **批量重命名（ThunarBulkRename）** | 独立工具：正则、替换、编号递推、多文件；desktop `Exec=...ThunarBulkRename %F` | ⭐高：pcmanfm **无**对应（需单独集成，可作独立 helper 工具） |
 
-**2、已借鉴 / 落地（非"待借鉴"，是已完成）**
+**② 已借鉴 / 落地（非"待借鉴"，是已完成）**
 
 - **OpenWith 换 GAppInfo**（本章 一、1，2026-12-08，commit `9112b1a4`）：pcmanfm 的 OpenWith 已从 **menu-cache（daemon+cache-gen+lxmenu-data 三层）换成 GIO GAppInfo**——正是借鉴 thunar 的机制（thunar 用 GAppInfo、`menu-cache` 引用 0 处）。由此 **Recommended/Other 分组**、**mimeapps.list 标准化** 两项也随 GAppInfo 天然获得。
 - 结论：当初 §5.3.6 落地建议 ②「OpenWith 换 GAppInfo 弃 daemon」**已实施**——这是 thunar 对 pcmanfm 最大、最实际的一次借鉴。
 
-**3、中价值（pcmanfm 已有部分或对应）**
+**③ 中价值（pcmanfm 已有部分或对应）**
 
 - **模板（templates-action）**：右键"创建文档"读 `~/Templates`——pcmanfm 已有对应（`~/Templates` 警告即它），属能力对齐非新增。
 - **标签页 / 三窗格 / 侧栏快捷 / 网络浏览(gvfs)**：pcmanfm 已部分具备，借鉴价值低-中。
 
-**4、架构启示（来自最近 thunar 补齐，非"借功能"但可参考）——待检查**
+**④ 架构启示（来自最近 thunar 补齐，非"借功能"但可参考）——待检查**
 
 thunar 的**数据/脚本部署模式**值得 pcmanfm 对齐检查（本章 1.6/1.7 踩坑点）：
 - **thunar-settings 是 shell 脚本**（`bin_SCRIPTS`，调 `dbus-send org.xfce.FileManager.DisplayPreferencesDialog`）——靠 **D-Bus service 文件**（`org.xfce.FileManager/org.xfce.Thunar`）激活，非二进制。
