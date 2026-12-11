@@ -127,7 +127,7 @@ function fluxbox(){
     # 交叉: 静态传递依赖 --start-group 解循环; 不 clobber LDFLAGS(用 $LDFLAGS 追加 sysroot -L)。
     FB_LIBS="-Wl,--start-group -lX11 -lXext -lXrandr -lXrender -lxcb -lXau -lXdmcp -lXinerama \
       -lImlib2 -lX11-xcb -lxcb-shm -lfribidi -lfontconfig -lfreetype -lXft -lXpm \
-      -lexpat -lxml2 -luuid -lpng -lz -lbz2 -lbrotlidec -lbrotlicommon -lpthread -lm -Wl,--end-group"
+      -lexpat -lxml2 -luuid -lpng -ljpeg -lz -lbz2 -lbrotlidec -lbrotlicommon -lpthread -lm -Wl,--end-group"
     make $MAKE_CC LDFLAGS="$LDFLAGS -static" LIBS="$FB_LIBS" \
       || { log "FLUXBOX cross build FAILED"; exit 1; }
   else
@@ -138,7 +138,7 @@ function fluxbox(){
     #   undefined 即此。不覆盖 LDFLAGS：用 $LDFLAGS 追加(保留 common.sh 的 --strip-all/--as-needed/-L)。
     FB_LIBS_NATIVE="-Wl,--start-group -lX11 -lXext -lXrandr -lXrender -lxcb -lXau -lXdmcp \
       -lXinerama -lImlib2 -lX11-xcb -lxcb-shm -lfribidi -lfontconfig -lfreetype -lXft -lXpm \
-      -lexpat -lxml2 -luuid -lpng -lz -lbz2 -lbrotlidec -lbrotlicommon -lpthread -lm"
+      -lexpat -lxml2 -luuid -lpng -ljpeg -lz -lbz2 -lbrotlidec -lbrotlicommon -lpthread -lm"
     RSVG_LIBS=$(pkg-config --static --libs librsvg-2.0 cairo pangocairo 2>/dev/null | tr ' ' '\n' | grep -vE '^-l(zstd|tiff|webp)$' | tr '\n' ' ')
     make LDFLAGS="$LDFLAGS -static" LIBS="$FB_LIBS_NATIVE $RSVG_LIBS -Wl,--end-group" \
       || { log "FLUXBOX native build FAILED"; exit 1; }
