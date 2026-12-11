@@ -373,6 +373,35 @@ function thunar(){
     fi
   done
 
+  # exo-open（thunar-exec.c:140 "右键在终端打开"硬编码调外部 exo-open --launch TerminalEmulator，
+  #   而静态 thunar 只编了 libexo-1.a 没编 exo-open 二进制 → 运行时 PATH 找不到 exo-open → 终端打开失败。
+  #   exo 源码树 b_deps 编 exo 时已下载到 $SRCROOT/xfce-build/exo-0.10.6（同 stage 保留）。
+  #   libexo-1.a 已含 exo_execute_preferred_application 等符号（nm 实证）→ 手动编 exo-open/main.c + 静态链。
+  #   装到 $DEST/bin/（clear.sh 软链进 /usr/bin/），并装 4 个 preferred-application desktop。
+  local EXOSRC=$SRCROOT/xfce-build/exo-0.10.6
+  if [ -f "$EXOSRC/exo-open/main.c" ]; then
+    log "Build exo-open (thunar-exec open-terminal 依赖的外部命令)..."
+    mkdir -p $DEST/bin $DEST/share/applications
+    static_gtk_libs
+    xx-clang -c $EXOSRC/exo-open/main.c -o $EXOSRC/exo-open/exo-open.o \
+      -DHAVE_CONFIG_H -I$EXOSRC -I$EXOSRC/exo \
+      -DPACKAGE_LOCALE_DIR=\"$DEST/share/locale\" -DGETTEXT_PACKAGE=\"exo-1\" \
+      $(PKG_CONFIG_PATH="$PKGCONF" pkg-config --cflags gtk+-2.0 libxfce4util-1.0 gio-2.0 gio-unix-2.0) \
+      || { log "EXO-OPEN OBJ FAILED"; exit 1; }
+    xx-clang -static -Wl,--strip-all -o $DEST/bin/exo-open \
+      $EXOSRC/exo-open/exo-open.o -Wl,--start-group $LIBS -Wl,--end-group \
+      || { log "EXO-OPEN STATIC LINK FAILED"; exit 1; }
+    xx-verify --static $DEST/bin/exo-open || { log "exo-open xx-verify FAILED"; exit 1; }
+    log "OK: exo-open static"
+    for ed in exo-file-manager exo-mail-reader exo-terminal-emulator exo-web-browser; do
+      intltool-merge -d $EXOSRC/po $EXOSRC/exo-open/$ed.desktop.in \
+        $DEST/share/applications/$ed.desktop >/dev/null 2>&1 || log "intltool-merge warn: $ed"
+      [ -f $DEST/share/applications/$ed.desktop ] && log "OK: $ed.desktop" || log "WARN: $ed.desktop"
+    done
+  else
+    log "WARN: exo source tree absent, skip exo-open (open-terminal 将不可用)"
+  fi
+
   log "Install THUNAR locale (静态 LOCALEDIR=$PREFIX/share/locale；po/ 各 .po 由 msgfmt 转 .mo——make 默认只产 .o，po 未生成 .mo，手装才带中文)..."
     if [ -d $SRC/po ]; then
       for p in $SRC/po/*.po; do
