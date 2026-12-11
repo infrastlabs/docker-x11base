@@ -678,9 +678,13 @@ b_deps)
     unset XFCE_PREFIX
     ;;
 full)
+    # export TARGETPATH=/usr/local/static/xfce4
     sh /src/v-xfce4/build.sh xfce4settings &
+    export TARGETPATH=/usr/local/static/ristretto #spec for xx/.buildinfo.txt @oneBuild
     sh /src/v-xfce4/build.sh ristretto &
+    export TARGETPATH=/usr/local/static/thunar
     sh /src/v-xfce4/build.sh thunar &
+    export TARGETPATH=/usr/local/static/mousepad
     sh /src/v-xfce4/build.sh mousepad &
     wait; doExec_check || exit 1   # 并发组2 错误码识别
     ;;
