@@ -16,6 +16,7 @@
 - 三、arm64 批次构建问题：xfce4/xlunch 静态链接错误 + geany 部署缺数据文件（2026-12-10）
   - 1、arm64 alpine-compile-3-dbg 最新批次报告实查（2026-12-10 19:46）
   - 2、geany 部署缺数据文件——只有二进制 share 全缺（2026-12-10 19:50）
+  - 3、fluxbox amd64 静态链接 `jpeg_*` undefined——`-ljpeg` 仅靠 RSVG_LIBS 传递（2026-12-11 14:26）
 
 ## 一、pcmanfm OpenWith 换 GAppInfo——评估 / 实施 / CI 收口（2026-12-08）
 
@@ -459,3 +460,50 @@ cd $SRCROOT/geany/src          # 回 src（后续静态链）
 **结论**：install-data 补顶层跑后，**geany share 数据文件全装齐**（对比修复前只有 bin/geany + 空 share），「只有二进制缺数据文件」问题根治。
 
 **注（静态链）**：本次 builder-g224 跑 geany，install-data 段执行成功（share 全装），但后续静态链报 `libgdk-x11-2.0.a: EM:183 (aarch64) file in wrong format`——系 **builder-g224 环境 `/usr/lib/` 被 arm64 库污染**（跑 10 天期间 arm64 交叉覆盖 x86_64 .a），**与本次 install-data 改动无关**（静态链逻辑 `:155` 未动；geany 静态链此前 CI 产出 6.5M 二进制正常）。CI 干净环境静态链不受影响。
+
+### 3、fluxbox amd64 静态链接 `jpeg_*` undefined——`-ljpeg` 仅靠 RSVG_LIBS 传递（2026-12-11 14:26）
+
+#### 3.1、现象 + 关键辨析：CI 实调的是 `build.sh.xft.sh`（2026-12-11 14:26）
+
+**现象（新报告 2026-12-11）**：`FAIL-NOBIN fluxbox`，日志 `loader_jpeg.c` 下 62 个 undefined，含
+`jpeg_std_error` / `jpeg_CreateDecompress` / `jpeg_mem_src` / `jpeg_save_markers` / `jpeg_read_header` /
+`jpeg_start_decompress` / `jpeg_read_scanlines`（`/usr/bin/x86_64-alpine-linux-musl-ld`）。
+
+**关键辨析（否则会看错脚本）**：`compile/src/Dockerfile` fluxbox stage（`:165`）实调的是
+**`bash /src/fluxbox/build.sh.xft.sh fluxbox`**（configure 带 `--enable-imlib2`），**不是** `build.sh`
+（`--disable-imlib2`，无 imlib2 不触发本错）。`build.sh.xft.sh` 的 `FB_LIBS_NATIVE`/`FB_LIBS` 链接 `-lImlib2`
+（imlib2 静态 `.a` 内置 `loader_jpeg.o`）但**未显式 `-ljpeg`**——`jpeg_*` 符号只能靠 `RSVG_LIBS`
+（`pkg-config --static --libs librsvg-2.0 cairo pangocairo`，经 librsvg→gdk-pixbuf→tiff 链）**传递**提供。
+
+#### 3.2、根因：`-ljpeg` 仅靠 RSVG_LIBS 传递，基线变化缺则断（2026-12-11 14:26）
+
+- **根因**：`loader_jpeg.c`（imlib2 内置 JPEG loader）引用 `jpeg_*`，但 `FB_LIBS_NATIVE`（`:139-141`）与
+  `FB_LIBS`（cross，`:128-130`）**只有 `-lpng` 没有 `-ljpeg`**。唯一 `-ljpeg` 来自 `RSVG_LIBS`（`$RSVG_LIBS`）。
+  该 `-ljpeg` 是 **gdk-pixbuf→tiff→jpeg 链的传递产物**——基座镜像（浮动 tag，每次 CI 构建替换内容）的
+  pkg-config 链一变化（如 gdk-pixbuf 不再带 tiff/webp loader），`-ljpeg` 即消失 → 链接断。
+- **与 w-xlunch 同因**（`w-xlunch/build.sh` 此前已修 `OB_LIBS` 加 `-ljpeg`，imlib2 内置 loader_jpeg 同源），
+  但 fluxbox 的 `-ljpeg` 藏得更深（只在 RSVG_LIBS 传递里，肉眼不易发现）。
+- **`cmp: ./src/defaults.cc: No such file or directory`**（日志 :447）为**非致命**警告——`fk-fluxbox` fork 源树
+  本就无 `src/defaults.cc`，构建照常继续（两次实测均通过），不处理。
+
+#### 3.3、A/B 实证：fresh 容器 `fb-fresh`（2026-12-11 14:26）
+
+**复现环境**：`alpine-builder-gtk224-3` 新起容器 `fb-fresh`（`--memory=768m`，`-v /_ext:/_ext`，复刻
+Dockerfile `base` stage：`apk update; apk add gawk git; xx-apk add musl-dev gcc`），`/src` 软链宿主。
+
+| 组 | RSVG_LIBS | `FB_LIBS_NATIVE` | 结果 |
+|---|---|---|---|
+| A | 带 `-ljpeg`（基座现状） | 无 `-ljpeg`（未修） | ✅ PASS（fbsetbg/fbsetroot 装齐）|
+| B | **去 `-ljpeg`**（模拟 CI 基线缺） | 无 `-ljpeg`（未修） | ❌ **FAIL**——`loader_jpeg.c` 下 `jpeg_*` undefined（62 个），与用户日志逐行一致 |
+| C | **去 `-ljpeg`**（模拟 CI 基线缺） | **加 `-ljpeg`**（已修） | ✅ PASS |
+
+B 组**完整复现**用户日志（`jpeg_std_error`/`jpeg_CreateDecompress`/`jpeg_read_scanlines`…），C 组证明修复有效。
+
+#### 3.4、修复 + 验证（2026-12-11 14:26）
+
+**修复**（`compile/src/fluxbox/build.sh.xft.sh`，`fluxbox()` 两处，`:130`/`:141`）：`-lpng` 后**显式加
+`-ljpeg`**（`-lpng -ljpeg`），`FB_LIBS`（cross）与 `FB_LIBS_NATIVE`（native）**均加**。`libjpeg.a` 基座已有
+（`/usr/lib/libjpeg.a`），无需额外安装；显式加后不依赖 RSVG_LIBS 传递，健壮。
+
+**验证**：A/B 表 C 组通过（修复 + 去 `-ljpeg` 模拟 CI 基线缺 → PASS），A 组（现状基座）不受影响。
+**提交**：`d857acfb`（`compile/src/fluxbox/build.sh.xft.sh`，2026-12-11 14:09）。
