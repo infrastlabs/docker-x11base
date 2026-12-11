@@ -1,0 +1,684 @@
+diff --git a/src/Makefile.am b/src/Makefile.am
+index 68e2eb9..0114201 100644
+--- a/src/Makefile.am
++++ b/src/Makefile.am
+@@ -18,6 +18,7 @@ pcmanfm_SOURCES = \
+ 	pref.c \
+ 	single-inst.c \
+ 	connect-server.c \
++	bulk-rename.c \
+ 	$(NULL)
+ 
+ EXTRA_DIST= \
+@@ -32,6 +33,7 @@ EXTRA_DIST= \
+ 	pref.h \
+ 	single-inst.h \
+ 	connect-server.h \
++	bulk-rename.h \
+ 	gseal-gtk-compat.h \
+ 	$(NULL)
+ 
+diff --git a/src/bulk-rename.c b/src/bulk-rename.c
+new file mode 100644
+index 0000000..2f37e9f
+--- /dev/null
++++ b/src/bulk-rename.c
+@@ -0,0 +1,534 @@
++/* bulk-rename.c - Bulk rename dialog for pcmanfm
++ *
++ * A self-contained bulk rename tool (mirrors thunar's ThunarRenamerDialog
++ * functionality): a file list with live preview of renamed names, a set
++ * of rename operations (Replace/Insert/Number/Case/Remove), and Apply.
++ *
++ * Used via `pcmanfm --bulk-rename FILE1 [FILE2 ...]`.
++ */
++#ifdef HAVE_CONFIG_H
++#include <config.h>
++#endif
++
++#include "bulk-rename.h"
++
++#include <glib/gi18n.h>
++#include <glib/gstdio.h>
++#include <string.h>
++
++/* ---- operations application ---- */
++
++/* case-insensitive find-and-replace (ASCII aware; good enough for renames) */
++static void replace_all(GString *s, const gchar *find, const gchar *repl,
++                        gboolean case_sensitive)
++{
++    GString *r = g_string_new(NULL);
++    const gchar *p = s->str;
++    gsize flen = strlen(find);
++    if (flen == 0)
++    {
++        g_string_free(r, TRUE);
++        return;
++    }
++    while (*p != '\0')
++    {
++        gboolean found = case_sensitive
++            ? (strncmp(p, find, flen) == 0)
++            : (g_ascii_strncasecmp(p, find, flen) == 0);
++        if (found)
++        {
++            g_string_append(r, repl ? repl : "");
++            p += flen;
++        }
++        else
++            g_string_append_c(r, *p++);
++    }
++    g_string_assign(s, r->str);
++    g_string_free(r, TRUE);
++}
++
++gchar *fm_rename_apply_ops(GList *ops, const gchar *name, gint file_index)
++{
++    GString *s = g_string_new(name ? name : "");
++    GList *l;
++
++    for (l = ops; l != NULL; l = l->next)
++    {
++        FmRenameOp *op = l->data;
++        if (op == NULL)
++            continue;
++
++        switch (op->type)
++        {
++        case FM_RENAME_OP_REPLACE:
++            if (op->text != NULL && *op->text != '\0')
++                replace_all(s, op->text, op->text2, op->bool1);
++            break;
++
++        case FM_RENAME_OP_INSERT:
++        {
++            gsize len, pos;
++            if (op->text == NULL)
++                break;
++            len = s->len;
++            if (op->mode == FM_RENAME_INSERT_END)
++                pos = len;
++            else if (op->mode == FM_RENAME_INSERT_INDEX)
++                pos = CLAMP(op->int1, 0, (gint)len);
++            else
++                pos = 0;
++            g_string_insert(s, pos, op->text);
++            break;
++        }
++
++        case FM_RENAME_OP_NUMBER:
++        {
++            gchar buf[64];
++            gint num, width;
++            gsize len, pos;
++            num = op->int1 + file_index * (op->int3 != 0 ? op->int3 : 1);
++            width = CLAMP(op->int2, 1, 20);
++            g_snprintf(buf, sizeof(buf), "%0*d", width, num);
++            len = s->len;
++            if (op->mode == FM_RENAME_INSERT_END)
++                pos = len;
++            else if (op->mode == FM_RENAME_INSERT_INDEX)
++                pos = CLAMP(op->int1, 0, (gint)len);
++            else
++                pos = 0;
++            if (op->text != NULL && *op->text != '\0')
++                g_string_insert(s, pos, op->text);
++            else
++                g_string_insert(s, pos, buf);
++            break;
++        }
++
++        case FM_RENAME_OP_CASE:
++        {
++            if (op->mode == FM_RENAME_CASE_UPPER)
++            {
++                gchar *u = g_utf8_strup(s->str, -1);
++                g_string_assign(s, u);
++                g_free(u);
++            }
++            else if (op->mode == FM_RENAME_CASE_LOWER)
++            {
++                gchar *lo = g_utf8_strdown(s->str, -1);
++                g_string_assign(s, lo);
++                g_free(lo);
++            }
++            else /* title case */
++            {
++                GString *t = g_string_new(NULL);
++                const gchar *q = s->str;
++                gboolean start_of_word = TRUE;
++                while (*q != '\0')
++                {
++                    const gchar *next = g_utf8_next_char(q);
++                    if (start_of_word)
++                    {
++                        gchar *up = g_utf8_strup(q, next - q);
++                        g_string_append(t, up);
++                        g_free(up);
++                        start_of_word = FALSE;
++                    }
++                    else
++                        g_string_append_len(t, q, next - q);
++                    if (g_unichar_isspace(g_utf8_get_char(q)))
++                        start_of_word = TRUE;
++                    q = next;
++                }
++                g_string_assign(s, t->str);
++                g_string_free(t, TRUE);
++            }
++            break;
++        }
++
++        case FM_RENAME_OP_REMOVE:
++        {
++            gint start = CLAMP(op->int1, 0, (gint)s->len);
++            gint count = op->int2 < 0 ? 0 : op->int2;
++            if (start < (gint)s->len)
++            {
++                if (start + count > (gint)s->len)
++                    count = (gint)s->len - start;
++                g_string_erase(s, start, count);
++            }
++            break;
++        }
++        }
++    }
++
++    if (s->len == 0)
++    {
++        g_string_free(s, TRUE);
++        return NULL;
++    }
++    return g_string_free(s, FALSE);
++}
++
++/* ---- dialog ---- */
++
++enum {
++    COL_BASE = 0,
++    COL_NEW,
++    COL_PATH,
++    N_COLS
++};
++
++typedef struct {
++    GtkListStore *store;
++    GList *ops;       /* FmRenameOp* */
++    GtkWidget *w_optype;
++    GtkWidget *w_find, *w_repl, *w_case_sens;
++    GtkWidget *w_text, *w_pos, *w_idx;
++    GtkWidget *w_start, *w_step, *w_width;
++    GtkWidget *w_case_mode, *w_rcount;
++    GtkWidget *op_table;    /* GtkTable holding parameter rows */
++} RenameDlg;
++
++static void op_free(FmRenameOp *op)
++{
++    if (op == NULL)
++        return;
++    g_free(op->text);
++    g_free(op->text2);
++    g_free(op);
++}
++
++static FmRenameOp *op_new(FmRenameOpType type)
++{
++    FmRenameOp *op = g_new0(FmRenameOp, 1);
++    op->type = type;
++    op->int2 = 1;
++    op->int3 = 1;
++    return op;
++}
++
++static void preview_refresh(RenameDlg *dlg)
++{
++    GtkTreeIter iter;
++    gboolean valid = gtk_tree_model_get_iter_first(GTK_TREE_MODEL(dlg->store), &iter);
++    gint idx = 0;
++    while (valid)
++    {
++        gchar *base, *nname;
++        gtk_tree_model_get(GTK_TREE_MODEL(dlg->store), &iter, COL_BASE, &base, -1);
++        nname = fm_rename_apply_ops(dlg->ops, base, idx);
++        gtk_list_store_set(dlg->store, &iter, COL_NEW, nname ? nname : base, -1);
++        g_free(base);
++        g_free(nname);
++        valid = gtk_tree_model_iter_next(GTK_TREE_MODEL(dlg->store), &iter);
++        ++idx;
++    }
++}
++
++static FmRenameOpType dlg_current_type(RenameDlg *dlg)
++{
++    gint idx = gtk_combo_box_get_active(GTK_COMBO_BOX(dlg->w_optype));
++    return (FmRenameOpType)(idx < 0 ? FM_RENAME_OP_REPLACE : idx);
++}
++
++static void dlg_update_param_visibility(RenameDlg *dlg)
++{
++    FmRenameOpType type = dlg_current_type(dlg);
++    gboolean show_find   = (type == FM_RENAME_OP_REPLACE);
++    gboolean show_text   = (type == FM_RENAME_OP_INSERT);
++    gboolean show_pos    = (type == FM_RENAME_OP_INSERT || type == FM_RENAME_OP_NUMBER);
++    gboolean show_idx    = (type == FM_RENAME_OP_INSERT);
++    gboolean show_start  = (type == FM_RENAME_OP_NUMBER || type == FM_RENAME_OP_REMOVE);
++    gboolean show_step   = (type == FM_RENAME_OP_NUMBER);
++    gboolean show_width  = (type == FM_RENAME_OP_NUMBER);
++    gboolean show_case   = (type == FM_RENAME_OP_CASE);
++    gboolean show_rcount = (type == FM_RENAME_OP_REMOVE);
++
++    gtk_widget_set_visible(dlg->w_find, show_find);
++    gtk_widget_set_visible(dlg->w_repl, show_find);
++    gtk_widget_set_visible(dlg->w_case_sens, show_find);
++    gtk_widget_set_visible(dlg->w_text, show_text);
++    gtk_widget_set_visible(dlg->w_pos, show_pos);
++    gtk_widget_set_visible(dlg->w_idx, show_idx);
++    gtk_widget_set_visible(dlg->w_start, show_start);
++    gtk_widget_set_visible(dlg->w_step, show_step);
++    gtk_widget_set_visible(dlg->w_width, show_width);
++    gtk_widget_set_visible(dlg->w_case_mode, show_case);
++    gtk_widget_set_visible(dlg->w_rcount, show_rcount);
++}
++
++static void on_optype_changed(GtkComboBox *combo, gpointer data)
++{
++    RenameDlg *dlg = data;
++    (void)combo;
++    dlg_update_param_visibility(dlg);
++}
++
++static void on_add_op(GtkButton *btn, gpointer data)
++{
++    RenameDlg *dlg = data;
++    FmRenameOpType type = dlg_current_type(dlg);
++    FmRenameOp *op = op_new(type);
++    (void)btn;
++
++    switch (type)
++    {
++    case FM_RENAME_OP_REPLACE:
++        op->text = g_strdup(gtk_entry_get_text(GTK_ENTRY(dlg->w_find)));
++        op->text2 = g_strdup(gtk_entry_get_text(GTK_ENTRY(dlg->w_repl)));
++        op->bool1 = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(dlg->w_case_sens));
++        break;
++    case FM_RENAME_OP_INSERT:
++        op->text = g_strdup(gtk_entry_get_text(GTK_ENTRY(dlg->w_text)));
++        op->mode = gtk_combo_box_get_active(GTK_COMBO_BOX(dlg->w_pos));
++        op->int1 = (gint)gtk_spin_button_get_value(GTK_SPIN_BUTTON(dlg->w_idx));
++        break;
++    case FM_RENAME_OP_NUMBER:
++        op->text = g_strdup(gtk_entry_get_text(GTK_ENTRY(dlg->w_text)));
++        op->mode = gtk_combo_box_get_active(GTK_COMBO_BOX(dlg->w_pos));
++        op->int1 = (gint)gtk_spin_button_get_value(GTK_SPIN_BUTTON(dlg->w_start));
++        op->int2 = (gint)gtk_spin_button_get_value(GTK_SPIN_BUTTON(dlg->w_width));
++        op->int3 = (gint)gtk_spin_button_get_value(GTK_SPIN_BUTTON(dlg->w_step));
++        break;
++    case FM_RENAME_OP_CASE:
++        op->mode = gtk_combo_box_get_active(GTK_COMBO_BOX(dlg->w_case_mode));
++        break;
++    case FM_RENAME_OP_REMOVE:
++        op->int1 = (gint)gtk_spin_button_get_value(GTK_SPIN_BUTTON(dlg->w_start));
++        op->int2 = (gint)gtk_spin_button_get_value(GTK_SPIN_BUTTON(dlg->w_rcount));
++        break;
++    }
++
++    dlg->ops = g_list_append(dlg->ops, op);
++    preview_refresh(dlg);
++}
++
++static void on_remove_op(GtkButton *btn, gpointer data)
++{
++    RenameDlg *dlg = data;
++    (void)btn;
++    if (dlg->ops != NULL)
++    {
++        GList *last = g_list_last(dlg->ops);
++        op_free(last->data);
++        dlg->ops = g_list_delete_link(dlg->ops, last);
++        preview_refresh(dlg);
++    }
++}
++
++/* attach a labeled widget to the op table at a given row */
++static void op_table_add(GtkTable *table, const gchar *label, GtkWidget *widget,
++                         gint row)
++{
++    GtkWidget *lbl = gtk_label_new(label);
++    gtk_misc_set_alignment(GTK_MISC(lbl), 0.0f, 0.5f);
++    gtk_table_attach(table, lbl, 0, 1, row, row + 1,
++                     GTK_FILL, GTK_FILL, 2, 2);
++    gtk_table_attach(table, widget, 1, 2, row, row + 1,
++                     GTK_EXPAND | GTK_FILL, GTK_FILL, 2, 2);
++}
++
++/* perform the actual renames; returns number of files renamed.
++ * Uses a temp-name pass so that swaps (a->b, b->a) and collisions work. */
++static gint do_apply(RenameDlg *dlg)
++{
++    GtkTreeIter iter;
++    gboolean valid;
++    GHashTable *temp_map = g_hash_table_new_full(g_str_hash, g_str_equal,
++                                                 g_free, g_free);
++    gint renamed = 0;
++    gint i = 0;
++
++    /* pass 1: rename each changed file to a unique temp name */
++    valid = gtk_tree_model_get_iter_first(GTK_TREE_MODEL(dlg->store), &iter);
++    while (valid)
++    {
++        gchar *base, *nname, *path;
++        gtk_tree_model_get(GTK_TREE_MODEL(dlg->store), &iter,
++                           COL_BASE, &base, COL_NEW, &nname, COL_PATH, &path, -1);
++        if (strcmp(base, nname) != 0)
++        {
++            gchar *tmp = g_strdup_printf("%s.pcmanfm-rename-tmp-%d", path, i++);
++            if (g_rename(path, tmp) == 0)
++                g_hash_table_insert(temp_map, g_strdup(path), tmp);
++            else
++                g_free(tmp);
++        }
++        g_free(base);
++        g_free(nname);
++        g_free(path);
++        valid = gtk_tree_model_iter_next(GTK_TREE_MODEL(dlg->store), &iter);
++    }
++
++    /* pass 2: rename temp -> final target */
++    valid = gtk_tree_model_get_iter_first(GTK_TREE_MODEL(dlg->store), &iter);
++    while (valid)
++    {
++        gchar *base, *nname, *path;
++        gtk_tree_model_get(GTK_TREE_MODEL(dlg->store), &iter,
++                           COL_BASE, &base, COL_NEW, &nname, COL_PATH, &path, -1);
++        if (strcmp(base, nname) != 0)
++        {
++            gchar *tmp = g_hash_table_lookup(temp_map, path);
++            if (tmp != NULL)
++            {
++                gchar *dir = g_path_get_dirname(path);
++                gchar *target = g_build_filename(dir, nname, NULL);
++                if (g_rename(tmp, target) == 0)
++                    ++renamed;
++                g_free(dir);
++                g_free(target);
++            }
++        }
++        g_free(base);
++        g_free(nname);
++        g_free(path);
++        valid = gtk_tree_model_iter_next(GTK_TREE_MODEL(dlg->store), &iter);
++    }
++
++    g_hash_table_destroy(temp_map);
++    return renamed;
++}
++
++gboolean fm_bulk_rename_dialog(GtkWindow *parent, GList *paths)
++{
++    RenameDlg dlg;
++    GtkWidget *dialog, *vbox, *scrolled, *treeview, *opbox, *hbox;
++    GtkWidget *table;
++    GtkTreeViewColumn *col;
++    GtkCellRenderer *renderer;
++    GtkListStore *store;
++    GtkWidget *btn_add, *btn_remove;
++    GList *l;
++    gint resp, renamed = 0;
++    gint row = 0;
++
++    memset(&dlg, 0, sizeof(dlg));
++    dlg.ops = NULL;
++
++    dialog = gtk_dialog_new_with_buttons(_("Bulk Rename"), parent,
++                                         GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT,
++                                         _("_Apply"), GTK_RESPONSE_ACCEPT,
++                                         _("_Cancel"), GTK_RESPONSE_REJECT,
++                                         NULL);
++    vbox = gtk_dialog_get_content_area(GTK_DIALOG(dialog));
++
++    /* file list */
++    store = gtk_list_store_new(N_COLS, G_TYPE_STRING, G_TYPE_STRING, G_TYPE_STRING);
++    for (l = paths; l != NULL; l = l->next)
++    {
++        GtkTreeIter iter;
++        const gchar *path = l->data;
++        gchar *base = g_path_get_basename(path);
++        gtk_list_store_append(store, &iter);
++        gtk_list_store_set(store, &iter, COL_BASE, base, COL_NEW, base, COL_PATH, path, -1);
++        g_free(base);
++    }
++    dlg.store = store;
++
++    scrolled = gtk_scrolled_window_new(NULL, NULL);
++    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scrolled),
++                                   GTK_POLICY_AUTOMATIC, GTK_POLICY_AUTOMATIC);
++    gtk_widget_set_size_request(scrolled, 480, 220);
++    treeview = gtk_tree_view_new_with_model(GTK_TREE_MODEL(store));
++    renderer = gtk_cell_renderer_text_new();
++    col = gtk_tree_view_column_new_with_attributes(_("Original"), renderer, "text", COL_BASE, NULL);
++    gtk_tree_view_column_set_expand(col, TRUE);
++    gtk_tree_view_append_column(GTK_TREE_VIEW(treeview), col);
++    renderer = gtk_cell_renderer_text_new();
++    col = gtk_tree_view_column_new_with_attributes(_("Renamed"), renderer, "text", COL_NEW, NULL);
++    gtk_tree_view_column_set_expand(col, TRUE);
++    gtk_tree_view_append_column(GTK_TREE_VIEW(treeview), col);
++    gtk_container_add(GTK_CONTAINER(scrolled), treeview);
++    gtk_box_pack_start(GTK_BOX(vbox), scrolled, TRUE, TRUE, 0);
++
++    /* operation widgets */
++    opbox = gtk_vbox_new(FALSE, 4);
++    table = gtk_table_new(12, 2, FALSE);
++    gtk_table_set_row_spacings(GTK_TABLE(table), 3);
++    gtk_table_set_col_spacings(GTK_TABLE(table), 6);
++    dlg.op_table = table;
++
++    dlg.w_optype = gtk_combo_box_new_text();
++    gtk_combo_box_append_text(GTK_COMBO_BOX(dlg.w_optype), _("Replace text"));
++    gtk_combo_box_append_text(GTK_COMBO_BOX(dlg.w_optype), _("Insert text"));
++    gtk_combo_box_append_text(GTK_COMBO_BOX(dlg.w_optype), _("Insert number"));
++    gtk_combo_box_append_text(GTK_COMBO_BOX(dlg.w_optype), _("Change case"));
++    gtk_combo_box_append_text(GTK_COMBO_BOX(dlg.w_optype), _("Remove range"));
++    gtk_combo_box_set_active(GTK_COMBO_BOX(dlg.w_optype), 0);
++    g_signal_connect(dlg.w_optype, "changed", G_CALLBACK(on_optype_changed), &dlg);
++    op_table_add(GTK_TABLE(table), _("Operation:"), dlg.w_optype, row);
++    ++row;
++
++    dlg.w_find = gtk_entry_new();
++    dlg.w_repl = gtk_entry_new();
++    dlg.w_case_sens = gtk_check_button_new_with_label(_("Case sensitive"));
++    dlg.w_text = gtk_entry_new();
++    dlg.w_pos = gtk_combo_box_new_text();
++    gtk_combo_box_append_text(GTK_COMBO_BOX(dlg.w_pos), _("Start"));
++    gtk_combo_box_append_text(GTK_COMBO_BOX(dlg.w_pos), _("End"));
++    gtk_combo_box_append_text(GTK_COMBO_BOX(dlg.w_pos), _("At index"));
++    gtk_combo_box_set_active(GTK_COMBO_BOX(dlg.w_pos), 0);
++    dlg.w_idx = gtk_spin_button_new_with_range(0, 100000, 1);
++    dlg.w_start = gtk_spin_button_new_with_range(0, 100000, 1);
++    dlg.w_step = gtk_spin_button_new_with_range(1, 1000, 1);
++    dlg.w_width = gtk_spin_button_new_with_range(1, 10, 1);
++    dlg.w_case_mode = gtk_combo_box_new_text();
++    gtk_combo_box_append_text(GTK_COMBO_BOX(dlg.w_case_mode), _("UPPERCASE"));
++    gtk_combo_box_append_text(GTK_COMBO_BOX(dlg.w_case_mode), _("lowercase"));
++    gtk_combo_box_append_text(GTK_COMBO_BOX(dlg.w_case_mode), _("Title Case"));
++    gtk_combo_box_set_active(GTK_COMBO_BOX(dlg.w_case_mode), 0);
++    dlg.w_rcount = gtk_spin_button_new_with_range(1, 1000, 1);
++
++    op_table_add(GTK_TABLE(table), _("Find:"), dlg.w_find, row);
++    ++row;
++    op_table_add(GTK_TABLE(table), _("Replace with:"), dlg.w_repl, row);
++    ++row;
++    gtk_table_attach(GTK_TABLE(table), dlg.w_case_sens, 1, 2, row, row + 1,
++                     GTK_EXPAND | GTK_FILL, GTK_FILL, 2, 2);
++    ++row;
++    op_table_add(GTK_TABLE(table), _("Text:"), dlg.w_text, row);
++    ++row;
++    op_table_add(GTK_TABLE(table), _("Position:"), dlg.w_pos, row);
++    ++row;
++    op_table_add(GTK_TABLE(table), _("Index:"), dlg.w_idx, row);
++    ++row;
++    op_table_add(GTK_TABLE(table), _("Start:"), dlg.w_start, row);
++    ++row;
++    op_table_add(GTK_TABLE(table), _("Step:"), dlg.w_step, row);
++    ++row;
++    op_table_add(GTK_TABLE(table), _("Width:"), dlg.w_width, row);
++    ++row;
++    op_table_add(GTK_TABLE(table), _("Case:"), dlg.w_case_mode, row);
++    ++row;
++    op_table_add(GTK_TABLE(table), _("Count:"), dlg.w_rcount, row);
++    ++row;
++
++    gtk_box_pack_start(GTK_BOX(opbox), table, FALSE, FALSE, 0);
++
++    /* add/remove operation buttons */
++    hbox = gtk_hbox_new(FALSE, 6);
++    btn_add = gtk_button_new_with_label(_("Add Operation"));
++    btn_remove = gtk_button_new_with_label(_("Remove Last"));
++    g_signal_connect(btn_add, "clicked", G_CALLBACK(on_add_op), &dlg);
++    g_signal_connect(btn_remove, "clicked", G_CALLBACK(on_remove_op), &dlg);
++    gtk_box_pack_start(GTK_BOX(hbox), btn_add, FALSE, FALSE, 0);
++    gtk_box_pack_start(GTK_BOX(hbox), btn_remove, FALSE, FALSE, 0);
++    gtk_box_pack_start(GTK_BOX(opbox), hbox, FALSE, FALSE, 4);
++
++    gtk_box_pack_start(GTK_BOX(vbox), opbox, FALSE, FALSE, 0);
++
++    gtk_widget_show_all(dialog);
++    dlg_update_param_visibility(&dlg);
++
++    resp = gtk_dialog_run(GTK_DIALOG(dialog));
++    if (resp == GTK_RESPONSE_ACCEPT)
++        renamed = do_apply(&dlg);
++    gtk_widget_destroy(dialog);
++
++    g_list_foreach(dlg.ops, (GFunc)op_free, NULL);
++    g_list_free(dlg.ops);
++    g_object_unref(store);
++
++    if (renamed > 0)
++        g_message(_("Renamed %d file(s)."), renamed);
++    return renamed > 0;
++}
+diff --git a/src/bulk-rename.h b/src/bulk-rename.h
+new file mode 100644
+index 0000000..2763d7a
+--- /dev/null
++++ b/src/bulk-rename.h
+@@ -0,0 +1,58 @@
++/* bulk-rename.h - Bulk rename dialog for pcmanfm
++ *
++ * A self-contained bulk rename tool (mirrors thunar's ThunarRenamerDialog
++ * functionality): a file list with live preview of renamed names, a set
++ * of rename operations (Replace/Insert/Number/Case/Remove), and Apply.
++ *
++ * Used via `pcmanfm --bulk-rename FILE1 [FILE2 ...]`.
++ */
++#ifndef __BULK_RENAME_H__
++#define __BULK_RENAME_H__
++
++#include <gtk/gtk.h>
++
++G_BEGIN_DECLS
++
++typedef enum {
++    FM_RENAME_OP_REPLACE,   /* find text -> replace text (all occurrences) */
++    FM_RENAME_OP_INSERT,    /* insert text at start/end/index */
++    FM_RENAME_OP_NUMBER,    /* insert running number */
++    FM_RENAME_OP_CASE,      /* upper / lower / title */
++    FM_RENAME_OP_REMOVE     /* remove range [start, start+count) */
++} FmRenameOpType;
++
++typedef enum {
++    FM_RENAME_INSERT_START,
++    FM_RENAME_INSERT_END,
++    FM_RENAME_INSERT_INDEX
++} FmRenameInsertPos;
++
++typedef enum {
++    FM_RENAME_CASE_UPPER,
++    FM_RENAME_CASE_LOWER,
++    FM_RENAME_CASE_TITLE
++} FmRenameCaseMode;
++
++typedef struct _FmRenameOp {
++    FmRenameOpType type;
++    gchar   *text;    /* replace:find / insert:text / number:prefix */
++    gchar   *text2;   /* replace:replacement */
++    gint     int1;    /* insert:index / number:start / remove:start */
++    gint     int2;    /* number:width / remove:count */
++    gint     int3;    /* number:step */
++    gboolean bool1;   /* replace:case-sensitive */
++    gint     mode;    /* insert:position / case:mode */
++} FmRenameOp;
++
++/* Show the bulk rename dialog for the given list of file paths (char*).
++ * Returns TRUE if at least one file was renamed. */
++gboolean fm_bulk_rename_dialog(GtkWindow *parent, GList *paths);
++
++/* Apply a list of FmRenameOp* to a base name.
++ * Returns a newly-allocated string, or NULL if operations produce
++ * an empty/invalid name. */
++gchar *fm_rename_apply_ops(GList *ops, const gchar *name, gint file_index);
++
++G_END_DECLS
++
++#endif /* __BULK_RENAME_H__ */
+diff --git a/src/pcmanfm.c b/src/pcmanfm.c
+index 08a7fc3..7b741c6 100644
+--- a/src/pcmanfm.c
++++ b/src/pcmanfm.c
+@@ -43,6 +43,7 @@
+ #include "desktop.h"
+ #include "volume-manager.h"
+ #include "pref.h"
++#include "bulk-rename.h"
+ #include "pcmanfm.h"
+ #include "single-inst.h"
+ 
+@@ -70,6 +71,7 @@ static gboolean find_files = FALSE;
+ #endif
+ static char* ipc_cwd = NULL;
+ static char* window_role = NULL;
++static gboolean bulk_rename = FALSE;
+ 
+ static int n_pcmanfm_ref = 0;
+ 
+@@ -93,6 +95,7 @@ static GOptionEntry opt_entries[] =
+ #if FM_CHECK_VERSION(1, 0, 2)
+     { "find-files", 'f', 0, G_OPTION_ARG_NONE, &find_files, N_("Open a Find Files window"), NULL },
+ #endif
++    { "bulk-rename", '\0', 0, G_OPTION_ARG_NONE, &bulk_rename, N_("Open the bulk rename dialog"), NULL },
+     { "role", '\0', 0, G_OPTION_ARG_STRING, &window_role, N_("Window role for usage by window manager"), N_("ROLE") },
+     {G_OPTION_REMAINING, 0, 0, G_OPTION_ARG_FILENAME_ARRAY, &files_to_open, NULL, N_("[FILE1, FILE2,...]")},
+     { NULL }
+@@ -329,6 +332,7 @@ static gboolean reset_options(void)
+ #endif
+     g_free(window_role);
+     window_role = NULL;
++    bulk_rename = FALSE;
+     g_strfreev(files_to_open);
+     files_to_open = NULL;
+     return TRUE;
+@@ -460,6 +464,23 @@ gboolean pcmanfm_run(gint screen_num)
+             }
+             paths = g_list_append(paths, path);
+         }
++        if(bulk_rename)
++        {
++            /* bulk rename mode: open the rename dialog for the given files */
++            GList *path_strs = NULL;
++            GList *pl;
++            for(pl = paths; pl; pl = pl->next)
++                path_strs = g_list_append(path_strs, fm_path_to_str(pl->data));
++            fm_bulk_rename_dialog(NULL, path_strs);
++            g_list_foreach(path_strs, (GFunc)g_free, NULL);
++            g_list_free(path_strs);
++            g_list_foreach(paths, (GFunc)fm_path_unref, NULL);
++            g_list_free(paths);
++            if(cwd)
++                fm_path_unref(cwd);
++            reset_options();
++            return FALSE;
++        }
+         if(cwd)
+             fm_path_unref(cwd);
+         fm_launch_paths_simple(NULL, NULL, paths, pcmanfm_open_folder, NULL);
