@@ -202,9 +202,11 @@ FROM --platform=linux/amd64 registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:li
   set -e; yq --version; tini --version; undock --version; 
 
   COPY --from=bin2 /rootfs /rootfs/
-  RUN rm -rf /rootfs/usr/local/xrdp /rootfs/usr/local/tigervnc
+  # RUN rm -rf /rootfs/usr/local/xrdp /rootfs/usr/local/tigervnc
   ADD src/static/clear /tmp/static-clear
-  RUN export UPX_BIN=/tmp/upx-amd64; bash /tmp/static-clear/clear.sh
+  RUN \
+    rm -rf /rootfs/usr/local/static/.logs; \
+    export UPX_BIN=/tmp/upx-amd64; bash /tmp/static-clear/clear.sh
   
 
 
