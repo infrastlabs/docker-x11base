@@ -129,7 +129,7 @@ FROM --platform=linux/amd64 registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:li
   export third=/rootfs/usr/local/static/3rd; mkdir -p $third/sbin $third/bin; \
   \
   # tini armel, armhf
-  # https://github.com/krallin/tini/releases/download/v0.19.0/tini-static-amd64
+  # https://github.com/krallin/tini/releases/download/v0.19.0/tini-static-amd64 @20200420
   curl -o $third/sbin/tini -k -fSL https://github.com/krallin/tini/releases/download/v0.19.0/tini-static-$arch; chmod +x $third/sbin/tini; \
   #gosu-1.10_1.23MB @Sep 29, 2016;  1.16_2.25MB @Dec 20, 2022; armel, armhf ==> use: su-exec
   # https://github.com/tianon/gosu/issues/93 ##err-with-qemu; >> ok with 1.14+; 1.17@Nov 3, 2023
@@ -137,6 +137,7 @@ FROM --platform=linux/amd64 registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:li
   # curl -o $third/bin/gosu -k -fSL https://github.com/tianon/gosu/releases/download/1.17/gosu-$arch; chmod +x $third/bin/gosu; \
   \
   echo a.1; \
+  # https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_arm64 @20261109
   case ${TARGETPLATFORM} in \
     "linux/amd64")  arch=amd64    ;; \
     "linux/arm64")  arch=arm64     ;; \
@@ -144,21 +145,23 @@ FROM --platform=linux/amd64 registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:li
     "linux/arm/v6") arch=armeb   ;; \
     "linux/386")    arch=NONE_i386 ;; \
   esac; \
-  # yq v4.44.3
-  curl -o $third/bin/yq -k -fSL https://github.com/mikefarah/yq/releases/download/v4.44.3/yq_linux_$arch; chmod +x $third/bin/yq; \
+  # yq v4.44.3> 4.54.3
+  curl -o $third/bin/yq -k -fSL https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_$arch; chmod +x $third/bin/yq; \
   # upx
   # https://github.com/upx/upx/releases/download/v4.2.2/upx-4.2.2-arm64_linux.tar.xz #ok;
-  file=upx-4.2.2-${arch}_linux.tar.xz; \
-  cd /tmp; curl -fSL -k -O https://github.com/upx/upx/releases/download/v4.2.2/$file; \
+  # https://github.com/upx/upx/releases/download/v5.3.1/upx-5.3.1-amd64_linux.tar.xz @20261126
+  file=upx-5.3.1-${arch}_linux.tar.xz; \
+  cd /tmp; curl -fSL -k -O https://github.com/upx/upx/releases/download/v5.3.1/$file; \
   upack=/tmp/unpack-upx; mkdir -p $upack; tar -Jxf $file -C $upack --strip-components 1; \
   \cp -a $upack/upx $third/bin/; rm -rf $file $upack; $third/bin/upx -V; \
   # 261130: files1 跑 amd64(见 FROM), 压缩upx须amd64(目标arch upx在amd64宿主不能执行); 目标arch upx仍shipped(上方), amd64 upx给clear.sh(UPX_BIN=/tmp/upx-amd64)
-  file=upx-4.2.2-amd64_linux.tar.xz; \
-  cd /tmp; curl -fSL -k -O https://github.com/upx/upx/releases/download/v4.2.2/$file; \
+  file=upx-5.3.1-amd64_linux.tar.xz; \
+  cd /tmp; curl -fSL -k -O https://github.com/upx/upx/releases/download/v5.3.1/$file; \
   upack=/tmp/unpack-upx-amd64; mkdir -p $upack; tar -Jxf $file -C $upack --strip-components 1; \
   \cp -a $upack/upx /tmp/upx-amd64; rm -rf $file $upack; /tmp/upx-amd64 -V; \
   # curl-static
   # https://github.com/moparisthebest/static-curl/releases/download/v7.69.1/curl-aarch64
+  # https://github.com/moparisthebest/static-curl/releases/download/v8.21.0/curl-amd64 @20260718
   case ${TARGETPLATFORM} in \
     "linux/amd64")  arch=amd64    ;; \
     "linux/arm64")  arch=aarch64  ;; \
@@ -167,9 +170,10 @@ FROM --platform=linux/amd64 registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:li
     "linux/386")    arch=i386     ;; \
   esac; \
   dst=$third/bin/curl; \
-  curl -o $dst -k -fSL github.com/moparisthebest/static-curl/releases/download/v7.69.1/curl-$arch; chmod +x $dst; \
+  curl -o $dst -k -fSL github.com/moparisthebest/static-curl/releases/download/v8.21.0/curl-$arch; chmod +x $dst; \
   # 24.8.20: +undock
   # https://github.com/crazy-max/undock/releases/download/v0.8.0/undock_0.8.0_linux_amd64.tar.gz
+  # https://github.com/crazy-max/undock/releases/download/v0.15.0/undock_0.15.0_linux_amd64.tar.gz @20261123
   case ${TARGETPLATFORM} in \
     "linux/amd64")  arch=amd64      ;; \
     "linux/arm64")  arch=arm64      ;; \
@@ -177,12 +181,12 @@ FROM --platform=linux/amd64 registry.cn-shenzhen.aliyuncs.com/infrasync/v2025:li
     "linux/arm/v6") arch=NONE_v6    ;; \
     "linux/386")    arch=NONE_i386  ;; \
   esac; \
-  file=undock_0.8.0_linux_$arch.tar.gz; \
-  cd /tmp; curl -O -k -fSL https://github.com/crazy-max/undock/releases/download/v0.8.0/$file; \
+  file=undock_0.15.0_linux_$arch.tar.gz; \
+  cd /tmp; curl -O -k -fSL https://github.com/crazy-max/undock/releases/download/v0.15.0/$file; \
   upack=/tmp/unpack-undock; mkdir -p $upack; tar -zxf $file -C $upack; \
   \cp -a $upack/undock $third/bin/; rm -rf $file $upack; \
   # bash-static
-  # https://github.com/robxu9/bash-static/releases/download/5.2.015-1.2.3-2/bash-linux-x86_64
+  # https://github.com/robxu9/bash-static/releases/download/5.2.015-1.2.3-2/bash-linux-x86_64 @20230411
   case ${TARGETPLATFORM} in \
     "linux/amd64")  arch=x86_64    ;; \
     "linux/arm64")  arch=aarch64  ;; \
