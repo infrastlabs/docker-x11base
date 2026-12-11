@@ -310,6 +310,10 @@ thunar 的**数据/脚本部署模式**值得 pcmanfm 对齐检查（本章 1.6/
 
 **功能验证（`rootfs-v3-dbg` 最新镜像起的 `pcmanfm-uca-verify` 容器，AGENTS.md 3.4 流程）**：cp 新二进制进最终部署路径 `/usr/local/static/pcmanfm/bin/`（程序更新）；`DISPLAY=:10` headless 跑 `pcmanfm --bulk-rename /var/tmp/brtest/IMG_*.JPG` → 进程在 `gtk_dialog_run` 阻塞 8s（`timeout -KILL` 杀，rc=137）＝**对话框成功打开未崩溃**。
 
+**② 右键菜单 uca 注入验证（同容器 `:10`，菜单构造测试程序 PASS）**：测试程序直调 `fm_file_menu_new_for_files()` + `fm_file_menu_get_menu()` 遍历顶层菜单项——选**目录**场景命中 `Open in Terminal`/`Open as Root`/`Create a Link`/`Search` 四项（mint uca.xml 的 dir 类动作）；选 `FILE.iso` 场景命中 `Check SHA256`/`Create a Link`（`*.iso` 匹配）＝**uca.xml 解析→类型匹配→菜单注入全链路通过**。踩坑：`fm_init(NULL)` **必须在任何 libfm 函数前调用**（否则 `fm_path_new_for_path` 段错误——FmPath GType 未注册）；`fm_uca_match` 要求**所有选中文件匹配**（混合选中即无动作——测试须按类型分组选）。
+
+**③ arm64 交叉构建验证（`fb-fresh`，TARGETARCH=arm64）**：`build.sh libfm` + `build.sh pcmanfm` 均 `err 0, pass`；产物 `file` = `ELF 64-bit LSB executable, ARM aarch64, statically linked, stripped`，`strings` 确认 `fm-uca-action`/`uca.xml`/`Bulk Rename`/`Replace text`/`pcmanfm-rename-tmp-%d` 全在（`xx-verify` 原生 amd64 版对交叉二进制报 arch 不符＝预期，以 `file` 为准）；`libfm-gtk.a` 内 `libfm_gtk_la-fm-uca.o` 为 aarch64 relocatable。
+
 **踩坑记录（已根治，供后续 gtk2 应用借鉴）**
 - **DOCTYPE**：GLib `GMarkupParser` **不支持 `<!DOCTYPE>`**——参考 mint uca.xml 带完整 DTD，须先剥离；`uca_strip_doctype` 找 `<!DOCTYPE`+子集闭 `]>`（无 `[` 则 `>`），且**剥离后必须重算长度**（曾忘→读尾部陈旧字节报"Document must begin with an element"）
 - **`g_markup_parse_file` 在 glib 2.70.5 不存在** → `g_file_get_contents` + `g_markup_parse_context_new/parse/end_parse`
