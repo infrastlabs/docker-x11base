@@ -1,5 +1,5 @@
 diff --git a/src/Makefile.am b/src/Makefile.am
-index 68e2eb9..0114201 100644
+index e73cc71..0a30413 100644
 --- a/src/Makefile.am
 +++ b/src/Makefile.am
 @@ -18,6 +18,7 @@ pcmanfm_SOURCES = \
@@ -623,7 +623,7 @@ index 0000000..2763d7a
 +
 +#endif /* __BULK_RENAME_H__ */
 diff --git a/src/pcmanfm.c b/src/pcmanfm.c
-index 08a7fc3..7b741c6 100644
+index e09a417..54acf61 100644
 --- a/src/pcmanfm.c
 +++ b/src/pcmanfm.c
 @@ -43,6 +43,7 @@
@@ -650,7 +650,7 @@ index 08a7fc3..7b741c6 100644
      { "role", '\0', 0, G_OPTION_ARG_STRING, &window_role, N_("Window role for usage by window manager"), N_("ROLE") },
      {G_OPTION_REMAINING, 0, 0, G_OPTION_ARG_FILENAME_ARRAY, &files_to_open, NULL, N_("[FILE1, FILE2,...]")},
      { NULL }
-@@ -329,6 +332,7 @@ static gboolean reset_options(void)
+@@ -354,6 +357,7 @@ static gboolean reset_options(void)
  #endif
      g_free(window_role);
      window_role = NULL;
@@ -658,7 +658,21 @@ index 08a7fc3..7b741c6 100644
      g_strfreev(files_to_open);
      files_to_open = NULL;
      return TRUE;
-@@ -460,6 +464,23 @@ gboolean pcmanfm_run(gint screen_num)
+@@ -453,11 +457,12 @@ gboolean pcmanfm_run(gint screen_num)
+         }
+     }
+ 
+-    if(files_to_open)
++    if(files_to_open || bulk_rename)
+     {
+         char** filename;
+         FmPath* cwd = NULL;
+         GList* paths = NULL;
++        if(files_to_open)
+         for(filename=files_to_open; *filename; ++filename)
+         {
+             FmPath* path;
+@@ -485,6 +490,23 @@ gboolean pcmanfm_run(gint screen_num)
              }
              paths = g_list_append(paths, path);
          }
