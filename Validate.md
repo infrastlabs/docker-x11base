@@ -17,7 +17,13 @@
     - tint2
     - conky, plank
   - xfwm4, thunar, greybird
-
+- 3rd@rfs/dockerfile
+  - bash https://github.com/robxu9/bash-static/releases/download/5.2.015-1.2.3-2/bash-linux-x86_64 @20230411
+  - curl https://github.com/moparisthebest/static-curl/releases/download/v8.21.0/curl-amd64 @20260718
+  - undock https://github.com/crazy-max/undock/releases/download/v0.15.0/undock_0.15.0_linux_amd64.tar.gz @20261123
+  - upx https://github.com/upx/upx/releases/download/v5.3.1/upx-5.3.1-amd64_linux.tar.xz @20261126
+  - yq https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_arm64 @20261109
+  - sbin/tini https://github.com/krallin/tini/releases/download/v0.19.0/tini-static-amd64 @20200420
 
 **TODO2410**
 
