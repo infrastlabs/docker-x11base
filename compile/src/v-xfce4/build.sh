@@ -277,6 +277,16 @@ function thunar(){
   else
     patch -p1 -d $SRC < "$PATCH_DIR/thunar-static-uca.patch" || { log "THUNAR UCA PATCH FAILED"; exit 1; }
   fi
+  # sbr（bulk-rename）静态内置注册：thunar-bulk-rename 桌面入口调 thunar --bulk-rename，其重命名对话框靠
+  #   thunarx_provider_factory_list_providers(RENAMER_PROVIDER) 取 renamer，而这些 provider 由 GModule 从
+  #   plugins/*.so 加载（静态链无 .so → "没有模块"）。照 THUNARX_STATIC_UCA 先例静态注册 sbr 插件。
+  #   ⚠️ sbr 与 UCA 都定义 thunar_extension_* 同名符号 → thunar-static-sbr.patch 把 sbr 三入口重命名为
+  #   sbr_thunar_extension_* 避冲突，并给 provider-module.c/factory.c 加 static-sbr 分支。
+  if grep -q "THUNARX_STATIC_SBR" $SRC/thunarx/thunarx-provider-factory.c; then
+    log "thunar-static-sbr.patch already applied"
+  else
+    patch -p1 -d $SRC < "$PATCH_DIR/thunar-static-sbr.patch" || { log "THUNAR SBR PATCH FAILED"; exit 1; }
+  fi
 
   log "Configure (disable 可选依赖；UCA 插件启用并内置静态注册；GTK2 最后一版，GtkUIManager 内嵌 .xml)..."
   cd $SRC
@@ -284,7 +294,7 @@ function thunar(){
     --disable-exif --disable-notifications --disable-gudev \
     --disable-tpa-plugin --disable-wallpaper-plugin --disable-apr-plugin --disable-sbr-plugin \
     $CROSS_HOST \
-    CFLAGS="$CFLAGS -DTHUNARX_STATIC_UCA" \
+    CFLAGS="$CFLAGS -DTHUNARX_STATIC_UCA -DTHUNARX_STATIC_SBR" \
     LDFLAGS="$LDFLAGS" PKG_CONFIG_PATH="$PKGCONF" \
     || { log "THUNAR CONFIGURE FAILED"; exit 1; }
 
@@ -311,11 +321,23 @@ function thunar(){
     UCA_OBJS="$UCA_OBJS $SRCROOT/thunar-uca-obj/$b.o"
   done
 
+  log "Build SBR (bulk-rename) plugin objects (static 内链；THUNARX_STATIC_SBR)..."
+  SBR_OBJS=""
+  SBR_CFLAGS="-DHAVE_CONFIG_H -DTHUNARX_STATIC_SBR -I$SRC -I$SRC/plugins \
+    -DBINDIR=\"/usr/bin\" -DPACKAGE_LOCALE_DIR=\"$PREFIX/share/locale\" -DDATADIR=\"/usr/share\" \
+    $(PKG_CONFIG_PATH="$PKGCONF" pkg-config --cflags exo-1 libxfce4ui-1 libxfce4util-1.0)"
+  mkdir -p $SRCROOT/thunar-sbr-obj
+  for f in $SRC/plugins/thunar-sbr/*.c; do
+    b=$(basename $f .c)
+    xx-clang -c $f -o $SRCROOT/thunar-sbr-obj/$b.o $SBR_CFLAGS || { log "SBR OBJ FAILED: $b"; exit 1; }
+    SBR_OBJS="$SBR_OBJS $SRCROOT/thunar-sbr-obj/$b.o"
+  done
+
   log "Static-link thunar (libthunarx + UCA 内链；UCA 对象放 --start-group 内解决跨库符号顺序)..."
   mkdir -p $DEST/bin
   static_gtk_libs
   ( cd $SRC/thunar && xx-clang -static -Wl,--strip-all -o $DEST/bin/thunar \
-      *.o -Wl,--start-group $UCA_OBJS ../thunarx/.libs/libthunarx-2.a -Wl,--end-group $LIBS ) \
+      *.o -Wl,--start-group $UCA_OBJS $SBR_OBJS ../thunarx/.libs/libthunarx-2.a -Wl,--end-group $LIBS ) \
     || { log "THUNAR STATIC LINK FAILED"; exit 1; }
 
   log "Install data (desktop/pixmaps/thunar-settings script, best-effort)..."
