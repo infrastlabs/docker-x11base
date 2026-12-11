@@ -283,6 +283,41 @@ thunar 的**数据/脚本部署模式**值得 pcmanfm 对齐检查（本章 1.6/
 
 **合计**：**~1.5-2.5 天**，两项各自可单独立项（呼应 `§5.3.6` 落地建议 ③）。
 
+#### 2.3、实施记录——uca.xml 自定义动作 + `pcmanfm --bulk-rename` 批量重命名（2026-12-11 18:55）
+
+**两项均已实现并编译/链接/逻辑验证通过。** 实现方式与 2.2 思路一致（① 移植 thunar uca 到 libfm-gtk 右键菜单；② 做 `pcmanfm --bulk-rename` 主程序模式，未走"复用 thunar"替代路径）。
+
+**① 自定义动作（uca.xml）→ libfm-gtk 右键菜单**
+
+- 新增 `libfm/src/gtk/fm-uca.h` + `fm-uca.c`（GMarkup 解析 `uca.xml`；`uca_types_from_mime` 镜像 thunar；`fm_uca_match`（类型位 + glob pattern 过滤）；`fm_uca_run`（`%f %F %u %U %d %D %n %N %` 替换 + `/bin/sh -c` 执行））
+- `fm-file-menu.c` 注入：`base_menu_xml` 加 `<placeholder name='UcaCategory'/>`（`ph3` 与末 `<separator/>` 之间）；`on_uca_activate` 回调 + `uca_qdata_id` GQuark；注入块在 `gtk_ui_manager_add_ui_from_string` 前逐 `fm_uca_match` 命中建 `<menuitem action='UcaN'/>`
+- 配置搜索优先级：`XDG_CONFIG_HOME/pcmanfm` → `XDG_CONFIG_HOME/Thunar` → `/etc/xdg/pcmanfm` → `/etc/xdg/Thunar` → `/usr/local/static/pcmanfm/share/pcmanfm/uca.xml`（装默认入口，最低优先级）
+- 默认入口 `data/uca-bulk-rename.xml`：`Bulk Rename`（`pcmanfm --bulk-rename %F`，`multiple_selection="true"`）
+- 接入：`v-pcmanfm/build.sh` libfm 段 `git apply libfm-uca.patch`（`menu-cache-stub` 后）
+
+**② 批量重命名 → `pcmanfm --bulk-rename`**
+
+- 新增 `pcmanfm/src/bulk-rename.h` + `bulk-rename.c`：自含对话框（文件表 Original/Renamed 两列实时预览；操作 Replace/Insert/Number/Case/Remove；Add/Remove Last/Apply）；`fm_rename_apply_ops`（操作串应用到文件名，Number 按文件序递推）；`do_apply` **temp 两遍重命名**（防 swap a↔b 与目标冲突）
+- `pcmanfm.c` 加 `--bulk-rename` 选项 + 入口（`files_to_open` 分支拦截）；`Makefile.am` 收 `bulk-rename.c/h`
+- 暴露：`data/pcmanfm-bulk-rename.desktop`（`Exec=pcmanfm --bulk-rename %F`）+ 默认 uca.xml 入口（上）
+- 接入：`v-pcmanfm/build.sh` pcmanfm 段 `git apply pcmanfm-bulk-rename.patch` + 装 desktop/默认 uca.xml
+
+**编译验证（`fb-fresh`，alpine-builder-gtk224-3，原生 x86_64）**：`build.sh libfm` + `build.sh pcmanfm` 均 `err 0, pass`；产物 `bin/pcmanfm` 13.7M `statically linked, stripped`，`xx-verify --static` rc=0；`libfm-gtk.a` 含 `libfm_gtk_la-fm-uca.o`。
+
+**逻辑验证（独立测试程序链 libfm-gtk.a + bulk-rename.c）**：
+- uca 解析 mint 参考 `uca.xml`（`/etc/xdg/Thunar/uca.xml`，含 `<!DOCTYPE actions [...]>`）→ **5 个动作**全部解析：Open in Terminal（`exo-open ... %f`）、Open as Root（`pkexec thunar %F`）、Create a Link（`ln -s %f 'Link to %n'`，`&apos;`→`'` 正确）、Check SHA256（`mint-sha256sum %f`）、Search（`catfish %f`）；类型位/多选正确
+- `fm_rename_apply_ops`：`noop`→原样；Replace `IMG_→photo_`→`photo_1.JPG`（全量替换 `IMG_IMG_`→`photo_photo_`）；Number(1,3) 序0→`file001`/序4→`file005`；Case upper→`README.TXT`；Remove(0,5)→`_world.txt` 全部正确
+
+**功能验证（`rootfs-v3-dbg` 最新镜像起的 `pcmanfm-uca-verify` 容器，AGENTS.md 3.4 流程）**：cp 新二进制进最终部署路径 `/usr/local/static/pcmanfm/bin/`（程序更新）；`DISPLAY=:10` headless 跑 `pcmanfm --bulk-rename /var/tmp/brtest/IMG_*.JPG` → 进程在 `gtk_dialog_run` 阻塞 8s（`timeout -KILL` 杀，rc=137）＝**对话框成功打开未崩溃**。
+
+**踩坑记录（已根治，供后续 gtk2 应用借鉴）**
+- **DOCTYPE**：GLib `GMarkupParser` **不支持 `<!DOCTYPE>`**——参考 mint uca.xml 带完整 DTD，须先剥离；`uca_strip_doctype` 找 `<!DOCTYPE`+子集闭 `]>`（无 `[` 则 `>`），且**剥离后必须重算长度**（曾忘→读尾部陈旧字节报"Document must begin with an element"）
+- **`g_markup_parse_file` 在 glib 2.70.5 不存在** → `g_file_get_contents` + `g_markup_parse_context_new/parse/end_parse`
+- **GMarkup 回调首参是 `GMarkupParseContext*`**（非 `GMarkupParser*`）；`GMarkupParser` 5 字段
+- **`fm-file-info-list.h` 不存在**——`FmFileInfoList` 声明在 `fm-path.h`（`fm-file-info.h` 已含）
+- **GTK2 专用 API**：pcmanfm/libfm 是 GTK2——`GtkGrid`/`gtk_box_new(GTK_ORIENTATION_*)`/`gtk_combo_box_text_new`/`gtk_scrolled_window_set_min_content_height` **均 GTK3 不可用**；用 `GtkTable`+`gtk_table_attach`、`gtk_vbox_new`/`gtk_hbox_new`、`gtk_combo_box_new_text`+`gtk_combo_box_append_text`、`gtk_widget_set_size_request`
+- `-Werror-implicit-function-declaration` 开启——缺 `glib/gi18n.h`（`_`）即硬错
+
 ---
 
 ## 二、engrampa-server 去除评估与实施（2026-12-09）
