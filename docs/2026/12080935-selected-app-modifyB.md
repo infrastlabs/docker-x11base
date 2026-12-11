@@ -235,6 +235,54 @@ thunar 的**数据/脚本部署模式**值得 pcmanfm 对齐检查（本章 1.6/
 
 **结论**：真正**值得新做**的是 ⭐ 两项——**自定义动作（uca.xml）+ 批量重命名**（thunar 有、pcmanfm 无，差异化亮点，可单独立项）。**OpenWith 换 GAppInfo** 已借鉴完成（Recommended/Other + mimeapps 随附获得）。模板/标签页等 pcmanfm 基本已有，无需借鉴。
 
+#### 2.2、架构启示检查 + 两项高价值特性实现思路与改动量（2026-12-11 16:15）
+
+**④ 架构启示检查结果（pcmanfm/libfm 同类部署风险）——已检查**
+
+**结论：同类风险存在，且本仓已在人工补偿；thunar-settings 那类不适用。**
+
+**1、pcmanfm/libfm 的"漏装"风险已实存并被大量手动补**（`v-pcmanfm/build.sh` 满是 `|| log "...warn"` 手动 cp）：
+
+| 组件 | 漏装风险 | 位置 |
+|---|---|---|
+| libfm | UI `.ui`（漏装→属性框/OpenWith 崩）| `:158-162` |
+| libfm | `archivers.list`/`terminals.list`（漏装→右键无压缩项）| `:164-167` |
+| libfm | 头文件平铺→`libfm/` 软链 | `:140-144` |
+| libfm | `.pc` prefix 需 sed 回 `/usr/local` | `:152-154` |
+| libfm/pcmanfm | locale `.mo`（make 只产 `.o`）| `:169-178`、`:328-337` |
+
+→ thunar 1.6/1.7 的教训（`install-data` 不装 SCRIPTS、子目录漏顶层 desktop、`@HELPERDIR@` 占位）**已在 libfm 侧被等价踩过并补偿**。
+
+**2、thunar-settings 类不适用**：pcmanfm 偏好是**内建对话框**（非 `dbus-send` 脚本），**无** `org.*.service` 激活依赖 → 该类风险不存在。
+
+**3、残留待核验（低风险）**：pcmanfm 是否也有 thunar 1.7 那种"只跑子目录 `make -C pcmanfm install`、漏根 `Makefile` 的 `install-desktopDATA`"。历史 doc 记"desktop/man/ui 齐全"，但**建议照 thunar 1.7 教训做一次性核验**（对照根 Makefile 的 `install-desktopDATA` 是否真跑）。
+
+**两项高价值特性的实现思路 + 代码改动量评估**
+
+**关键前提（实查 `v-xfce4/build.sh`）**：thunar 侧的 uca + bulk-rename **均已静态内链并可用**：
+
+- `THUNARX_STATIC_UCA`（patch `thunar-static-uca.patch`，`:275-321`）——自定义动作插件已静态注册
+- `THUNARX_STATIC_SBR`（`:280-282`、`:324-326`）——bulk-rename 的 renamer provider 已静态注册
+
+**批量重命名在 thunar 不是独立二进制，是主程序模式**：`ThunarBulkRename`（shell）→ `exec thunar --bulk-rename "$@"`，对话框由 **sbr 插件**提供。
+
+**① 自定义动作（uca.xml）→ pcmanfm/libfm**
+
+- **现状**：pcmanfm/libfm **无** uca.xml 等价物；右键菜单在 libfm-gtk 的 `fm-actions.c` 构建
+- **思路**：移植 thunar 的 `thunar-uca-common.c`（parse `uca.xml` + mime/pattern 过滤）+ `thunar-uca-plugin.c` 的菜单构建，插入 libfm-gtk 右键菜单为"自定义动作"子菜单；`%f/%F/%d` 占位替换后 `g_spawn_command_line_async` 执行
+- **代码改动量**：**新增 ~400-600 行 C**（uca 解析 ~200 + 匹配/菜单 ~150 + 占位替换/执行 ~50 + build.sh 接入 ~30）
+- **工期 ~0.5-1 天**（含默认 uca.xml 示例 + 静态构建接入 + 中文/图标/主题/输入法四项验证）
+
+**② 批量重命名 → pcmanfm**
+
+- **现状**：pcmanfm/libfm **无**
+- **思路**：移植 thunar sbr 的对话框（文件列表 + 正则/替换/编号递推）为 `pcmanfm --bulk-rename` 模式，或独立 helper 工具
+- **代码改动量**：**新增 ~500-800 行 C**（对话框 UI ~300 + 重命名逻辑/正则+编号 ~250 + 主程序模式接入 ~50 + build.sh ~30）
+- **工期 ~1-1.5 天**
+- **最小改动替代路径**（不推荐主用）：直接复用 thunar 已建的 `thunar --bulk-rename`（本仓已静态可用）——pcmanfm 右键批量重命名 → 调 thunar。改动量近 0，但**引入 pcmanfm→thunar 跨组件依赖**，语义割裂
+
+**合计**：**~1.5-2.5 天**，两项各自可单独立项（呼应 `§5.3.6` 落地建议 ③）。
+
 ---
 
 ## 二、engrampa-server 去除评估与实施（2026-12-09）
