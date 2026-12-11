@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<actions>
+<action multiple_selection="true">
+	<name>Bulk Rename...</name>
+	<icon>edit-rename</icon>
+	<command>pcmanfm --bulk-rename %F</command>
+	<description>Rename multiple selected files at once</description>
+	<directories/>
+	<audio-files/>
+	<image-files/>
+	<text-files/>
+	<video-files/>
+	<other-files/>
+</action>
+</actions>
