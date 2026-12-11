@@ -9,6 +9,7 @@
 - 一、pcmanfm 功能优化/借鉴增强（2026-12-08）
   - 1、pcmanfm OpenWith 换 GAppInfo——评估 / 实施 / CI 收口（2026-12-08）
   - 2、thunar 功能借鉴评估——可借鉴到 pcmanfm 的特性清单 + 架构启示（2026-12-11 14:44）
+  - 3、bulk-rename 剥离独立程序——复杂度分析与实现方案（2026-12-11 18:30）
 
 - 二、engrampa-server 去除评估与实施（2026-12-09）
   - 1、engrampa-server 作用 / 交互 / 去除影响评估
@@ -337,6 +338,109 @@ thunar 的**数据/脚本部署模式**值得 pcmanfm 对齐检查（本章 1.6/
 - **`v2_uca-menu-default-dir.png`**（右键目录，同上装默认）：菜单含装默认注入的 **`Bulk Rename.`**
 - **关键确认**：出厂装默认 uca.xml 在 pcmanfm **真实右键菜单**里自动出现 `Bulk Rename...`，**无需用户任何额外配置**（uca 搜索优先级：`~/.config/pcmanfm` → `~/.config/Thunar` → `/etc/xdg/...` → 装默认，用户/系统配置永远覆盖装默认）。
 - **native vs uca 辨析**：`Open in New Tab`/`Open in New Window`/`Open in Terminal` 是 **pcmanfm 原生**（注入 libfm `ph1`/`ph2` placeholder，非 uca）——**default 配置下菜单里唯一的 uca 项就是 `Bulk Rename...`**，证明注入不重复、不串扰。
+
+---
+
+### 3、bulk-rename 剥离独立程序——复杂度分析与实现方案（2026-12-11 18:30）
+
+#### 3.1、完整答复（用户拍板：从 thunar 剥离成独立程序，界面完全一致 + 处理逻辑保持 + 轻量化剔 xfce 依赖）
+
+##### 3.1.1、依赖画像（实测，thunar 1.6.18 源码）
+
+###### 3.1.1.1、剥离对象清单（~8100 行）
+
+| 文件 | 行数 | 作用 |
+|---|---|---|
+| `thunar-renamer-dialog.c` | 1932 | 对话框外壳（列表+toolbar+notebook+progress+apply） |
+| `thunar-renamer-model.c` | 1523 | 文件列表模型（排序/增删/拖放/预览） |
+| `thunar-renamer-pair.c` | 161 | 原/新名配对 |
+| `thunar-renamer-progress.c` | 394 | 应用进度条 + 实际 rename 驱动 |
+| `thunar-renamer-dialog-ui.h` | 26 | **GtkUIManager XML**（toolbar/menubar/popup） |
+| sbr 6 renamer（case/date/insert/number/remove/replace） | 319/781/574/724/614/878 | 各 = `ThunarxRenamer` GObject 子类 |
+| `thunar-sbr-provider.c` + `thunar-sbr-plugin.c` | 95+99 | provider/插件入口 |
+
+###### 3.1.1.2、关键好消息：界面是代码搭的，非 Glade
+
+- `thunar-renamer-dialog-ui.h` 是内嵌 **GtkUIManager XML**（`<ui><toolbar><menubar><popup>`），`gtk_ui_manager_add_ui_from_string` 加载。
+- 主界面全在 `.c`：`gtk_dialog_get_content_area` + `gtk_vbox_new` + `GtkTreeView` + `gtk_notebook_new`（隐藏 tab，`append_page` 放各 renamer 控件）+ `gtk_combo_box`（Name/Suffix/All）。
+- **无 `.glade`/`.ui` 数据文件依赖**——剥离不需要任何界面数据文件。
+
+###### 3.1.1.3、xfce/exo 依赖（要剔除，实测去重）
+
+**6 个 sbr renamer 只用 2 个 exo 符号**：`exo_mutual_binding_new`（21 次）+ `exo_str_is_equal`（6 次）。**控件全是标准 GTK2**（`gtk_hbox_new`/`gtk_entry_new`/`gtk_table_new`），**零 `exo_gtk_` 控件**。
+
+| 符号 | 次数 | 替代 |
+|---|---|---|
+| `exo_binding_new`/`exo_mutual_binding_new` | dialog 10 + sbr 21 = **31** | 手写绑定助手（~40 行，`g_signal_connect` + `g_object_get/set`） |
+| `exo_str_is_equal` | 数处 | `g_str_equal` |
+| `xfce_rc_config_open`/`xfce_rc_*`（write/read/set_group/…） | dialog 数处 | GKeyFile（`~/.config/`） |
+| `xfce_dialog_show_help` | dialog 1 | 丢/简单 Gtk 帮助 |
+| `libexif`（仅 date renamer） | 若干 | 可去（或保留 libexif 静态小库） |
+
+→ **exo/xfce 剥离工作量小**：31 处绑定替换 + 一个 GKeyFile 助手。
+
+###### 3.1.1.4、真正的坑：27 个 thunar 主程序内部符号（不在 `thunarx` 库）
+
+| 类别 | 符号 | 处理 |
+|---|---|---|
+| **ThunarFile → GIO GFile** | `thunar_file_get_for_uri`/`get`/`rename`/`get_display_name`/`get_date`/`get_file`/`compare_by_name`/`g_file_list_new_from_string` | **核心改动**（`thunar_file_rename` 实为 `g_file_set_display_name` + desktop 特殊处理，可简化） |
+| 文件监控 | `thunar_file_monitor_get_default` | GFileMonitor 或丢（预览刷新可手动） |
+| 图标 | `thunar_icon_factory_get_for_icon_theme` | `gtk_icon_theme` + `GtkCellRendererPixbuf` |
+| launcher/Open With | `thunar_launcher_new`/`set_widget` | **可去**（standalone 无文件管理器上下文） |
+| 属性对话框 | `thunar_properties_dialog_new`/`_set_files` | 可去或换 GAppInfo |
+| 应用/窗口注册 | `thunar_application_*`/`thunar_component_set_ui_manager` | **可去**（无单实例/D-Bus） |
+| 菜单/对话框/断言/工具 | `thunar_gtk_menu_run`/`gtk_ui_manager_get_action_by_name`/`dialogs_show_*`/`thunar_assert*`/`thunar_util_str_get_extension` | 换标准 gtk / `g_assert` / `g_path_get_extension` |
+| **入口** | `thunar_show_renamer_dialog` | **剥离目标**——独立 main 直接 `g_object_new(DIALOG)` |
+
+##### 3.1.2、复杂度评估
+
+| 项 | 复杂度 | 说明 |
+|---|---|---|
+| 界面一致 | **易** | 对话框外壳代码全保留，只改符号名；UIManager XML 内嵌，无数据文件 |
+| 逻辑保持 | **易** | 6 renamer `process()` 纯逻辑不动；apply/progress 不动 |
+| 剔 exo 绑定 | **中** | `exo_binding_new` 系列 ~31 处 → 手写绑定助手（~40 行），每 renamer 4 处 |
+| 剔 xfce_rc | **中** | `xfce_rc_*` → GKeyFile（配置持久化：记住上次 renamer/窗口大小） |
+| **ThunarFile→GFile** | **难（核心）** | model/dialog/progress 全用 `ThunarFile*`，需换 `GFile*`/自定 struct；涉 ~1500 行跨 3 文件 |
+| 剔 launcher/properties/application | **中** | 删调用分支（standalone 场景这些功能无意义） |
+| 图标渲染 | **中** | 文件列表图标：`ThunarIconRenderer` → `GtkCellRendererPixbuf` + `gtk_icon_theme` |
+| 构建接入 | **中** | 新组件目录 + build.sh 静态链（照 thunar 先例，`static_gtk_libs` + `--start-group`） |
+
+**总体：中等偏上**。主要工作量在 **ThunarFile→GFile 重写**（~1500 行跨 3 文件）+ **exo 绑定替换**（~31 处）。sbr 6 renamer 纯逻辑部分几乎零改。**预估 2-3 个完整构建-验证周期**。
+
+##### 3.1.3、历史版本与替代品（用户追加问题）
+
+###### 3.1.3.1、thunar 历史：**本来就有 standalone 模式，但从未编成独立二进制**
+
+- Bug **#1597**（2006-03-24，rev 20526）："Add a **standalone mode** in which the bulk rename dialog appears as standalone application and which can be invoked through the D-BUS service"——**2006 年就实现了**。
+- `thunar -B` / `--bulk-rename` 直接开对话框，**不显示文件管理器**；`Thunar-bulk-rename.desktop` 作独立应用菜单入口（本仓库 build.sh:355-359 已补装）。
+- 源码有 `standalone` GObject 属性：`main.c:225-269` `opt_bulk_rename` → `thunar_application_bulk_rename(..., standalone=TRUE)`；`thunar-renamer-dialog.c:179-180,281` `standalone` 属性。
+
+→ **thunar 从未把 bulk-rename 编成独立二进制**，但对话框原生支持 standalone 运行。剥离工作 = **把 standalone 模式的对话框抽成独立 main**，不是重写。
+
+###### 3.1.3.2、开源同类替代品（gh 搜索）
+
+| 项目 | 语言/GTK | 结论 |
+|---|---|---|
+| `cat-in-136/gtk3-basic-bulk-renamer` | Rust/**GTK3**（已归档） | "GUI design almost same as Thunar Bulk Rename utility"，但 GTK3+Rust ✗ |
+| `karwler/sfbrename` | C/**GTK3** | 简单批量重命名，GTK3 ✗ |
+| `qarmin/szyszka` | Rust/**GTK4**（988★） | "bases a lot of its features on Thunar Bulk Rename"，GTK4+Rust ✗ |
+| `hb/gnome-bulk-rename` | Python/**GNOME** | 老旧 ✗ |
+| GPRename | GTK2/**Perl** | 界面不同 ✗ |
+
+→ **无 GTK2 C 语言的 thunar-bulk-rename 同源替代品**。剥离 thunar 源码是唯一能同时满足"界面完全一致 + 逻辑保持 + GTK2 静态轻量"的路径。
+
+##### 3.1.4、结论
+
+1. **可行**，且比想象容易：界面是代码搭的（非 Glade）、6 renamer 控件全标准 GTK2、`thunarx` 静态链已有先例（`thunar-static-sbr.patch`）。
+2. **主要工作量**：ThunarFile→GFile（~1500 行跨 3 文件）+ exo 绑定替换（31 处）。sbr 纯逻辑几乎零改。
+3. **复杂度中等偏上**，2-3 个构建-验证周期。
+4. thunar **历史已有 standalone 模式**（bug #1597，2006）——剥离 = 抽出 standalone 对话框为独立 main。
+5. **无 GTK2 C 同类替代品**，剥离是唯一满足三要求的路径。
+
+##### 3.1.5、待用户拍板（开工前需定）
+
+- **date renamer 的 `libexif` 依赖**（照片拍摄时间）：**保留**（静态链 libexif，小）还是**去掉**（只留文件 mtime）？
+- **`thunar_file_rename` 的 desktop 文件特殊处理**（改名时同步改 `.desktop` 内 `Name`/多语言名）：standalone 批量重命名 `.desktop` 场景少，**简化掉**（省 GKeyFile 解析复杂度）还是保留？
 
 ---
 
