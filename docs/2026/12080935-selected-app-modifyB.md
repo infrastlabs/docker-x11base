@@ -377,6 +377,19 @@ clang-12: error: linker command failed with exit code 1
 - **验证（隔离实跑 cp 段）**：`thunar-settings`（333 字节，`#!/bin/sh`、dbus-send DisplayPreferencesDialog，可执行）正确落 `bin/`；desktop 仍在。
 - **注**：desktop 由 `install-data` 装齐无需另补；本次仅补脚本。脚本非静态产物，`xx-verify --static` 不适用（只验 `thunar` 主二进制）。
 
+> **订正（2026-12-11 11:28）**：1.6 的"desktop 本就有"结论**片面/错**——当时只查到 `thunar-settings.desktop`（子目录 `make -C thunar install-data` 装的）就误以为齐了。用户复核"thunar.desktop 没有"才暴露**3 个主入口 desktop 全缺**（`Thunar.desktop`/`Thunar-folder-handler.desktop`/`Thunar-bulk-rename.desktop`），根因见 1.7。1.6 的"thunar-settings 脚本被漏"结论仍成立，仅"desktop 本就有"须按本订正收窄为"仅 thunar-settings.desktop 有、主入口 desktop 缺"。
+
+#### 1.7、thunar 3 个主入口 desktop 全缺——顶层 install-data 从未跑 + @HELPERDIR@ 占位（2026-12-11 11:28）
+
+- **现象**：`share/applications/` 只有 `thunar-settings.desktop`，**文件管理器主入口 `Thunar.desktop` 缺失**（用户报"thunar.desktop 没有"）。
+- **根因**：Thunar 的 3 个主 desktop 由**根目录 `Makefile` 的 `install-desktopDATA`** 装（`Makefile.am:62-70`：`desktop_in_in_files = Thunar.desktop.in.in / Thunar-bulk-rename.desktop.in.in / Thunar-folder-handler.desktop.in.in`，两步生成：① `sed s/@HELPERDIR@/$(HELPER_PATH_PREFIX)/` 把 `.in.in`→`.in`；② `intltool-merge` 合 po 翻译 `.in`→`.desktop`）。而 `build.sh` 只跑 `make -C thunar install-data`（**子目录**，仅装 `thunar-settings.desktop`），**顶层 install-data 从未跑** → 3 个主 desktop 全缺。
+- **附带坑**：`Thunar-bulk-rename.desktop.in.in` 的 `Exec=@HELPERDIR@/Thunar/ThunarBulkRename %F`，`@HELPERDIR@`=`HELPER_PATH_PREFIX`=`libdir`=`$DEST/lib`。若跳过 sed 直吃 intltool-merge，占位符原样进 `.desktop`（隔离实测踩到）。且其指向的 `ThunarBulkRename` 也是 `thunar_scripts_SCRIPTS`（`ThunarBulkRename.in` 生成的脚本，`exec @bindir@/Thunar --bulk-rename`），`install-data` 同样不装 → 需一并补。
+- **修复（commit `aeff075c`）**：`thunar()` 的 install-data 段后加：
+  - 3 个主 desktop：`sed s/@HELPERDIR@/$DEST/lib/` 得 `.desktop.in` → `intltool-merge -d po` → `$DEST/share/applications/`。
+  - `ThunarBulkRename` 脚本：`sed s/@bindir@/$DEST/bin/` 得脚本 → `$DEST/lib/Thunar/ThunarBulkRename`（chmod +x）。
+- **验证（隔离实跑 sed+intltool-merge+cp 段）**：3 个 desktop 全产出——`Thunar.desktop`（9426B，`Name[zh_CN]=Thunar 文件管理器`、`Exec=thunar %F`）、`Thunar-folder-handler.desktop`（8723B，`Name[zh_CN]=用 Thunar 打开文件夹`）、`Thunar-bulk-rename.desktop`（7837B，`Name[zh_CN]=批量重命名`、`Exec=$DEST/lib/Thunar/ThunarBulkRename %F` 占位已替换）；`ThunarBulkRename` 脚本 `@bindir@` 已替换（`exec $DEST/bin/Thunar --bulk-rename "$@"`）落 `lib/Thunar/`。
+- **注**：desktop/脚本均非静态产物，`xx-verify --static` 不适用；只验主二进制 `thunar`。
+
 ### 2、geany 部署缺数据文件——只有二进制 share 全缺（2026-12-10 19:50）
 
 #### 2.1、根因：`make install-data` 在 src 子目录跑，漏装顶层 po/data/icons（2026-12-10 19:50）
