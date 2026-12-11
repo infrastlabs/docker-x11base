@@ -287,6 +287,17 @@ function thunar(){
   else
     patch -p1 -d $SRC < "$PATCH_DIR/thunar-static-sbr.patch" || { log "THUNAR SBR PATCH FAILED"; exit 1; }
   fi
+  # 2026-12-12 图标偏大修复：thunar-icon-factory.c lookup 不带 GTK_ICON_LOOKUP_FORCE_SIZE → 主题缺精确尺寸时
+  #   GTK2 返回最近（可能更大）图标且不缩放到请求 size → 部分图标偏大。backport 上游 0382d8ee
+  #   （"Fix icon sizing issues"，2017-08-01，仅落 master/GTK3 分支，1.6 分支于 8827c233 分叉后未 backport，
+  #   1.6.3~1.6.18 全系带此缺陷）。gtk2.24 兼容（该 flag 自 GTK 2.6 起）。
+  # ⚠️ 幂等守卫不能用裸 "GTK_ICON_LOOKUP_FORCE_SIZE"：1.6.18 源码 :840（gicon 预览路径）本来就有该 flag，
+  #   裸串守卫会误判"已应用"而漏打补丁（2026-12-12 实测首次构建即中招）。必须锚定 :498 补丁后的唯一串。
+  if grep -q "name, size, GTK_ICON_LOOKUP_FORCE_SIZE" $SRC/thunar/thunar-icon-factory.c; then
+    log "thunar-icon-force-size.patch already applied"
+  else
+    patch -p1 -d $SRC < "$PATCH_DIR/thunar-icon-force-size.patch" || { log "THUNAR ICON-FORCE-SIZE PATCH FAILED"; exit 1; }
+  fi
 
   log "Configure (disable 可选依赖；UCA 插件启用并内置静态注册；GTK2 最后一版，GtkUIManager 内嵌 .xml)..."
   cd $SRC
