@@ -299,7 +299,7 @@ cache_tarsrc) # 预留：tarsrc 源码包仓库按需克隆/更新（暂未实�
     --build-arg COMPILE_TIGER=no
     --build-arg COMPILE_XRDP=no
     --build-arg COMPILE_SSH=no
-    --build-arg COMPILE_FLUX=no
+    --build-arg COMPILE_FLUX=yes
     --build-arg COMPILE_OPENBOX=no
     --build-arg COMPILE_SUCKLESS=no
     --build-arg COMPILE_XCOMPMGR=no
