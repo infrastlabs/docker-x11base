@@ -424,6 +424,41 @@ clang-12: error: linker command failed with exit code 1
 - **验证（隔离实跑 sed+intltool-merge+cp 段）**：3 个 desktop 全产出——`Thunar.desktop`（9426B，`Name[zh_CN]=Thunar 文件管理器`、`Exec=thunar %F`）、`Thunar-folder-handler.desktop`（8723B，`Name[zh_CN]=用 Thunar 打开文件夹`）、`Thunar-bulk-rename.desktop`（7837B，`Name[zh_CN]=批量重命名`、`Exec=$DEST/lib/Thunar/ThunarBulkRename %F` 占位已替换）；`ThunarBulkRename` 脚本 `@bindir@` 已替换（`exec $DEST/bin/Thunar --bulk-rename "$@"`）落 `lib/Thunar/`。
 - **注**：desktop/脚本均非静态产物，`xx-verify --static` 不适用；只验主二进制 `thunar`。
 
+#### 1.8、thunar 四个运行时功能不可用——脚本大小写/D-Bus service/exo-open/sbr renamer provider（2026-12-11 14:55）
+
+用户实测镜像里 thunar 装上了，但 4 个功能点不了：① `ThunarBulkRename` 脚本找不到程序；② `thunar-settings` 报 `ServiceUnknown`；③ 右键"在终端打开"不行；④ `thunar --bulk-rename` 界面提示"没有模块"。四者根因独立，逐个查实修复。干净基准容器 `builder-thunar2`（`alpine-builder-gtk224-2` digest `06988151`，`b_deps`→`thunar` 全链）实测 `THUNAR_RC=0`、`thunar 1.6.18 static verified`。
+
+##### 1.8.1、ThunarBulkRename 脚本大写 `Thunar` 找不到程序（2026-12-11 14:25）
+
+- **根因**：`ThunarBulkRename.in` 内容 `exec @bindir@/Thunar --bulk-rename "$@"`——二进制名是大写 `Thunar`，但产物 `bin_PROGRAMS=thunar`（**小写**）→ `exec .../bin/Thunar` 找不到程序。1.7 的 sed 只替换了 `@bindir@`，没改大小写。
+- **修复（commit `86d515c7`）**：`ThunarBulkRename` 的 sed 加 `-e "s,/Thunar ,/thunar ,g"`（`exec` 行 `.../bin/Thunar --bulk-rename`→`.../bin/thunar --bulk-rename`）。
+- **验证**：容器实测脚本 exec 行 `exec /usr/local/static/thunar/bin/thunar --bulk-rename "$@"`（小写）。
+
+##### 1.8.2、`thunar-settings` 报 `org.xfce.FileManager ... ServiceUnknown`（2026-12-11 14:25）
+
+- **现象**：`thunar-settings` 报 `Error org.freedesktop.DBus.Error.ServiceUnknown: The name org.xfce.FileManager was not provided by any .service files`。
+- **根因**：`thunar-settings` 脚本 `dbus-send --dest=org.xfce.FileManager ... DisplayPreferencesDialog`，靠 D-Bus **service 文件**激活 thunar。源码有 `org.xfce.FileManager.service.in`/`org.xfce.Thunar.service.in`（`Exec=@bindir@/Thunar --daemon`），但 `install-data` 不装（走 `install-dbusDATA`）→ 无 service 文件 → D-Bus 不知 `org.xfce.FileManager` 由谁提供。
+- **修复（commit `86d515c7`）**：`thunar()` 补装两 service：`sed s,@bindir@,$DEST/bin,` + `s,/Thunar ,/thunar ,g`（同为小写坑）→ `$DEST/share/dbus-1/services/`。`clear.sh` 末尾动态 `find .../dbus-1/services/*.service` 软链到 `/usr/share/dbus-1/services/`，产物有就自动链。
+- **验证**：两 service 的 `Exec` 均为 `/usr/local/static/thunar/bin/thunar --daemon`（占位+小写已替换）。
+
+##### 1.8.3、右键"在终端打开"不行——缺 `exo-open` 二进制（2026-12-11 14:42）
+
+- **根因**：`thunar/thunar-exec.c:140` 硬编码 `exo-open --launch TerminalEmulator`——调**外部 `exo-open` 可执行**（PATH 查找）。而静态构建只编了 `libexo-1.a`（xfce_lib exo stage），**从没编 `exo-open` 二进制**（`exo-open/` 是 `bin_PROGRAMS`）→ 运行时 PATH 无 `exo-open` → 终端打开失败。
+- **修复（commit `fa8afcea`）**：`thunar()` 补编 `exo-open`：源码树 `$SRCROOT/xfce-build/exo-0.10.6`（b_deps 编 exo 时下载，同 stage 保留），`libexo-1.a` 已含 `exo_execute_preferred_application` 等符号（nm 实证）。cflags `-DHAVE_CONFIG_H -I$EXOSRC -I$EXOSRC/exo -DPACKAGE_LOCALE_DIR -DGETTEXT_PACKAGE` + `pkg-config --cflags gtk+-2.0 libxfce4util-1.0 gio-2.0 gio-unix-2.0`（`gdesktopappinfo.h` 属 gio-unix，漏加报 not found），`xx-clang -static` 链 `static_gtk_libs`。另装 4 个 preferred-application desktop（`exo-file-manager/mail-reader/terminal-emulator/web-browser.desktop`，intltool-merge 合 po）。
+- **验证**：`exo-open` 13.4M `statically linked, stripped`、`xx-verify --static` 通过；4 个 desktop 全产出。
+- **踩坑**：cflags 漏 `gio-unix-2.0` → `gio/gdesktopappinfo.h` not found；漏 `-DPACKAGE_LOCALE_DIR` → `undeclared identifier`。逐层暴露、逐个补。
+
+##### 1.8.4、`thunar --bulk-rename` 界面提示"没有模块"——缺 sbr renamer provider（2026-12-11 14:52）
+
+- **根因**：bulk-rename 是**内置**功能（`main.c` 的 `opt_bulk_rename` → `thunar_application_bulk_rename`），但其重命名对话框靠 `thunarx_provider_factory_list_providers(..., THUNARX_TYPE_RENAMER_PROVIDER)` 取可用 renamer，而这些 provider 由 **GModule 从 `plugins/*.so` 加载**（`thunarx-provider-factory.c:141 load_modules` 扫 `THUNARX_DIRECTORY` 下 `.so`）。提供 renamer 的是 **thunar-sbr 插件**，configure 用 `--disable-sbr-plugin` 屏蔽、静态链也没编它 → provider 列表空 → 界面"没有模块"。
+- **修复（commit `69a6c13f`）**：照 `THUNARX_STATIC_UCA` 先例静态内置注册 sbr。新建 `thunar-static-sbr.patch`：
+  - `plugins/thunar-sbr/thunar-sbr-plugin.c`：三入口 `thunar_extension_initialize/shutdown/list_types` **重命名为 `sbr_thunar_extension_*`**——避开与 UCA 插件的**同名符号冲突**（两者都定义 `thunar_extension_*`，静态内置两者必 duplicate symbol）。
+  - `thunarx/thunarx-provider-module.c`：`#ifdef THUNARX_STATIC_SBR` 加 `static-sbr` load 分支（`extern` 声明 `sbr_thunar_extension_*`，免 g_module_open）。
+  - `thunarx/thunarx-provider-factory.c`：`#ifdef THUNARX_STATIC_SBR` 注册 `static-sbr` 模块（仿 static-uca 块）。
+  - `build.sh`：configure CFLAGS 加 `-DTHUNARX_STATIC_SBR`（让 libthunarx 编进 static-sbr 分支）+ 编 sbr 全部 `.c` 成对象 + 链接行 `--start-group $UCA_OBJS $SBR_OBJS ...`。
+- **验证**：全链 `THUNAR_RC=0`、`static verified`；`strings thunar` 查到 6 个 sbr renamer 源路径（case/date/insert/number/remove/replace-renamer.c）已编入 → renamer provider 非空，"没有模块"消除。
+- **注**：sbr renamer provider 静态注册后，bulk-rename 的具体重命名功能（大小写/插入/编号/删除/替换/日期）应可用；进一步 GUI 行为需 Xvnc 实测（本次只验到 provider 编入 + 静态链通过）。
+
 ### 2、geany 部署缺数据文件——只有二进制 share 全缺（2026-12-10 19:50）
 
 #### 2.1、根因：`make install-data` 在 src 子目录跑，漏装顶层 po/data/icons（2026-12-10 19:50）
