@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Bulk Rename
+Name[zh_CN]=批量重命名
+GenericName=Rename multiple files
+GenericName[zh_CN]=批量重命名多个文件
+Comment=Rename multiple selected files at once
+Comment[zh_CN]=一次重命名多个选中的文件
+Exec=pcmanfm --bulk-rename %F
+Icon=edit-rename
+Terminal=false
+NoDisplay=false
+Categories=FileManager;Utility;
+MimeType=inode/directory;application/octet-stream;
