@@ -330,6 +330,29 @@ function thunar(){
   else
     log "WARN: thunar-settings script not generated (configure 产物缺)"
   fi
+  # 3 个主入口 desktop 由根目录 Makefile install-desktopDATA 装（Thunar.desktop/
+  #   Thunar-folder-handler.desktop/Thunar-bulk-rename.desktop），但 build.sh 只跑 make -C thunar
+  #   install-data（子目录，只装 thunar-settings.desktop），顶层 install-data 从未跑 → 主 desktop 全缺。
+  #   照顶层两步规则手动生成：① sed 替换 @HELPERDIR@→$DEST/lib（HELPER_PATH_PREFIX=libdir，仅
+  #   bulk-rename 有此占位，统一做对另两个无害）得 .desktop.in；② intltool-merge 合 po 翻译得 .desktop。
+  local HELPER=$DEST/lib
+  log "Install Thunar main desktop (sed @HELPERDIR@ + intltool-merge，3 个入口)..."
+  mkdir -p $DEST/share/applications
+  for df in Thunar Thunar-folder-handler Thunar-bulk-rename; do
+    sed -e "s,\@HELPERDIR\@,$HELPER,g" < $SRC/$df.desktop.in.in > $SRC/$df.desktop.in
+    intltool-merge -d $SRC/po $SRC/$df.desktop.in \
+      $DEST/share/applications/$df.desktop >/dev/null 2>&1 || log "intltool-merge warn: $df"
+    [ -f $DEST/share/applications/$df.desktop ] && log "OK: $df.desktop" || log "WARN: $df.desktop not generated"
+  done
+  # ThunarBulkRename 也是 thunar_scripts_SCRIPTS（ThunarBulkRename.in 生成的脚本，调
+  #   @bindir@/Thunar --bulk-rename），install-data 不装 → 手动 sed @bindir@ + cp 到 lib/Thunar/，
+  #   否则 Thunar-bulk-rename.desktop 的 Exec 指向的 helper 缺失。
+  if [ -f $SRC/ThunarBulkRename.in ]; then
+    mkdir -p $HELPER/Thunar
+    sed -e "s,\@bindir\@,$DEST/bin,g" < $SRC/ThunarBulkRename.in > $HELPER/Thunar/ThunarBulkRename
+    chmod +x $HELPER/Thunar/ThunarBulkRename
+    log "OK: ThunarBulkRename script installed"
+  fi
 
   log "Install THUNAR locale (静态 LOCALEDIR=$PREFIX/share/locale；po/ 各 .po 由 msgfmt 转 .mo——make 默认只产 .o，po 未生成 .mo，手装才带中文)..."
     if [ -d $SRC/po ]; then
