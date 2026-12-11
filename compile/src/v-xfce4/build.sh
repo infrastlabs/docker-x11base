@@ -202,6 +202,19 @@ function xfce4settings(){
       log "locales installed: $(ls $SRC/po/*.po | wc -l) langs"
     fi
 
+  # Install display-settings desktop（automake install-desktopDATA 清单：xfce-display-settings.desktop.in
+  #   经 intltool-merge 合并 po/ 翻译生成 xfce-display-settings.desktop，装 $(datadir)/applications。
+  #   之前只装 bin+locale 漏了 desktop → 装后无 applications/ 入口。照 mousepad intltool-merge+cp 搞法补。
+  #   注意源文件名无 "4"（xfce-display-settings.desktop.in，非 xfce4-…）。
+  log "Install display-settings desktop (intltool-merge 合并 po 翻译)..."
+  mkdir -p $TARGETPATH/share/applications
+  intltool-merge -d $SRC/po $SRC/dialogs/display-settings/xfce-display-settings.desktop.in \
+    $SRC/dialogs/display-settings/xfce-display-settings.desktop >/dev/null 2>&1 || log "intltool-merge desktop warn"
+  [ -f $SRC/dialogs/display-settings/xfce-display-settings.desktop ] \
+    && cp -f $SRC/dialogs/display-settings/xfce-display-settings.desktop $TARGETPATH/share/applications/ \
+    || log "display-settings desktop not generated"
+  log "desktop installed: $(ls $TARGETPATH/share/applications/ 2>/dev/null | wc -l) file(s)"
+
   log "Verify (xx-verify --static)..."
   # 其余 9 个二进制 verify 屏蔽（注释保留不删，需要时取消注释）：
   # for b in xfsettingsd xfce4-settings-editor xfce4-settings-manager xfce4-display-settings \
