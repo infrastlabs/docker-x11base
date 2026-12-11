@@ -8,6 +8,7 @@
 
 - 一、pcmanfm OpenWith 换 GAppInfo——评估 / 实施 / CI 收口（2026-12-08）
   - 1、评估与实施——从回顾到 CI 收口
+  - 2、thunar 功能借鉴评估——可借鉴到 pcmanfm 的特性清单 + 架构启示（2026-12-11 14:44）
 
 - 二、engrampa-server 去除评估与实施（2026-12-09）
   - 1、engrampa-server 作用 / 交互 / 去除影响评估
@@ -201,6 +202,38 @@ ln -sf libfm-1.0 ${XX_SYSROOT:-}/usr/local/include/libfm
 ```
 
 CI x64 + arm64 双架构验证通过。
+
+### 2、thunar 功能借鉴评估——可借鉴到 pcmanfm 的特性清单 + 架构启示（2026-12-11 14:44）
+
+#### 2.1、thunar 可借鉴到 pcmanfm 的功能特性（含表格）
+
+**历史依据**：`docs/2026/11170850-selected-app-use.md` §5.3.6（2026-11-23 已做 thunar/pcmanfm 对比 + "thunar 值得借鉴的功能特性"表）；最近 thunar 部署/数据文件补齐（本章 1.5-1.7）补充了架构启示。
+
+**1、高价值（pcmanfm/libfm 无对应，差异化亮点）**
+
+| 特性 | thunar 实现 | 借鉴价值 |
+|---|---|---|
+| **自定义动作（uca.xml）** | `~/.config/Thunar/uca.xml` 右键自定义命令，按 mime/文件名条件显示；源码 `plugins/thunar-uca`（本仓已 patch 内链） | ⭐高：pcmanfm/libfm **无**，可定制性最强的核心特性 |
+| **批量重命名（ThunarBulkRename）** | 独立工具：正则、替换、编号递推、多文件；desktop `Exec=...ThunarBulkRename %F` | ⭐高：pcmanfm **无**对应（需单独集成，可作独立 helper 工具） |
+
+**2、已借鉴 / 落地（非"待借鉴"，是已完成）**
+
+- **OpenWith 换 GAppInfo**（本章 一、1，2026-12-08，commit `9112b1a4`）：pcmanfm 的 OpenWith 已从 **menu-cache（daemon+cache-gen+lxmenu-data 三层）换成 GIO GAppInfo**——正是借鉴 thunar 的机制（thunar 用 GAppInfo、`menu-cache` 引用 0 处）。由此 **Recommended/Other 分组**、**mimeapps.list 标准化** 两项也随 GAppInfo 天然获得。
+- 结论：当初 §5.3.6 落地建议 ②「OpenWith 换 GAppInfo 弃 daemon」**已实施**——这是 thunar 对 pcmanfm 最大、最实际的一次借鉴。
+
+**3、中价值（pcmanfm 已有部分或对应）**
+
+- **模板（templates-action）**：右键"创建文档"读 `~/Templates`——pcmanfm 已有对应（`~/Templates` 警告即它），属能力对齐非新增。
+- **标签页 / 三窗格 / 侧栏快捷 / 网络浏览(gvfs)**：pcmanfm 已部分具备，借鉴价值低-中。
+
+**4、架构启示（来自最近 thunar 补齐，非"借功能"但可参考）——待检查**
+
+thunar 的**数据/脚本部署模式**值得 pcmanfm 对齐检查（本章 1.6/1.7 踩坑点）：
+- **thunar-settings 是 shell 脚本**（`bin_SCRIPTS`，调 `dbus-send org.xfce.FileManager.DisplayPreferencesDialog`）——靠 **D-Bus service 文件**（`org.xfce.FileManager/org.xfce.Thunar`）激活，非二进制。
+- 3 个主入口 desktop 由**根 Makefile 的 `install-desktopDATA`** 装，build.sh 只跑子目录 `install-data` 会漏；`@HELPERDIR@` 占位需 sed + intltool-merge。
+- 启示：pcmanfm/libfm 的 desktop/脚本/helper 部署是否也有类似"漏装/占位"风险，值得自查（尤其 libfm 的 `quick_exec`、`.desktop` 入口、D-Bus 激活名）。
+
+**结论**：真正**值得新做**的是 ⭐ 两项——**自定义动作（uca.xml）+ 批量重命名**（thunar 有、pcmanfm 无，差异化亮点，可单独立项）。**OpenWith 换 GAppInfo** 已借鉴完成（Recommended/Other + mimeapps 随附获得）。模板/标签页等 pcmanfm 基本已有，无需借鉴。
 
 ---
 
