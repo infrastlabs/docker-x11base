@@ -442,6 +442,58 @@ thunar 的**数据/脚本部署模式**值得 pcmanfm 对齐检查（本章 1.6/
 - **date renamer 的 `libexif` 依赖**（照片拍摄时间）：**保留**（静态链 libexif，小）还是**去掉**（只留文件 mtime）？
 - **`thunar_file_rename` 的 desktop 文件特殊处理**（改名时同步改 `.desktop` 内 `Name`/多语言名）：standalone 批量重命名 `.desktop` 场景少，**简化掉**（省 GKeyFile 解析复杂度）还是保留？
 
+#### 3.2、thunar 图标偏大根因定位（2026-12-12 00:57）
+
+##### 3.2.1、用户问题 + 结论
+
+**用户问题**：「1.6.18 在 gtk2.24 环境部分图标显示偏大，是哪次提交导致的问题，之前好的版本是哪个？」
+
+**结论**：不是 1.6.x 内部回归。图标尺寸代码在 1.6.3→1.6.18 之间几乎零改动，1.6.x 全系（1.6.3~1.6.18）都带同一缺陷。上游修复提交 `0382d8ee`（"Fix icon sizing issues"，2017-08-01）**只落在 master/GTK3 分支，从未 backport 到任何 1.6.x 版本**。
+
+##### 3.2.2、证据表——1.6.3→1.6.18 图标代码逐文件改动
+
+证据来源：`github.com/xfce-mirror/thunar` 完整 git 历史（`git diff thunar-1.6.3 thunar-1.6.18 -- thunar/`），163 文件共 +3163/-1380。
+
+| 文件 | 1.6.3 → 1.6.18 改动 | 影响图标尺寸？ |
+|---|---|---|
+| `thunar-icon-factory.c` | 仅 1 行：fallback 图标名 `GTK_STOCK_FILE`→`text-x-generic`（bug #11608，`eaeb66a5`） | 否 |
+| `thunar-icon-renderer.c` | 仅 vim modeline 头注释 | 否 |
+| `thunar-icon-view.c` / `thunar-abstract-icon-view.c` | 仅中键单击/鼠标逻辑重排（bug #10587 一类） | 否 |
+| `thunar-renamer-dialog.c` | 图标 renderer `"size", 16` 两版一致（:426） | 否 |
+
+##### 3.2.3、问题行与机制（1.6.18 实读源码）
+
+`thunar-icon-factory.c:498`：
+
+```c
+icon_info = gtk_icon_theme_lookup_icon (factory->icon_theme, name, size, 0);  /* flags = 0 */
+pixbuf = gtk_icon_info_load_icon (icon_info, NULL);   /* 返回主题解析尺寸，从不缩放到 size */
+```
+
+主题缺精确尺寸时，GTK2 返回**最近（可能更大）**的图标，thunar 又**不缩放**。`load_from_file`（:442，缩略图/文件图标路径）会缩到 `size`，但**主题图标路径不缩** → 那些图标渲染偏大。这精确解释「**部分**图标偏大」——只有主题解析到更大尺寸的图标才偏。
+
+##### 3.2.4、上游修复提交 `0382d8ee` + 分支分叉证据
+
+```
+commit 0382d8ee  2017-08-01  Andre Miranda  "Fix icon sizing issues"
+  thunar-icon-factory.c:            size, 0              → size, GTK_ICON_LOOKUP_FORCE_SIZE
+  thunar-shortcuts-icon-renderer.c: USE_BUILTIN         → USE_BUILTIN | GTK_ICON_LOOKUP_FORCE_SIZE
+```
+
+`git merge-base --is-ancestor 0382d8ee <tag>` 对 `thunar-1.6.3`~`thunar-1.6.18` **全为 no**：1.6 分支于 `8827c233`（2017-07-03，"I18n: Update translation nl"）与 master 分叉，`0382d8ee` 在分叉**之后**落 master（GTK3 线），故 1.6.x 全系未收。而 1.6.18 是 GTK2 最后版（2019-11-09）→ **1.6.x 带此 bug 至系列终点**。
+
+本仓 1.6.18 源码现况（两处均缺该 flag）：
+
+- `thunar-icon-factory.c:498`：`... size, 0);`
+- `thunar-shortcuts-icon-renderer.c:240-241`：`gtk_icon_theme_lookup_by_gicon (icon_theme, gicon, cell_area->width, GTK_ICON_LOOKUP_USE_BUILTIN);`
+
+##### 3.2.5、结论 + 修法
+
+1. **哪次提交导致**：无「导致」的提交——这是**原始设计缺陷**（`flags 0` + 主题图标不缩放），1.6.3 起就在。
+2. **之前好的版本是哪个**：**没有**。1.6.3~1.6.18 图标代码全同。之前「看着好」是因为旧图标主题恰好有精确尺寸匹配（`lookup_icon` 直接命中请求尺寸，缺陷被掩盖）。
+3. **修法**：backport `0382d8ee` 两处各 1 行——`GTK_ICON_LOOKUP_FORCE_SIZE` 是 GTK 2.6+ 标准 flag，与 gtk2.24 兼容，静态构建零障碍。落点 `compile/src/v-xfce4/`（新 patch 文件 + `build.sh` thunar() 应用）。
+4. 短期规避：改图标主题补齐缺失尺寸（Papirus 补齐请求尺寸的档位）也可掩盖，但 backport 那一行才是正解。
+
 ---
 
 ## 二、engrampa-server 去除评估与实施（2026-12-09）
