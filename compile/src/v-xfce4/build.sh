@@ -127,6 +127,15 @@ function xfce4settings(){
     patch -p1 -d $SRC < "$PATCH_DIR/xfce4settings-xfconf-free.patch" || { log "XFCONF-FREE PATCH FAILED"; exit 1; }
   fi
 
+  # display-persist：屏幕配置落盘（确认 Apply 后写 ~/.config/xfce4/display.conf），
+  # 配合 bin/display-restore 脚本在会话启动时 xrandr 还原（2026-12-16，新独立 patch）。
+  if grep -q "xfce_randr_save_to_file" $SRC/dialogs/display-settings/xfce-randr.c; then
+    log "display-persist patch already applied"
+  else
+    log "Apply display-persist patch..."
+    patch -p1 -d $SRC < "$PATCH_DIR/xfce4settings-display-persist.patch" || { log "DISPLAY-PERSIST PATCH FAILED"; exit 1; }
+  fi
+
   log "Configure..."
   cd $SRC
   ./configure --prefix=$TARGETPATH --enable-static --disable-shared \
@@ -169,6 +178,12 @@ function xfce4settings(){
   }
 
   link_bin dialogs/display-settings xfce4-display-settings $OBJS
+
+  # display-restore：屏幕配置还原脚本（shell，读 ~/.config/xfce4/display.conf → xrandr）
+  # 与 C 侧 xfce_randr_save_to_file 配对；会话启动时由 autostart 调用（2026-12-16）。
+  cp -f "$PATCH_DIR/display-restore" $TARGETPATH/bin/display-restore || { log "INSTALL display-restore FAILED"; exit 1; }
+  chmod +x $TARGETPATH/bin/display-restore
+  log "OK: display-restore (shell script)"
   # 其余 9 个二进制 link_bin 屏蔽（注释保留不删，需要时取消注释）：
   # link_bin xfsettingsd xfsettingsd \
   #   xfsettingsd-main.o xfsettingsd-accessibility.o xfsettingsd-debug.o xfsettingsd-clipboard-manager.o \
@@ -201,6 +216,19 @@ function xfce4settings(){
       done
       log "locales installed: $(ls $SRC/po/*.po | wc -l) langs"
     fi
+
+  # Install display-settings desktop（automake install-desktopDATA 清单：xfce-display-settings.desktop.in
+  #   经 intltool-merge 合并 po/ 翻译生成 xfce-display-settings.desktop，装 $(datadir)/applications。
+  #   之前只装 bin+locale 漏了 desktop → 装后无 applications/ 入口。照 mousepad intltool-merge+cp 搞法补。
+  #   注意源文件名无 "4"（xfce-display-settings.desktop.in，非 xfce4-…）。
+  log "Install display-settings desktop (intltool-merge 合并 po 翻译)..."
+  mkdir -p $TARGETPATH/share/applications
+  intltool-merge -d $SRC/po $SRC/dialogs/display-settings/xfce-display-settings.desktop.in \
+    $SRC/dialogs/display-settings/xfce-display-settings.desktop >/dev/null 2>&1 || log "intltool-merge desktop warn"
+  [ -f $SRC/dialogs/display-settings/xfce-display-settings.desktop ] \
+    && cp -f $SRC/dialogs/display-settings/xfce-display-settings.desktop $TARGETPATH/share/applications/ \
+    || log "display-settings desktop not generated"
+  log "desktop installed: $(ls $TARGETPATH/share/applications/ 2>/dev/null | wc -l) file(s)"
 
   log "Verify (xx-verify --static)..."
   # 其余 9 个二进制 verify 屏蔽（注释保留不删，需要时取消注释）：
@@ -264,6 +292,59 @@ function thunar(){
   else
     patch -p1 -d $SRC < "$PATCH_DIR/thunar-static-uca.patch" || { log "THUNAR UCA PATCH FAILED"; exit 1; }
   fi
+  # sbr（bulk-rename）静态内置注册：thunar-bulk-rename 桌面入口调 thunar --bulk-rename，其重命名对话框靠
+  #   thunarx_provider_factory_list_providers(RENAMER_PROVIDER) 取 renamer，而这些 provider 由 GModule 从
+  #   plugins/*.so 加载（静态链无 .so → "没有模块"）。照 THUNARX_STATIC_UCA 先例静态注册 sbr 插件。
+  #   ⚠️ sbr 与 UCA 都定义 thunar_extension_* 同名符号 → thunar-static-sbr.patch 把 sbr 三入口重命名为
+  #   sbr_thunar_extension_* 避冲突，并给 provider-module.c/factory.c 加 static-sbr 分支。
+  if grep -q "THUNARX_STATIC_SBR" $SRC/thunarx/thunarx-provider-factory.c; then
+    log "thunar-static-sbr.patch already applied"
+  else
+    patch -p1 -d $SRC < "$PATCH_DIR/thunar-static-sbr.patch" || { log "THUNAR SBR PATCH FAILED"; exit 1; }
+  fi
+  # 2026-12-12 图标偏大修复：thunar-icon-factory.c lookup 不带 GTK_ICON_LOOKUP_FORCE_SIZE → 主题缺精确尺寸时
+  #   GTK2 返回最近（可能更大）图标且不缩放到请求 size → 部分图标偏大。backport 上游 0382d8ee
+  #   （"Fix icon sizing issues"，2017-08-01，仅落 master/GTK3 分支，1.6 分支于 8827c233 分叉后未 backport，
+  #   1.6.3~1.6.18 全系带此缺陷）。gtk2.24 兼容（该 flag 自 GTK 2.6 起）。
+  # ⚠️ 幂等守卫不能用裸 "GTK_ICON_LOOKUP_FORCE_SIZE"：1.6.18 源码 :840（gicon 预览路径）本来就有该 flag，
+  #   裸串守卫会误判"已应用"而漏打补丁（2026-12-12 实测首次构建即中招）。必须锚定 :498 补丁后的唯一串。
+  if grep -q "name, size, GTK_ICON_LOOKUP_FORCE_SIZE" $SRC/thunar/thunar-icon-factory.c; then
+    log "thunar-icon-force-size.patch already applied"
+  else
+    patch -p1 -d $SRC < "$PATCH_DIR/thunar-icon-force-size.patch" || { log "THUNAR ICON-FORCE-SIZE PATCH FAILED"; exit 1; }
+  fi
+  # 2026-12-12 图标尺寸统一（根因二）：FORCE_SIZE 只治"主题解析到更大 PNG/SVG"，治不了"请求尺寸本身偏大"。
+  #   实测三类偏大处与地址栏的对比（改程序，不动主题）：
+  #     地址栏左边图标  thunar-path-entry.c:676 GtkEntry "icon-size" 风格 = GTK_ICON_SIZE_SMALL_TOOLBAR = 16px（基准）
+  #     工具栏 前/后/上/家  thunar-window.c:1885 misc-small-toolbar-icons 默认 FALSE → LARGE_TOOLBAR = 24px
+  #     bulk-rename 顶部  thunar-renamer-dialog.c:386 取 /toolbar 未 set_icon_size → GtkToolbar 默认 LARGE_TOOLBAR = 24px
+  #     侧边栏            shortcuts-icon-size 默认 THUNAR_ICON_SIZE_SMALLER（enum-types.h:134 = 24px）；
+  #                      且 thunar-shortcuts-view.c:336 把该偏好绑到 renderer 的 "size" 属性，但该 renderer
+  #                      无 size 属性（仅 DEVICE/GICON）→ 绑定静默失效，render 恒用 cell_area->width（列宽，
+  #                      大 SVG 再缩到行高 ~24px）→ 24px
+  #   → 三处均 24px，地址栏 16px，故偏大 1.5×。本补丁三处一律改为 16px（GTK_ICON_SIZE_SMALL_TOOLBAR）。
+  # ⚠️ 必须在 thunar-icon-force-size.patch 之后应用：scicon.c hunk 上下文含 FORCE_SIZE 行（force-size 已先打），
+  #   对 pristine 源码打本补丁会因该上下文缺失而失败。
+  if grep -q "thunar_renamer_tool_button_label" $SRC/thunar/thunar-renamer-dialog.c; then
+    log "thunar-icon-size-small.patch already applied"
+  else
+    patch -p1 -d $SRC < "$PATCH_DIR/thunar-icon-size-small.patch" || { log "THUNAR ICON-SIZE-SMALL PATCH FAILED"; exit 1; }
+  fi
+  # 2026-12-12 用户拍板：NETWORK 整个去掉 + USB/CDROM 屏蔽。
+  #   NETWORK 三处入口：① thunar-shortcuts-model.c init 的 shortcut_network()（header + Browse Network 条目）
+  #                    ② device_added() 的 MOUNT_REMOTE 分支（网络挂载 device）
+  #                    ③ device-monitor 的 volume_is_visible()（网络卷可见性）
+  #   前 10 行改 ①②：init 去掉 network 调用；MOUNT_REMOTE 分支释放并 return（不加入侧边栏）。
+  #   USB/CDROM 屏蔽：volume_is_visible() 原判据 can_eject||can_unmount||is_removable||can_mount。
+  #   ① 有 GDrive（真实环境 udisks）：is_media_removable=TRUE（USB 移动盘/CD 光驱）→ 屏蔽；固定盘 FALSE 不误伤。
+  #   ② 无 GDrive（容器/无 udisks）：is_removable 恒 FALSE 失效 → id_dev 路径兜底（/dev/cdrom /dev/sr* /dev/usb* /dev/fd*），
+  #      不用 /dev/sd*（真实 SATA 固定盘 /dev/sda 会误伤）。
+  #   → 可移动介质（光驱/移动盘）不显示；固定盘（rootfs 等）走原 can_eject||can_unmount||can_mount 不变。
+  if grep -q "USB/CDROM 屏蔽" $SRC/thunar/thunar-device-monitor.c; then
+    log "thunar-network-hide.patch already applied"
+  else
+    patch -p1 -d $SRC < "$PATCH_DIR/thunar-network-hide.patch" || { log "THUNAR NETWORK-HIDE PATCH FAILED"; exit 1; }
+  fi
 
   log "Configure (disable 可选依赖；UCA 插件启用并内置静态注册；GTK2 最后一版，GtkUIManager 内嵌 .xml)..."
   cd $SRC
@@ -271,7 +352,7 @@ function thunar(){
     --disable-exif --disable-notifications --disable-gudev \
     --disable-tpa-plugin --disable-wallpaper-plugin --disable-apr-plugin --disable-sbr-plugin \
     $CROSS_HOST \
-    CFLAGS="$CFLAGS -DTHUNARX_STATIC_UCA" \
+    CFLAGS="$CFLAGS -DTHUNARX_STATIC_UCA -DTHUNARX_STATIC_SBR" \
     LDFLAGS="$LDFLAGS" PKG_CONFIG_PATH="$PKGCONF" \
     || { log "THUNAR CONFIGURE FAILED"; exit 1; }
 
@@ -298,15 +379,108 @@ function thunar(){
     UCA_OBJS="$UCA_OBJS $SRCROOT/thunar-uca-obj/$b.o"
   done
 
+  log "Build SBR (bulk-rename) plugin objects (static 内链；THUNARX_STATIC_SBR)..."
+  SBR_OBJS=""
+  SBR_CFLAGS="-DHAVE_CONFIG_H -DTHUNARX_STATIC_SBR -I$SRC -I$SRC/plugins \
+    -DBINDIR=\"/usr/bin\" -DPACKAGE_LOCALE_DIR=\"$PREFIX/share/locale\" -DDATADIR=\"/usr/share\" \
+    $(PKG_CONFIG_PATH="$PKGCONF" pkg-config --cflags exo-1 libxfce4ui-1 libxfce4util-1.0)"
+  mkdir -p $SRCROOT/thunar-sbr-obj
+  for f in $SRC/plugins/thunar-sbr/*.c; do
+    b=$(basename $f .c)
+    xx-clang -c $f -o $SRCROOT/thunar-sbr-obj/$b.o $SBR_CFLAGS || { log "SBR OBJ FAILED: $b"; exit 1; }
+    SBR_OBJS="$SBR_OBJS $SRCROOT/thunar-sbr-obj/$b.o"
+  done
+
   log "Static-link thunar (libthunarx + UCA 内链；UCA 对象放 --start-group 内解决跨库符号顺序)..."
   mkdir -p $DEST/bin
   static_gtk_libs
   ( cd $SRC/thunar && xx-clang -static -Wl,--strip-all -o $DEST/bin/thunar \
-      *.o -Wl,--start-group $UCA_OBJS ../thunarx/.libs/libthunarx-2.a -Wl,--end-group $LIBS ) \
+      *.o -Wl,--start-group $UCA_OBJS $SBR_OBJS ../thunarx/.libs/libthunarx-2.a -Wl,--end-group $LIBS ) \
     || { log "THUNAR STATIC LINK FAILED"; exit 1; }
 
   log "Install data (desktop/pixmaps/thunar-settings script, best-effort)..."
   make -C $SRC/thunar install-data >/dev/null 2>&1 || log "thunar install-data warn"
+  # thunar-settings 是 bin_SCRIPTS（configure 从 thunar-settings.in 生成的 shell 脚本，非二进制，
+  #   调 dbus-send org.xfce.FileManager.DisplayPreferencesDialog）——install-data 只装数据 desktop/pixmaps，
+  #   不装 SCRIPTS（走 install-exec，而 install-exec 会触发二进制重链/失败）→ 手动 cp 脚本进 bin/。
+  # desktop 已由 install-data 装齐（thunar-settings.desktop，60 语言翻译），无需另补。
+  if [ -f $SRC/thunar/thunar-settings ]; then
+    cp -f $SRC/thunar/thunar-settings $DEST/bin/thunar-settings
+    log "OK: thunar-settings script installed"
+  else
+    log "WARN: thunar-settings script not generated (configure 产物缺)"
+  fi
+  # 3 个主入口 desktop 由根目录 Makefile install-desktopDATA 装（Thunar.desktop/
+  #   Thunar-folder-handler.desktop/Thunar-bulk-rename.desktop），但 build.sh 只跑 make -C thunar
+  #   install-data（子目录，只装 thunar-settings.desktop），顶层 install-data 从未跑 → 主 desktop 全缺。
+  #   照顶层两步规则手动生成：① sed 替换 @HELPERDIR@→$DEST/lib（HELPER_PATH_PREFIX=libdir，仅
+  #   bulk-rename 有此占位，统一做对另两个无害）得 .desktop.in；② intltool-merge 合 po 翻译得 .desktop。
+  local HELPER=$DEST/lib
+  log "Install Thunar main desktop (sed @HELPERDIR@ + intltool-merge，3 个入口)..."
+  mkdir -p $DEST/share/applications
+  for df in Thunar Thunar-folder-handler Thunar-bulk-rename; do
+    sed -e "s,\@HELPERDIR\@,$HELPER,g" < $SRC/$df.desktop.in.in > $SRC/$df.desktop.in
+    intltool-merge -d $SRC/po $SRC/$df.desktop.in \
+      $DEST/share/applications/$df.desktop >/dev/null 2>&1 || log "intltool-merge warn: $df"
+    [ -f $DEST/share/applications/$df.desktop ] && log "OK: $df.desktop" || log "WARN: $df.desktop not generated"
+  done
+  # ThunarBulkRename 也是 thunar_scripts_SCRIPTS（ThunarBulkRename.in 生成的脚本，调
+  #   @bindir@/Thunar --bulk-rename），install-data 不装 → 手动 sed @bindir@ + cp 到 lib/Thunar/，
+  #   否则 Thunar-bulk-rename.desktop 的 Exec 指向的 helper 缺失。
+  #   ⚠️ .in 模板二进制名是大写 Thunar，但产物 bin_PROGRAMS=thunar（小写）→ 须同时 sed
+  #   Thunar→thunar，否则脚本 exec .../bin/Thunar 找不到程序（实测报找不到）。
+  if [ -f $SRC/ThunarBulkRename.in ]; then
+    mkdir -p $HELPER/Thunar
+    sed -e "s,\@bindir\@,$DEST/bin,g" -e "s,/Thunar ,/thunar ,g" \
+      < $SRC/ThunarBulkRename.in > $HELPER/Thunar/ThunarBulkRename
+    chmod +x $HELPER/Thunar/ThunarBulkRename
+    log "OK: ThunarBulkRename script installed ($(grep '^exec' $HELPER/Thunar/ThunarBulkRename))"
+  fi
+  # D-Bus service 文件（org.xfce.FileManager/org.xfce.Thunar）——thunar-settings 靠 dbus-send
+  #   org.xfce.FileManager.DisplayPreferencesDialog 激活 thunar，无 service 文件则报
+  #   "org.xfce.FileManager was not provided by any .service files"（ServiceUnknown）。
+  #   install-data 不装（走 install-dbusDATA）→ 手动 sed @bindir@ + Thunar→thunar + cp 到
+  #   share/dbus-1/services/（clear.sh 末尾动态 find *.service 软链到 /usr/share/dbus-1/services/）。
+  log "Install Thunar D-Bus service files (sed @bindir@ + Thunar->thunar)..."
+  mkdir -p $DEST/share/dbus-1/services
+  for svc in org.xfce.FileManager.service org.xfce.Thunar.service; do
+    if [ -f $SRC/$svc.in ]; then
+      sed -e "s,\@bindir\@,$DEST/bin,g" -e "s,/Thunar ,/thunar ,g" \
+        < $SRC/$svc.in > $DEST/share/dbus-1/services/$svc
+      log "OK: $svc ($(grep '^Exec' $DEST/share/dbus-1/services/$svc))"
+    else
+      log "WARN: $svc.in not found in source"
+    fi
+  done
+
+  # exo-open（thunar-exec.c:140 "右键在终端打开"硬编码调外部 exo-open --launch TerminalEmulator，
+  #   而静态 thunar 只编了 libexo-1.a 没编 exo-open 二进制 → 运行时 PATH 找不到 exo-open → 终端打开失败。
+  #   exo 源码树 b_deps 编 exo 时已下载到 $SRCROOT/xfce-build/exo-0.10.6（同 stage 保留）。
+  #   libexo-1.a 已含 exo_execute_preferred_application 等符号（nm 实证）→ 手动编 exo-open/main.c + 静态链。
+  #   装到 $DEST/bin/（clear.sh 软链进 /usr/bin/），并装 4 个 preferred-application desktop。
+  local EXOSRC=$SRCROOT/xfce-build/exo-0.10.6
+  if [ -f "$EXOSRC/exo-open/main.c" ]; then
+    log "Build exo-open (thunar-exec open-terminal 依赖的外部命令)..."
+    mkdir -p $DEST/bin $DEST/share/applications
+    static_gtk_libs
+    xx-clang -c $EXOSRC/exo-open/main.c -o $EXOSRC/exo-open/exo-open.o \
+      -DHAVE_CONFIG_H -I$EXOSRC -I$EXOSRC/exo \
+      -DPACKAGE_LOCALE_DIR=\"$DEST/share/locale\" -DGETTEXT_PACKAGE=\"exo-1\" \
+      $(PKG_CONFIG_PATH="$PKGCONF" pkg-config --cflags gtk+-2.0 libxfce4util-1.0 gio-2.0 gio-unix-2.0) \
+      || { log "EXO-OPEN OBJ FAILED"; exit 1; }
+    xx-clang -static -Wl,--strip-all -o $DEST/bin/exo-open \
+      $EXOSRC/exo-open/exo-open.o -Wl,--start-group $LIBS -Wl,--end-group \
+      || { log "EXO-OPEN STATIC LINK FAILED"; exit 1; }
+    xx-verify --static $DEST/bin/exo-open || { log "exo-open xx-verify FAILED"; exit 1; }
+    log "OK: exo-open static"
+    for ed in exo-file-manager exo-mail-reader exo-terminal-emulator exo-web-browser; do
+      intltool-merge -d $EXOSRC/po $EXOSRC/exo-open/$ed.desktop.in \
+        $DEST/share/applications/$ed.desktop >/dev/null 2>&1 || log "intltool-merge warn: $ed"
+      [ -f $DEST/share/applications/$ed.desktop ] && log "OK: $ed.desktop" || log "WARN: $ed.desktop"
+    done
+  else
+    log "WARN: exo source tree absent, skip exo-open (open-terminal 将不可用)"
+  fi
 
   log "Install THUNAR locale (静态 LOCALEDIR=$PREFIX/share/locale；po/ 各 .po 由 msgfmt 转 .mo——make 默认只产 .o，po 未生成 .mo，手装才带中文)..."
     if [ -d $SRC/po ]; then
@@ -596,11 +770,9 @@ b_deps)
     # 注意：TARGETPATH=... doExec func 不生效(dash 函数前缀 env 不传到子进程)，故经 env 显式传（env 前缀在 doExec 内仍会 word-split，但 TARGETPATH=... 无空格，安全）。
     # 261206 cross: dbus 产物（.a/.pc）经 XX_SYSROOT 落 sysroot，判存在须加 XX_SYSROOT 前缀——否则 native 已有就
     #   跳过 cross 构建，下游 xfconf configure 报 "dbus-1 not found"（实跑根因）。
-    if ! test -f ${XX_SYSROOT:-}/usr/local/static/dbus/lib/libdbus-1.a; then
-      doExec env TARGETPATH=/usr/local/static/dbus sh /src/x-dbus/build.sh dbus || exit 1
-    fi
-    if ! test -f ${XX_SYSROOT:-}/usr/local/lib/libdbus-glib-1.a; then
-      doExec sh /src/x-dbus/build.sh dbus_glib || exit 1   # 2026-12-04 用户拍板「参考其他库装法」：去 env TARGETPATH（dbus_glib 函数已改 PREFIX=/usr/local，不 oneBuild 不写 buildinfo）
+    # lib_dbus = dbus 静态库 + dbus-glib（libdbus-glib-1.a），一次到位
+    if ! test -f ${XX_SYSROOT:-}/usr/local/static/dbus/lib/libdbus-1.a || ! test -f ${XX_SYSROOT:-}/usr/local/lib/libdbus-glib-1.a; then
+      doExec env TARGETPATH=/usr/local/static/dbus sh /src/x-dbus/build.sh lib_dbus || exit 1
     fi
     # xfce 库栈（依赖序；xfconf 起需 pc 链：xfce + dbus + dbus-glib）。
     export PKG_CONFIG_PATH="/usr/local/lib/pkgconfig:/usr/local/share/pkgconfig:/usr/local/static/dbus/lib/pkgconfig"
@@ -632,9 +804,13 @@ b_deps)
     unset XFCE_PREFIX
     ;;
 full)
+    # export TARGETPATH=/usr/local/static/xfce4
     sh /src/v-xfce4/build.sh xfce4settings &
+    export TARGETPATH=/usr/local/static/ristretto #spec for xx/.buildinfo.txt @oneBuild
     sh /src/v-xfce4/build.sh ristretto &
+    export TARGETPATH=/usr/local/static/thunar
     sh /src/v-xfce4/build.sh thunar &
+    export TARGETPATH=/usr/local/static/mousepad
     sh /src/v-xfce4/build.sh mousepad &
     wait; doExec_check || exit 1   # 并发组2 错误码识别
     ;;
