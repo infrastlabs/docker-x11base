@@ -359,6 +359,14 @@ clang-12: error: linker command failed with exit code 1
 - **修复（commit `d7a9b588`）**：toolchain `CMAKE_EXE_LINKER_FLAGS "-static -Wl,--strip-all"`（仅交叉生成 toolchain，native 零影响）。
 - **验证（arm64 交叉）**：`tint2 10.0M`、`tint2conf 14.1M`；`file` = `ELF aarch64 statically linked stripped`、`nm` 符号数 0、`xx-verify --static` rc=0。
 
+#### 1.5、xfce4settings（disp-manager）装后无 applications/ desktop——补 intltool-merge 装入口（2026-12-11 11:05）
+
+- **现象**：`xfce4-display-settings`（显示设置，即 disp-manager）装到 `$TARGETPATH` 后，`share/applications/` 下**无 desktop 文件**——桌面"显示设置"入口缺失。
+- **根因**：`v-xfce4/build.sh` 的 `xfce4settings()` **只装 bin（`link_bin`）+ locale（msgfmt）**，从未装 desktop——既无 `make install-data`，也无手动 cp。而 automake 权威清单里有 `install-desktopDATA`：源 `dialogs/display-settings/xfce-display-settings.desktop.in`（**无 "4"、`.in` 单后缀**，非 `.in.in`），经 `intltool-merge -d po/` 合并翻译生成 `xfce-display-settings.desktop`，装 `$(datadir)/applications`。同文件 mousepad 早就是 `intltool-merge`+cp 搞法，xfce4settings 漏了这一步。
+- **修复（commit `191f30cb`）**：`xfce4settings()` 在 xx-verify 前插入 desktop 安装（照 mousepad）：`intltool-merge -d $SRC/po $SRC/.../xfce-display-settings.desktop.in → .desktop`，再 `cp` 到 `$TARGETPATH/share/applications/`。
+- **验证（隔离实跑 intltool-merge + cp 段）**：产出完整翻译的 `xfce-display-settings.desktop`（52 语言，`Name[zh_CN]=显示`、`Comment[zh_CN]=配置屏幕设置和布局`、`Exec=xfce4-display-settings`、`Icon=video-display`），正确落 `share/applications/`。
+- **注**：本次静态链在 builder-g224 因 `/usr/lib/` arm64 污染失败（环境问题，非本次 desktop 改动），未能跑通"静态链→desktop"全链，仅隔离验证 desktop 生成+安装段；CI 干净环境不受污染影响，全链应通。
+
 ### 2、geany 部署缺数据文件——只有二进制 share 全缺（2026-12-10 19:50）
 
 #### 2.1、根因：`make install-data` 在 src 子目录跑，漏装顶层 po/data/icons（2026-12-10 19:50）
