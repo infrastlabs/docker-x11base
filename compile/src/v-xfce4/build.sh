@@ -320,6 +320,16 @@ function thunar(){
 
   log "Install data (desktop/pixmaps/thunar-settings script, best-effort)..."
   make -C $SRC/thunar install-data >/dev/null 2>&1 || log "thunar install-data warn"
+  # thunar-settings 是 bin_SCRIPTS（configure 从 thunar-settings.in 生成的 shell 脚本，非二进制，
+  #   调 dbus-send org.xfce.FileManager.DisplayPreferencesDialog）——install-data 只装数据 desktop/pixmaps，
+  #   不装 SCRIPTS（走 install-exec，而 install-exec 会触发二进制重链/失败）→ 手动 cp 脚本进 bin/。
+  # desktop 已由 install-data 装齐（thunar-settings.desktop，60 语言翻译），无需另补。
+  if [ -f $SRC/thunar/thunar-settings ]; then
+    cp -f $SRC/thunar/thunar-settings $DEST/bin/thunar-settings
+    log "OK: thunar-settings script installed"
+  else
+    log "WARN: thunar-settings script not generated (configure 产物缺)"
+  fi
 
   log "Install THUNAR locale (静态 LOCALEDIR=$PREFIX/share/locale；po/ 各 .po 由 msgfmt 转 .mo——make 默认只产 .o，po 未生成 .mo，手装才带中文)..."
     if [ -d $SRC/po ]; then
