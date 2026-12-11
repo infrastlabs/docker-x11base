@@ -324,7 +324,7 @@ cache_tarsrc) # 预留：tarsrc 源码包仓库按需克隆/更新（暂未实�
     
     --build-arg COMPILE_LXDE=no
     --build-arg COMPILE_PCMANFM=no
-    --build-arg COMPILE_XFCE4=no
+    --build-arg COMPILE_XFCE4=yes
     --build-arg COMPILE_GEANY=no
     --build-arg COMPILE_ENGRAMPA=no
     --build-arg COMPILE_GPICVIEW=no
