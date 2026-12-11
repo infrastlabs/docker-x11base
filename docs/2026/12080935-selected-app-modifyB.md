@@ -328,6 +328,16 @@ thunar 的**数据/脚本部署模式**值得 pcmanfm 对齐检查（本章 1.6/
 
 **⑥ 截图落仓（2026-12-11 21:10）**：`docs/img/tmp/pcmanfm-thunar/` 三张图单独 commit 推送（`4d6f13d1`）——`bulk-rename-dialog.png`（带 `/var/tmp/brtest/IMG_*.JPG` 4 文件实跑对话框）、`uca-menu-mint.png`（mint 参考 uca.xml 驱动，菜单含 Search/Create Link/Open as Root/Open in Terminal）、`uca-menu-default.png`（出厂默认 uca.xml 驱动，菜单含 **Bulk Rename...**）。截图用 `uca-menu-popup.c` 直调 `fm_file_menu_new_for_files` + `gtk_menu_popup` 在 `:10` 弹真实菜单后 `scrot`。**踩坑**：先前截图有 bulk 重命名对话框残留 UI 元素重叠（先前 `pcmanfm --bulk-rename` 实跑后对话框窗口仍映射、无标题/xdotool 搜不到但仍渲染），须先 `pkill` 干净 + 每次截前 `scrot`/OCR 核对屏上无残留再截；`~/.config/Thunar/uca.xml`（mint 72K）会覆盖装默认——截"default"场景须 `XDG_CONFIG_HOME` 指向空目录强制落到装默认。
 
+**⑦ 订正（2026-12-11 21:32）：uca 菜单截图改在 pcmanfm 真实右键菜单（用户拍板）**：⑥ 的 `uca-menu-mint.png`/`uca-menu-default.png` 是 `uca-menu-popup.c` **独立测试程序**直调 `fm_file_menu_new_for_files` + `gtk_menu_popup` 弹的菜单——**不算真实右键菜单**，用户指出"要在 pcmanfm 程序实际的右键菜单做截图，而不是搞个示例"。**旧图保留不动**，新图用 **`v2_` 前缀**单独 commit 推送（`a3b3580c`）：
+
+- **真实截图法**：`pcmanfm-uca-verify` 容器 `:10`（rootfs-v3-dbg 桌面 openbox+tint2）里起**真实 pcmanfm**（`su -s /bin/bash headless -c "DISPLAY=:10 TMPDIR=/var/tmp /usr/local/static/pcmanfm/bin/pcmanfm /var/tmp/ucademo"`），宿主 `xdotool`（容器 `--net=host`，Xvnc `:10` TCP 5910 宿主可达）`mousemove + click 3` **右键点文件图标**触发 pcmanfm 原生上下文菜单，`scrot` 截图。测试目录 `/var/tmp/ucademo`（`FILE.iso`/`README.txt`/`pic.jpg`/`subdir`）。
+- **`v2_uca-menu-mint.png`**（右键**目录** `subdir`，headless 默认 `~/.config/Thunar/uca.xml` = mint 72K 参考）：菜单含 uca 注入 **`Open in Terminal`/`Search`/`Create Link`/`Open as Root`** 四项（夹在 `Copy Path(s)`/`Rename` 与 `Properties` 之间）
+- **`v2_uca-menu-mint-file.png`**（右键**文件** `README.txt`）：菜单含 uca 注入 **`Check SHA256`**（`Rename` 与 `Properties` 之间）
+- **`v2_uca-menu-default.png`**（右键文件，`XDG_CONFIG_HOME=/var/tmp/emptycfg` 空目录强制落到出厂装默认）：菜单含装默认注入的 **`Bulk Rename...`**（`Rename` 与 `Properties` 之间）
+- **`v2_uca-menu-default-dir.png`**（右键目录，同上装默认）：菜单含装默认注入的 **`Bulk Rename.`**
+- **关键确认**：出厂装默认 uca.xml 在 pcmanfm **真实右键菜单**里自动出现 `Bulk Rename...`，**无需用户任何额外配置**（uca 搜索优先级：`~/.config/pcmanfm` → `~/.config/Thunar` → `/etc/xdg/...` → 装默认，用户/系统配置永远覆盖装默认）。
+- **native vs uca 辨析**：`Open in New Tab`/`Open in New Window`/`Open in Terminal` 是 **pcmanfm 原生**（注入 libfm `ph1`/`ph2` placeholder，非 uca）——**default 配置下菜单里唯一的 uca 项就是 `Bulk Rename...`**，证明注入不重复、不串扰。
+
 ---
 
 ## 二、engrampa-server 去除评估与实施（2026-12-09）
