@@ -367,6 +367,16 @@ clang-12: error: linker command failed with exit code 1
 - **验证（隔离实跑 intltool-merge + cp 段）**：产出完整翻译的 `xfce-display-settings.desktop`（52 语言，`Name[zh_CN]=显示`、`Comment[zh_CN]=配置屏幕设置和布局`、`Exec=xfce4-display-settings`、`Icon=video-display`），正确落 `share/applications/`。
 - **注**：本次静态链在 builder-g224 因 `/usr/lib/` arm64 污染失败（环境问题，非本次 desktop 改动），未能跑通"静态链→desktop"全链，仅隔离验证 desktop 生成+安装段；CI 干净环境不受污染影响，全链应通。
 
+#### 1.6、thunar：desktop 本就有、thunar-settings 脚本被漏——bin_SCRIPTS 非 install-data 数据（2026-12-11 11:15）
+
+- **现象**：用户报"thunar 没 desktop 文件、thunar-settings 没二进制"。实证（builder-g224 `/usr/local/static/thunar/`）后澄清与 xfce4settings 情况**不同**：
+  - **desktop 本就有**：`share/applications/thunar-settings.desktop`（5475 字节，60 语言翻译 `Name[zh_CN]=文件管理器`、`Exec=thunar-settings`、`Icon=system-file-manager`），`make install-data` 已装齐——**不是 desktop 缺失**。
+  - **thunar-settings 确实缺**：`bin/` 下只有 `thunar`（14.9M），无 `thunar-settings`。
+- **根因**：`thunar/Makefile.am` 里 `thunar-settings` 是 **`bin_SCRIPTS`**（configure 从 `thunar-settings.in` 生成的 333 字节 shell 脚本，调 `dbus-send org.xfce.FileManager.DisplayPreferencesDialog`），**非 `bin_PROGRAMS` 二进制**。`make install-data` 只装数据（desktop/pixmaps）、**不装 SCRIPTS**（SCRIPTS 走 `install-exec`，而 `install-exec` 会触发二进制重链/失败，故 build.sh 只跑 `install-data`）→ 脚本被漏。**它天生就是脚本，不是"静态链漏了二进制"**。
+- **修复（commit `7757be86`）**：`thunar()` 的 `make install-data` 后补 cp——`[ -f $SRC/thunar/thunar-settings ] && cp -f $SRC/thunar/thunar-settings $DEST/bin/thunar-settings`（脚本已由 configure 生成在源码树，直接拷进 bin）。
+- **验证（隔离实跑 cp 段）**：`thunar-settings`（333 字节，`#!/bin/sh`、dbus-send DisplayPreferencesDialog，可执行）正确落 `bin/`；desktop 仍在。
+- **注**：desktop 由 `install-data` 装齐无需另补；本次仅补脚本。脚本非静态产物，`xx-verify --static` 不适用（只验 `thunar` 主二进制）。
+
 ### 2、geany 部署缺数据文件——只有二进制 share 全缺（2026-12-10 19:50）
 
 #### 2.1、根因：`make install-data` 在 src 子目录跑，漏装顶层 po/data/icons（2026-12-10 19:50）
