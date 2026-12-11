@@ -39,8 +39,8 @@ upx -V
 #     |-- [ 13M]  frpc
 #     |-- [ 15M]  frps
 #     `-- [ 24K]  tini
-mkdir -p /rootfs/usr/local/static/.logs
-ulog=/rootfs/usr/local/static/.logs/_upx.log; : > $ulog
+mkdir -p /rootfs/usr/local/static/.report
+ulog=/rootfs/usr/local/static/.report/_upx.log; : > $ulog
 find /rootfs/usr/local/static -type f |grep -E "/sbin/|/bin/" |grep -v "/3rd/bin/upx" |sort |while read one; do
   # 只 upx ELF 二进制；脚本(shebang #!)跳过——UPX --shell 压 bash/sh 脚本运行会坏(genentries 报 can: command not found)
   # 纯 bash 内置判文件头魔数(零外部命令, 不依赖 file/od): read -N4 读前4字节, = \177ELF 才是 ELF
