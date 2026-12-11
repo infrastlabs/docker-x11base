@@ -287,6 +287,49 @@ function thunar(){
   else
     patch -p1 -d $SRC < "$PATCH_DIR/thunar-static-sbr.patch" || { log "THUNAR SBR PATCH FAILED"; exit 1; }
   fi
+  # 2026-12-12 图标偏大修复：thunar-icon-factory.c lookup 不带 GTK_ICON_LOOKUP_FORCE_SIZE → 主题缺精确尺寸时
+  #   GTK2 返回最近（可能更大）图标且不缩放到请求 size → 部分图标偏大。backport 上游 0382d8ee
+  #   （"Fix icon sizing issues"，2017-08-01，仅落 master/GTK3 分支，1.6 分支于 8827c233 分叉后未 backport，
+  #   1.6.3~1.6.18 全系带此缺陷）。gtk2.24 兼容（该 flag 自 GTK 2.6 起）。
+  # ⚠️ 幂等守卫不能用裸 "GTK_ICON_LOOKUP_FORCE_SIZE"：1.6.18 源码 :840（gicon 预览路径）本来就有该 flag，
+  #   裸串守卫会误判"已应用"而漏打补丁（2026-12-12 实测首次构建即中招）。必须锚定 :498 补丁后的唯一串。
+  if grep -q "name, size, GTK_ICON_LOOKUP_FORCE_SIZE" $SRC/thunar/thunar-icon-factory.c; then
+    log "thunar-icon-force-size.patch already applied"
+  else
+    patch -p1 -d $SRC < "$PATCH_DIR/thunar-icon-force-size.patch" || { log "THUNAR ICON-FORCE-SIZE PATCH FAILED"; exit 1; }
+  fi
+  # 2026-12-12 图标尺寸统一（根因二）：FORCE_SIZE 只治"主题解析到更大 PNG/SVG"，治不了"请求尺寸本身偏大"。
+  #   实测三类偏大处与地址栏的对比（改程序，不动主题）：
+  #     地址栏左边图标  thunar-path-entry.c:676 GtkEntry "icon-size" 风格 = GTK_ICON_SIZE_SMALL_TOOLBAR = 16px（基准）
+  #     工具栏 前/后/上/家  thunar-window.c:1885 misc-small-toolbar-icons 默认 FALSE → LARGE_TOOLBAR = 24px
+  #     bulk-rename 顶部  thunar-renamer-dialog.c:386 取 /toolbar 未 set_icon_size → GtkToolbar 默认 LARGE_TOOLBAR = 24px
+  #     侧边栏            shortcuts-icon-size 默认 THUNAR_ICON_SIZE_SMALLER（enum-types.h:134 = 24px）；
+  #                      且 thunar-shortcuts-view.c:336 把该偏好绑到 renderer 的 "size" 属性，但该 renderer
+  #                      无 size 属性（仅 DEVICE/GICON）→ 绑定静默失效，render 恒用 cell_area->width（列宽，
+  #                      大 SVG 再缩到行高 ~24px）→ 24px
+  #   → 三处均 24px，地址栏 16px，故偏大 1.5×。本补丁三处一律改为 16px（GTK_ICON_SIZE_SMALL_TOOLBAR）。
+  # ⚠️ 必须在 thunar-icon-force-size.patch 之后应用：scicon.c hunk 上下文含 FORCE_SIZE 行（force-size 已先打），
+  #   对 pristine 源码打本补丁会因该上下文缺失而失败。
+  if grep -q "thunar_renamer_tool_button_label" $SRC/thunar/thunar-renamer-dialog.c; then
+    log "thunar-icon-size-small.patch already applied"
+  else
+    patch -p1 -d $SRC < "$PATCH_DIR/thunar-icon-size-small.patch" || { log "THUNAR ICON-SIZE-SMALL PATCH FAILED"; exit 1; }
+  fi
+  # 2026-12-12 用户拍板：NETWORK 整个去掉 + USB/CDROM 屏蔽。
+  #   NETWORK 三处入口：① thunar-shortcuts-model.c init 的 shortcut_network()（header + Browse Network 条目）
+  #                    ② device_added() 的 MOUNT_REMOTE 分支（网络挂载 device）
+  #                    ③ device-monitor 的 volume_is_visible()（网络卷可见性）
+  #   前 10 行改 ①②：init 去掉 network 调用；MOUNT_REMOTE 分支释放并 return（不加入侧边栏）。
+  #   USB/CDROM 屏蔽：volume_is_visible() 原判据 can_eject||can_unmount||is_removable||can_mount。
+  #   ① 有 GDrive（真实环境 udisks）：is_media_removable=TRUE（USB 移动盘/CD 光驱）→ 屏蔽；固定盘 FALSE 不误伤。
+  #   ② 无 GDrive（容器/无 udisks）：is_removable 恒 FALSE 失效 → id_dev 路径兜底（/dev/cdrom /dev/sr* /dev/usb* /dev/fd*），
+  #      不用 /dev/sd*（真实 SATA 固定盘 /dev/sda 会误伤）。
+  #   → 可移动介质（光驱/移动盘）不显示；固定盘（rootfs 等）走原 can_eject||can_unmount||can_mount 不变。
+  if grep -q "USB/CDROM 屏蔽" $SRC/thunar/thunar-device-monitor.c; then
+    log "thunar-network-hide.patch already applied"
+  else
+    patch -p1 -d $SRC < "$PATCH_DIR/thunar-network-hide.patch" || { log "THUNAR NETWORK-HIDE PATCH FAILED"; exit 1; }
+  fi
 
   log "Configure (disable 可选依赖；UCA 插件启用并内置静态注册；GTK2 最后一版，GtkUIManager 内嵌 .xml)..."
   cd $SRC
