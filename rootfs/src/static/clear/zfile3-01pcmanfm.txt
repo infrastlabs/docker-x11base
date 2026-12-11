@@ -183,9 +183,3 @@
 # /usr/local/static/pcmanfm/share/pcmanfm/ui/desktop-pref.ui
 # /usr/local/static/pcmanfm/share/pcmanfm/ui/pref.ui
 
-
-
-
-/usr/local/static/pcmanfm/share/applications/pcmanfm.desktop
-# /usr/local/static/pcmanfm/share/applications/libfm-pref-apps.desktop
-# /usr/local/static/pcmanfm/share/applications/lxshortcut.desktop
