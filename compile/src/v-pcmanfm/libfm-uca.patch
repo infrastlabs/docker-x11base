@@ -1,0 +1,753 @@
+diff --git a/src/Makefile.am b/src/Makefile.am
+index 1b01297..78678a8 100644
+--- a/src/Makefile.am
++++ b/src/Makefile.am
+@@ -135,6 +135,7 @@ libfm_gtk_SOURCES = \
+ 	gtk/fm-dnd-dest.c \
+ 	gtk/fm-dnd-src.c \
+ 	gtk/fm-file-menu.c \
++	gtk/fm-uca.c \
+ 	gtk/fm-file-properties.c \
+ 	gtk/fm-folder-model.c \
+ 	gtk/fm-folder-view.c \
+@@ -212,6 +213,7 @@ LIBFM_GTK_INCLUDES = \
+ 	gtk/fm-dnd-dest.h \
+ 	gtk/fm-dnd-src.h \
+ 	gtk/fm-file-menu.h \
++	gtk/fm-uca.h \
+ 	gtk/fm-file-properties.h \
+ 	gtk/fm-folder-model.h \
+ 	gtk/fm-folder-view.h \
+diff --git a/src/gtk/fm-file-menu.c b/src/gtk/fm-file-menu.c
+index b7782a9..46c5304 100644
+--- a/src/gtk/fm-file-menu.c
++++ b/src/gtk/fm-file-menu.c
+@@ -80,6 +80,7 @@
+ #include "fm.h"
+ 
+ #include "fm-file-menu.h"
++#include "fm-uca.h"
+ 
+ #include "fm-clipboard.h"
+ #include "fm-file-properties.h"
+@@ -120,6 +121,8 @@ static void on_compress(GtkAction* action, gpointer user_data);
+ static void on_extract_here(GtkAction* action, gpointer user_data);
+ static void on_extract_to(GtkAction* action, gpointer user_data);
+ static void on_prop(GtkAction* action, gpointer user_data);
++static void on_uca_activate(GtkAction* action, gpointer user_data);
++static GQuark uca_qdata_id = 0;
+ 
+ const char base_menu_xml[]=
+ "<popup>"
+@@ -141,6 +144,7 @@ const char base_menu_xml[]=
+   "<menuitem action='Rename'/>"
+   "<separator/>"
+   "<placeholder name='ph3'/>"
++  "<placeholder name='UcaCategory'/>"
+   "<separator/>"
+   "<menuitem action='Prop'/>"
+ "</popup>";
+@@ -510,6 +514,36 @@ _disable_open:
+         gtk_action_set_visible(act, FALSE);
+     }
+ 
++    /* Custom actions from uca.xml */
++    {
++        GList *uca_actions = fm_uca_get_actions();
++        GList *matched = uca_actions ? fm_uca_match(uca_actions, files) : NULL;
++        if (matched)
++        {
++            GList *ml;
++            int n = 0;
++            if (uca_qdata_id == 0)
++                uca_qdata_id = g_quark_from_static_string("fm-uca-action");
++            g_string_append(xml, "<popup><placeholder name='UcaCategory'>");
++            for (ml = matched; ml; ml = ml->next)
++            {
++                FmUcaAction *ua = ml->data;
++                gchar *act_name = g_strdup_printf("Uca%d", n++);
++                act = gtk_action_new(act_name, ua->name,
++                                     ua->description ? ua->description : ua->name,
++                                     ua->icon);
++                g_signal_connect(act, "activate", G_CALLBACK(on_uca_activate), data);
++                gtk_action_group_add_action(act_grp, act);
++                g_object_set_qdata(G_OBJECT(act), uca_qdata_id, ua);
++                g_object_unref(act);
++                g_string_append_printf(xml, "<menuitem action='%s'/>", act_name);
++                g_free(act_name);
++            }
++            g_string_append(xml, "</placeholder></popup>");
++            g_list_free(matched);
++        }
++    }
++
+     gtk_ui_manager_add_ui_from_string(ui, xml->str, xml->len, NULL);
+ 
+     data->menu = GTK_MENU(gtk_ui_manager_get_widget(data->ui, "/popup"));
+@@ -857,6 +891,15 @@ static void on_prop(GtkAction* action, gpointer user_data)
+     fm_show_file_properties(window, data->file_infos);
+ }
+ 
++/* custom actions (uca.xml) */
++static void on_uca_activate(GtkAction* action, gpointer user_data)
++{
++    FmFileMenu* data = (FmFileMenu*)user_data;
++    FmUcaAction* ua = g_object_get_qdata(G_OBJECT(action), uca_qdata_id);
++    if(ua != NULL && data != NULL)
++        fm_uca_run(ua, data->file_infos);
++}
++
+ /**
+  * fm_file_menu_is_single_file_type
+  * @menu: a menu
+diff --git a/src/gtk/fm-uca.c b/src/gtk/fm-uca.c
+new file mode 100644
+index 0000000..030256e
+--- /dev/null
++++ b/src/gtk/fm-uca.c
+@@ -0,0 +1,589 @@
++/* fm-uca.c - Thunar-style custom actions (uca.xml) for libfm-gtk
++ *
++ * Copyright (c) 2026. Derived from thunar's thunar-uca plugin model
++ * (Benedikt Meurer <benny@xfce.org>, LGPL-2.1+), adapted for libfm.
++ *
++ * Parses uca.xml (XDG_CONFIG_HOME/Thunar/uca.xml or pcmanfm/uca.xml),
++ * and provides matching + command substitution for right-click
++ * "Custom Actions" menu items (like thunar's thunar-uca).
++ */
++
++#include "fm-uca.h"
++
++#include "fm.h"
++#include <glib/gstdio.h>
++#include <glib/gmarkup.h>
++
++#define UCA_XML_NAME "uca.xml"
++
++enum {
++    UCA_TEXT_NONE = 0,
++    UCA_TEXT_NAME,
++    UCA_TEXT_DESC,
++    UCA_TEXT_ICON,
++    UCA_TEXT_COMMAND,
++    UCA_TEXT_PATTERNS
++};
++
++typedef struct {
++    GList      *actions;      /* FmUcaAction* in document order */
++    FmUcaAction *cur;         /* current action being built */
++    GString    *text;         /* accumulating text for current element */
++    int         text_in;      /* UCA_TEXT_* */
++} UcaParseCtx;
++
++static void uca_text_start(GMarkupParseContext *context, const gchar *element,
++                           const gchar **attr_names, const gchar **attr_values,
++                           gpointer user_data, GError **error);
++static void uca_text_end(GMarkupParseContext *context, const gchar *element,
++                         gpointer user_data, GError **error);
++static void uca_text_text(GMarkupParseContext *context, const gchar *text, gsize len,
++                           gpointer user_data, GError **error);
++
++static const GMarkupParser uca_parser = {
++    uca_text_start,
++    uca_text_end,
++    uca_text_text,
++    NULL, NULL
++};
++
++/* ---- file type detection from mime type (mirrors thunar) ---- */
++static guint uca_types_from_mime(const gchar *mime_type)
++{
++    if (mime_type == NULL)
++        return 0;
++    if (strcmp(mime_type, "inode/directory") == 0)
++        return FM_UCA_DIRECTORIES;
++    if (strncmp(mime_type, "audio/", 6) == 0)
++        return FM_UCA_AUDIO_FILES;
++    if (strncmp(mime_type, "image/", 6) == 0)
++        return FM_UCA_IMAGE_FILES;
++    if (strncmp(mime_type, "text/", 5) == 0)
++        return FM_UCA_TEXT_FILES;
++    if (strncmp(mime_type, "video/", 6) == 0)
++        return FM_UCA_VIDEO_FILES;
++    if (strncmp(mime_type, "application/", 12) == 0)
++    {
++        mime_type += 12;
++        if (strcmp(mime_type, "javascript") == 0
++            || strcmp(mime_type, "x-awk") == 0
++            || strcmp(mime_type, "x-csh") == 0
++            || strcmp(mime_type, "xhtml+xml") == 0
++            || strcmp(mime_type, "xml") == 0)
++            return FM_UCA_TEXT_FILES;
++        if (strcmp(mime_type, "ogg") == 0)
++            return FM_UCA_AUDIO_FILES;
++    }
++    return 0;
++}
++
++static gboolean uca_attr_is_true(const gchar **names, const gchar **values,
++                                 const gchar *attr)
++{
++    gint i;
++    for (i = 0; names[i] != NULL; ++i)
++        if (strcmp(names[i], attr) == 0)
++            return strcmp(values[i], "true") == 0;
++    return FALSE;
++}
++
++static void uca_text_start(GMarkupParseContext *context, const gchar *element,
++                           const gchar **attr_names, const gchar **attr_values,
++                           gpointer user_data, GError **error)
++{
++    UcaParseCtx *ctx = user_data;
++
++    if (strcmp(element, "action") == 0)
++    {
++        FmUcaAction *a = g_new0(FmUcaAction, 1);
++        a->multiple_selection = uca_attr_is_true(attr_names, attr_values, "multiple_selection");
++        ctx->cur = a;
++        return;
++    }
++    if (ctx->cur == NULL)
++        return;
++    if (strcmp(element, "name") == 0)
++    {
++        ctx->text_in = UCA_TEXT_NAME;
++        g_string_truncate(ctx->text, 0);
++    }
++    else if (strcmp(element, "description") == 0)
++    {
++        ctx->text_in = UCA_TEXT_DESC;
++        g_string_truncate(ctx->text, 0);
++    }
++    else if (strcmp(element, "icon") == 0)
++    {
++        ctx->text_in = UCA_TEXT_ICON;
++        g_string_truncate(ctx->text, 0);
++    }
++    else if (strcmp(element, "command") == 0)
++    {
++        ctx->text_in = UCA_TEXT_COMMAND;
++        g_string_truncate(ctx->text, 0);
++    }
++    else if (strcmp(element, "patterns") == 0)
++    {
++        ctx->text_in = UCA_TEXT_PATTERNS;
++        g_string_truncate(ctx->text, 0);
++    }
++    else if (strcmp(element, "directories") == 0)
++        ctx->cur->types |= FM_UCA_DIRECTORIES;
++    else if (strcmp(element, "audio-files") == 0)
++        ctx->cur->types |= FM_UCA_AUDIO_FILES;
++    else if (strcmp(element, "image-files") == 0)
++        ctx->cur->types |= FM_UCA_IMAGE_FILES;
++    else if (strcmp(element, "other-files") == 0)
++        ctx->cur->types |= FM_UCA_OTHER_FILES;
++    else if (strcmp(element, "text-files") == 0)
++        ctx->cur->types |= FM_UCA_TEXT_FILES;
++    else if (strcmp(element, "video-files") == 0)
++        ctx->cur->types |= FM_UCA_VIDEO_FILES;
++    else if (strcmp(element, "startup-notify") == 0)
++        ctx->cur->startup_notify = TRUE;
++}
++
++static void uca_text_end(GMarkupParseContext *context, const gchar *element,
++                         gpointer user_data, GError **error)
++{
++    UcaParseCtx *ctx = user_data;
++
++    if (strcmp(element, "action") == 0)
++    {
++        FmUcaAction *a = ctx->cur;
++        if (a != NULL)
++        {
++            /* no type restriction => applies to any file */
++            if (a->types == 0)
++                a->types = FM_UCA_DIRECTORIES | FM_UCA_AUDIO_FILES | FM_UCA_IMAGE_FILES
++                         | FM_UCA_OTHER_FILES | FM_UCA_TEXT_FILES | FM_UCA_VIDEO_FILES;
++            ctx->actions = g_list_append(ctx->actions, a);
++        }
++        ctx->cur = NULL;
++        ctx->text_in = UCA_TEXT_NONE;
++        return;
++    }
++    if (ctx->cur == NULL)
++        return;
++
++    switch (ctx->text_in)
++    {
++        case UCA_TEXT_NAME:
++            if (ctx->cur->name == NULL)
++                ctx->cur->name = g_strdup(ctx->text->str);
++            break;
++        case UCA_TEXT_DESC:
++            if (ctx->cur->description == NULL)
++                ctx->cur->description = g_strdup(ctx->text->str);
++            break;
++        case UCA_TEXT_ICON:
++            if (ctx->cur->icon == NULL)
++                ctx->cur->icon = g_strdup(ctx->text->str);
++            break;
++        case UCA_TEXT_COMMAND:
++            if (ctx->cur->command == NULL)
++                ctx->cur->command = g_strdup(ctx->text->str);
++            break;
++        case UCA_TEXT_PATTERNS:
++        {
++            /* semicolon-separated glob patterns; skip empties */
++            gchar **toks = g_strsplit(ctx->text->str, ";", -1);
++            GList *l = NULL;
++            gint i;
++            for (i = 0; toks[i] != NULL; ++i)
++                if (*toks[i] != '\0')
++                    l = g_list_append(l, g_strdup(toks[i]));
++            g_strfreev(toks);
++            if (l != NULL)
++            {
++                gint n = g_list_length(l);
++                gchar **pat = g_new(gchar *, n + 1);
++                gint i2 = 0;
++                for (i2 = 0; i2 < n; ++i2)
++                    pat[i2] = g_list_nth_data(l, i2);
++                pat[n] = NULL;
++                g_list_free(l);
++                ctx->cur->patterns = pat;
++            }
++            break;
++        }
++        default:
++            break;
++    }
++    ctx->text_in = UCA_TEXT_NONE;
++}
++
++static void uca_text_text(GMarkupParseContext *context, const gchar *text, gsize len,
++                          gpointer user_data, GError **error)
++{
++    UcaParseCtx *ctx = user_data;
++    if (ctx->text_in != UCA_TEXT_NONE && len > 0)
++        g_string_append_len(ctx->text, text, len);
++}
++
++static gchar *uca_strip_doctype(gchar *text, gsize *out_len)
++{
++    /* GMarkup does not support DOCTYPE declarations; remove any
++     * <!DOCTYPE ...> (with optional internal subset) before parsing.
++     * Returns a newly-allocated NUL-terminated copy when stripped,
++     * otherwise returns the original (which must not be freed). */
++    gchar *d = strstr(text, "<!DOCTYPE");
++    if (d == NULL)
++    {
++        *out_len = strlen(text);
++        return text;
++    }
++    {
++        gchar *e = strchr(d, '[');
++        gchar *close = (e != NULL) ? strstr(e, "]>") : strchr(d, '>');
++        if (close == NULL)
++        {
++            *out_len = strlen(text);
++            return text;
++        }
++        close += (e != NULL) ? 2 : 1;
++        gsize newlen = strlen(close);
++        *out_len = newlen;
++        return g_strndup(close, newlen);
++    }
++}
++
++static gchar *uca_config_path(void)
++{
++    /* order: XDG_CONFIG_HOME/pcmanfm, ~/.config/pcmanfm,
++     *        XDG_CONFIG_HOME/Thunar, ~/.config/Thunar,
++     *        /etc/xdg/pcmanfm, /etc/xdg/Thunar,
++     *        deployed static default (TARGETPATH/share/pcmanfm) */
++    const gchar *xdg = g_get_user_config_dir();
++    gchar *path;
++    gchar *try_paths[7];
++    gint n = 0;
++
++    if (xdg != NULL)
++    {
++        try_paths[n++] = g_build_filename(xdg, "pcmanfm", UCA_XML_NAME, NULL);
++        try_paths[n++] = g_build_filename(xdg, "Thunar", UCA_XML_NAME, NULL);
++    }
++    try_paths[n++] = g_build_filename("/etc/xdg", "pcmanfm", UCA_XML_NAME, NULL);
++    try_paths[n++] = g_build_filename("/etc/xdg", "Thunar", UCA_XML_NAME, NULL);
++    /* shipped default (bulk rename entry); user/system config always wins */
++    try_paths[n++] = g_build_filename("/usr/local/static/pcmanfm/share/pcmanfm",
++                                      UCA_XML_NAME, NULL);
++
++    for (gint i = 0; i < n; ++i)
++        if (g_file_test(try_paths[i], G_FILE_TEST_IS_REGULAR))
++        {
++            path = g_strdup(try_paths[i]);
++            for (gint j = 0; j < n; ++j)
++                g_free(try_paths[j]);
++            return path;
++        }
++    for (gint j = 0; j < n; ++j)
++        g_free(try_paths[j]);
++    return NULL;
++}
++
++static void uca_action_free(FmUcaAction *a)
++{
++    if (a == NULL)
++        return;
++    g_free(a->name);
++    g_free(a->description);
++    g_free(a->icon);
++    g_free(a->command);
++    if (a->patterns != NULL)
++        g_strfreev(a->patterns);
++    g_free(a);
++}
++
++/* ---- public API ---- */
++
++GList *fm_uca_get_actions(void)
++{
++    static GList *cache = NULL;
++    static gboolean loaded = FALSE;
++
++    if (G_LIKELY(loaded))
++        return cache;
++
++    loaded = TRUE;
++
++    gchar *path = uca_config_path();
++    if (path == NULL)
++        return NULL;
++
++    UcaParseCtx ctx;
++    ctx.actions = NULL;
++    ctx.cur = NULL;
++    ctx.text = g_string_new(NULL);
++    ctx.text_in = UCA_TEXT_NONE;
++
++    GError *error = NULL;
++    gchar *contents = NULL;
++    gsize len = 0;
++    if (!g_file_get_contents(path, &contents, &len, &error))
++    {
++        g_warning("fm-uca: failed to read %s: %s", path, error->message);
++        g_error_free(error);
++    }
++    else
++    {
++        gsize newlen;
++        gchar *stripped = uca_strip_doctype(contents, &newlen);
++        if (stripped != contents)
++            g_free(contents);
++        contents = stripped;
++        GMarkupParseContext *mp = g_markup_parse_context_new(&uca_parser, 0, &ctx, NULL);
++        if (!g_markup_parse_context_parse(mp, contents, -1, &error))
++        {
++            g_warning("fm-uca: failed to parse %s: %s", path, error->message);
++            g_error_free(error);
++            g_list_foreach(ctx.actions, (GFunc)uca_action_free, NULL);
++            g_list_free(ctx.actions);
++            ctx.actions = NULL;
++        }
++        g_markup_parse_context_end_parse(mp, NULL);
++        g_markup_parse_context_free(mp);
++        g_free(contents);
++    }
++    g_string_free(ctx.text, TRUE);
++    g_free(path);
++
++    cache = ctx.actions;
++    return cache;
++}
++
++GList *fm_uca_match(GList *actions, FmFileInfoList *files)
++{
++    GList *result = NULL;
++    GList *l;
++    GList *fl;
++    gint n_files;
++
++    if (actions == NULL || files == NULL)
++        return NULL;
++
++    n_files = fm_file_info_list_get_length(files);
++
++    for (l = actions; l != NULL; l = l->next)
++    {
++        FmUcaAction *a = l->data;
++        gboolean all_match = TRUE;
++
++        if (!a->multiple_selection && n_files > 1)
++            continue;
++
++        for (fl = fm_file_info_list_peek_head_link(files); fl != NULL; fl = fl->next)
++        {
++            FmFileInfo *fi = fl->data;
++            const gchar *name = fm_file_info_get_name(fi);
++            FmMimeType *mt = fm_file_info_get_mime_type(fi);
++            const gchar *mime = (mt != NULL) ? fm_mime_type_get_type(mt) : NULL;
++            guint types = uca_types_from_mime(mime);
++            gboolean pm = FALSE;
++            gint m;
++
++            if (types == 0)
++                types = FM_UCA_OTHER_FILES;
++
++            if ((types & a->types) == 0)
++            {
++                all_match = FALSE;
++                break;
++            }
++
++            if (a->patterns != NULL && a->patterns[0] != NULL)
++            {
++                for (m = 0; a->patterns[m] != NULL && !pm; ++m)
++                    pm = g_pattern_match_simple(a->patterns[m], name);
++                if (!pm)
++                {
++                    all_match = FALSE;
++                    break;
++                }
++            }
++        }
++
++        if (all_match)
++            result = g_list_prepend(result, a);
++    }
++
++    return result;
++}
++
++static void uca_append_quoted(GString *cmd, const gchar *s)
++{
++    gchar *q = g_shell_quote(s);
++    g_string_append(cmd, q);
++    g_free(q);
++}
++
++static gchar *uca_file_path(FmFileInfo *fi)
++{
++    FmPath *p = fm_file_info_get_path(fi);
++    return (p != NULL) ? fm_path_to_str(p) : NULL;
++}
++
++static gchar *uca_file_uri(FmFileInfo *fi)
++{
++    gchar *path = uca_file_path(fi);
++    gchar *uri = NULL;
++    if (path != NULL)
++    {
++        uri = g_filename_to_uri(path, NULL, NULL);
++        g_free(path);
++    }
++    return uri;
++}
++
++gboolean fm_uca_run(FmUcaAction *action, FmFileInfoList *files)
++{
++    GString *cmd;
++    const gchar *p;
++    GList *fl;
++    gchar *path, *uri, *dirname, *name, *quoted;
++    FmFileInfo *fi;
++    GError *error = NULL;
++    gchar **argv;
++    gboolean ok;
++
++    if (action == NULL || action->command == NULL || *action->command == '\0')
++        return FALSE;
++
++    cmd = g_string_new(NULL);
++
++    for (p = action->command; *p != '\0'; ++p)
++    {
++        if (p[0] == '%' && p[1] != '\0')
++        {
++            switch (*++p)
++            {
++                case 'f':
++                    if (files != NULL)
++                    {
++                        fi = fm_file_info_list_peek_head(files);
++                        path = uca_file_path(fi);
++                        if (path != NULL)
++                        {
++                            uca_append_quoted(cmd, path);
++                            g_free(path);
++                        }
++                    }
++                    break;
++                case 'F':
++                    for (fl = fm_file_info_list_peek_head_link(files); fl != NULL; fl = fl->next)
++                    {
++                        path = uca_file_path(fl->data);
++                        if (path != NULL)
++                        {
++                            if (fl != fm_file_info_list_peek_head_link(files))
++                                g_string_append_c(cmd, ' ');
++                            uca_append_quoted(cmd, path);
++                            g_free(path);
++                        }
++                    }
++                    break;
++                case 'u':
++                    if (files != NULL)
++                    {
++                        uri = uca_file_uri(fm_file_info_list_peek_head(files));
++                        if (uri != NULL)
++                        {
++                            uca_append_quoted(cmd, uri);
++                            g_free(uri);
++                        }
++                    }
++                    break;
++                case 'U':
++                    for (fl = fm_file_info_list_peek_head_link(files); fl != NULL; fl = fl->next)
++                    {
++                        uri = uca_file_uri(fl->data);
++                        if (uri != NULL)
++                        {
++                            if (fl != fm_file_info_list_peek_head_link(files))
++                                g_string_append_c(cmd, ' ');
++                            uca_append_quoted(cmd, uri);
++                            g_free(uri);
++                        }
++                    }
++                    break;
++                case 'd':
++                    if (files != NULL)
++                    {
++                        path = uca_file_path(fm_file_info_list_peek_head(files));
++                        if (path != NULL)
++                        {
++                            dirname = g_path_get_dirname(path);
++                            uca_append_quoted(cmd, dirname);
++                            g_free(dirname);
++                            g_free(path);
++                        }
++                    }
++                    break;
++                case 'D':
++                    for (fl = fm_file_info_list_peek_head_link(files); fl != NULL; fl = fl->next)
++                    {
++                        path = uca_file_path(fl->data);
++                        if (path != NULL)
++                        {
++                            dirname = g_path_get_dirname(path);
++                            if (fl != fm_file_info_list_peek_head_link(files))
++                                g_string_append_c(cmd, ' ');
++                            uca_append_quoted(cmd, dirname);
++                            g_free(dirname);
++                            g_free(path);
++                        }
++                    }
++                    break;
++                case 'n':
++                    if (files != NULL)
++                    {
++                        name = g_strdup(fm_file_info_get_name(fm_file_info_list_peek_head(files)));
++                        uca_append_quoted(cmd, name);
++                        g_free(name);
++                    }
++                    break;
++                case 'N':
++                    for (fl = fm_file_info_list_peek_head_link(files); fl != NULL; fl = fl->next)
++                    {
++                        if (fl != fm_file_info_list_peek_head_link(files))
++                            g_string_append_c(cmd, ' ');
++                        name = g_strdup(fm_file_info_get_name(fl->data));
++                        uca_append_quoted(cmd, name);
++                        g_free(name);
++                    }
++                    break;
++                case '%':
++                    g_string_append_c(cmd, '%');
++                    break;
++                default:
++                    g_string_append_c(cmd, '%');
++                    g_string_append_c(cmd, *p);
++                    break;
++            }
++        }
++        else
++        {
++            g_string_append_c(cmd, *p);
++        }
++    }
++
++    /* run through bourne shell so env vars/backticks work (like thunar) */
++    argv = g_new(gchar *, 4);
++    argv[0] = g_strdup("/bin/sh");
++    argv[1] = g_strdup("-c");
++    argv[2] = g_string_free(cmd, FALSE);
++    argv[3] = NULL;
++
++    ok = g_spawn_async(NULL, argv, NULL,
++                       G_SPAWN_SEARCH_PATH | (action->startup_notify ? G_SPAWN_STDOUT_TO_DEV_NULL : 0),
++                       NULL, NULL, NULL, &error);
++    if (!ok)
++    {
++        g_warning("fm-uca: failed to run: %s", error->message);
++        g_error_free(error);
++    }
++
++    g_strfreev(argv);
++    return ok;
++}
+diff --git a/src/gtk/fm-uca.h b/src/gtk/fm-uca.h
+new file mode 100644
+index 0000000..4248402
+--- /dev/null
++++ b/src/gtk/fm-uca.h
+@@ -0,0 +1,50 @@
++/* fm-uca.h - Thunar-style custom actions (uca.xml) for libfm-gtk
++ *
++ * Parse ~/.config/Thunar/uca.xml (or pcmanfm/uca.xml) and provide
++ * right-click "Custom Actions" submenu for selected files, like
++ * thunar's thunar-uca plugin. Supports %f/%F/%u/%U/%d/%D/%n/%N
++ * substitution in commands.
++ */
++#ifndef __FM_UCA_H__
++#define __FM_UCA_H__
++
++#include <gtk/gtk.h>
++#include "fm-file-info.h"
++
++G_BEGIN_DECLS
++
++enum {
++    FM_UCA_DIRECTORIES = 1 << 0,
++    FM_UCA_AUDIO_FILES = 1 << 1,
++    FM_UCA_IMAGE_FILES = 1 << 2,
++    FM_UCA_OTHER_FILES = 1 << 3,
++    FM_UCA_TEXT_FILES  = 1 << 4,
++    FM_UCA_VIDEO_FILES = 1 << 5
++};
++
++typedef struct _FmUcaAction {
++    gchar    *name;          /* display name (first <name> in XML) */
++    gchar    *description;   /* tooltip (first <description>) */
++    gchar    *icon;          /* <icon> */
++    gchar    *command;       /* <command> */
++    gchar   **patterns;      /* NULL-terminated glob patterns from <patterns> */
++    guint     types;         /* bitmask of FM_UCA_* */
++    gboolean  multiple_selection; /* <action multiple_selection="true"> */
++    gboolean  startup_notify; /* <startup-notify> */
++} FmUcaAction;
++
++/* Return cached action list (GList of FmUcaAction*), loading uca.xml
++ * on first call. Caller must not free. */
++GList *fm_uca_get_actions(void);
++
++/* Filter actions matching all files. Returns newly-allocated GList of
++ * FmUcaAction* (borrowed refs); caller frees the list with g_list_free. */
++GList *fm_uca_match(GList *actions, FmFileInfoList *files);
++
++/* Substitute %f/%F/... and launch command for the action.
++ * Returns TRUE on spawn success. */
++gboolean fm_uca_run(FmUcaAction *action, FmFileInfoList *files);
++
++G_END_DECLS
++
++#endif /* __FM_UCA_H__ */
