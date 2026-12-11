@@ -322,6 +322,12 @@ thunar 的**数据/脚本部署模式**值得 pcmanfm 对齐检查（本章 1.6/
 - **GTK2 专用 API**：pcmanfm/libfm 是 GTK2——`GtkGrid`/`gtk_box_new(GTK_ORIENTATION_*)`/`gtk_combo_box_text_new`/`gtk_scrolled_window_set_min_content_height` **均 GTK3 不可用**；用 `GtkTable`+`gtk_table_attach`、`gtk_vbox_new`/`gtk_hbox_new`、`gtk_combo_box_new_text`+`gtk_combo_box_append_text`、`gtk_widget_set_size_request`
 - `-Werror-implicit-function-declaration` 开启——缺 `glib/gi18n.h`（`_`）即硬错
 
+**④ 裸 `pcmanfm --bulk-rename` 修复（2026-12-11 21:10）**：用户实测"拿最新构件裸跑 `pcmanfm --bulk-rename` 打开的是文件管理器不是重命名窗口"——根因：`pcmanfm.c` 的 `if(bulk_rename)` 分支嵌套在 `if(files_to_open)` 内，**无文件参数时该分支根本不进入**，掉到下方 `fm_launch_paths_simple` 文件管理器逻辑。修复：外层条件改 `if(files_to_open || bulk_rename)`，`for(filename=files_to_open;...)` 前加 `if(files_to_open)` 守卫（无文件时 `paths` 保持 NULL，`fm_bulk_rename_dialog(NULL,NULL)` 对空列表安全——for 零迭代）。补丁重新生成后 `fb-fresh` 原生重编 `err 0, pass`，部署到 `rootfs-v3-dbg` 最新镜像容器 `:10`，`xdotool getactivewindow getwindowname` 返回 `Bulk Rename`（不再打开文件管理器）＝**修复验证通过**。
+
+**⑤ 用户最新构件核查 + 截图（2026-12-11 21:10）**：用户实际用的是 **`hkccr.ccs.tencentyun.com/infrastlabs/x11-base:rootfs-v3-dbg`**（比 aliyun 新：hkccr 27h vs aliyun 10d）。该镜像内 pcmanfm 部署在 `/rootfs/files1/usr/local/static/pcmanfm/...`（容器启动拷到 `/`），二进制 **UPX 压缩**（6.27M→解压 14.98M），`upx -d` 解压后 `strings` 确认 `Bulk Rename`/`pcmanfm-rename-tmp-%d`/`fm-uca-action`/`uca.xml` **全在**＝**补丁已进用户最新构件**（"没效果"是误判）。默认 uca.xml 已落 `/usr/local/static/pcmanfm/share/pcmanfm/uca.xml`（367B，仅 Bulk Rename 项，`multiple_selection`，`pcmanfm --bulk-rename %F`）＝**无需额外配置**即可在右键菜单看到 `Bulk Rename...`（搜索优先级：`~/.config/pcmanfm` → `~/.config/Thunar` → `/etc/xdg/...` → 装默认，用户/系统配置永远覆盖装默认）。
+
+**⑥ 截图落仓（2026-12-11 21:10）**：`docs/img/tmp/pcmanfm-thunar/` 三张图单独 commit 推送（`4d6f13d1`）——`bulk-rename-dialog.png`（带 `/var/tmp/brtest/IMG_*.JPG` 4 文件实跑对话框）、`uca-menu-mint.png`（mint 参考 uca.xml 驱动，菜单含 Search/Create Link/Open as Root/Open in Terminal）、`uca-menu-default.png`（出厂默认 uca.xml 驱动，菜单含 **Bulk Rename...**）。截图用 `uca-menu-popup.c` 直调 `fm_file_menu_new_for_files` + `gtk_menu_popup` 在 `:10` 弹真实菜单后 `scrot`。**踩坑**：先前截图有 bulk 重命名对话框残留 UI 元素重叠（先前 `pcmanfm --bulk-rename` 实跑后对话框窗口仍映射、无标题/xdotool 搜不到但仍渲染），须先 `pkill` 干净 + 每次截前 `scrot`/OCR 核对屏上无残留再截；`~/.config/Thunar/uca.xml`（mint 72K）会覆盖装默认——截"default"场景须 `XDG_CONFIG_HOME` 指向空目录强制落到装默认。
+
 ---
 
 ## 二、engrampa-server 去除评估与实施（2026-12-09）
