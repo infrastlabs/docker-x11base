@@ -347,12 +347,31 @@ function thunar(){
   # ThunarBulkRename 也是 thunar_scripts_SCRIPTS（ThunarBulkRename.in 生成的脚本，调
   #   @bindir@/Thunar --bulk-rename），install-data 不装 → 手动 sed @bindir@ + cp 到 lib/Thunar/，
   #   否则 Thunar-bulk-rename.desktop 的 Exec 指向的 helper 缺失。
+  #   ⚠️ .in 模板二进制名是大写 Thunar，但产物 bin_PROGRAMS=thunar（小写）→ 须同时 sed
+  #   Thunar→thunar，否则脚本 exec .../bin/Thunar 找不到程序（实测报找不到）。
   if [ -f $SRC/ThunarBulkRename.in ]; then
     mkdir -p $HELPER/Thunar
-    sed -e "s,\@bindir\@,$DEST/bin,g" < $SRC/ThunarBulkRename.in > $HELPER/Thunar/ThunarBulkRename
+    sed -e "s,\@bindir\@,$DEST/bin,g" -e "s,/Thunar ,/thunar ,g" \
+      < $SRC/ThunarBulkRename.in > $HELPER/Thunar/ThunarBulkRename
     chmod +x $HELPER/Thunar/ThunarBulkRename
-    log "OK: ThunarBulkRename script installed"
+    log "OK: ThunarBulkRename script installed ($(grep '^exec' $HELPER/Thunar/ThunarBulkRename))"
   fi
+  # D-Bus service 文件（org.xfce.FileManager/org.xfce.Thunar）——thunar-settings 靠 dbus-send
+  #   org.xfce.FileManager.DisplayPreferencesDialog 激活 thunar，无 service 文件则报
+  #   "org.xfce.FileManager was not provided by any .service files"（ServiceUnknown）。
+  #   install-data 不装（走 install-dbusDATA）→ 手动 sed @bindir@ + Thunar→thunar + cp 到
+  #   share/dbus-1/services/（clear.sh 末尾动态 find *.service 软链到 /usr/share/dbus-1/services/）。
+  log "Install Thunar D-Bus service files (sed @bindir@ + Thunar->thunar)..."
+  mkdir -p $DEST/share/dbus-1/services
+  for svc in org.xfce.FileManager.service org.xfce.Thunar.service; do
+    if [ -f $SRC/$svc.in ]; then
+      sed -e "s,\@bindir\@,$DEST/bin,g" -e "s,/Thunar ,/thunar ,g" \
+        < $SRC/$svc.in > $DEST/share/dbus-1/services/$svc
+      log "OK: $svc ($(grep '^Exec' $DEST/share/dbus-1/services/$svc))"
+    else
+      log "WARN: $svc.in not found in source"
+    fi
+  done
 
   log "Install THUNAR locale (静态 LOCALEDIR=$PREFIX/share/locale；po/ 各 .po 由 msgfmt 转 .mo——make 默认只产 .o，po 未生成 .mo，手装才带中文)..."
     if [ -d $SRC/po ]; then
