@@ -1,0 +1,105 @@
+--- a/thunarx/thunarx-provider-module.c
++++ b/thunarx/thunarx-provider-module.c
+@@ -35,9 +35,16 @@
+ extern void thunar_extension_list_types (const GType **types, gint *n_types);
+ #endif
+ 
++#ifdef THUNARX_STATIC_SBR
++/* built-in statically linked SBR (bulk rename) extension entry points */
++extern void sbr_thunar_extension_initialize (ThunarxProviderPlugin *plugin);
++extern void sbr_thunar_extension_shutdown (void);
++extern void sbr_thunar_extension_list_types (const GType **types, gint *n_types);
++#endif
+ 
+ 
+ 
++
+ /* Property identifiers */
+ enum
+ {
+@@ -192,6 +199,19 @@
+       module->initialize = thunar_extension_initialize;
+       module->shutdown   = thunar_extension_shutdown;
+       module->list_types = thunar_extension_list_types;
++      (*module->initialize) (module);
++      return TRUE;
++    }
++#endif
++
++#ifdef THUNARX_STATIC_SBR
++  /* built-in statically linked SBR extension: no g_module_open needed */
++  if (g_str_equal (type_module->name, "static-sbr"))
++    {
++      module->library = NULL;
++      module->initialize = sbr_thunar_extension_initialize;
++      module->shutdown   = sbr_thunar_extension_shutdown;
++      module->list_types = sbr_thunar_extension_list_types;
+       (*module->initialize) (module);
+       return TRUE;
+     }
+--- a/thunarx/thunarx-provider-factory.c
++++ b/thunarx/thunarx-provider-factory.c
+@@ -208,6 +208,21 @@
+   }
+ #endif
+ 
++#ifdef THUNARX_STATIC_SBR
++  /* register the built-in statically linked SBR extension */
++  {
++    ThunarxProviderModule *builtin;
++
++    builtin = thunarx_provider_module_new ("static-sbr");
++    thunarx_provider_modules = g_list_prepend (thunarx_provider_modules, builtin);
++    if (g_type_module_use (G_TYPE_MODULE (builtin)))
++      {
++        thunarx_provider_factory_add (factory, builtin);
++        modules = g_list_prepend (modules, builtin);
++      }
++  }
++#endif
++
+   return modules;
+ }
+ 
+--- a/plugins/thunar-sbr/thunar-sbr-plugin.c
++++ b/plugins/thunar-sbr/thunar-sbr-plugin.c
+@@ -32,9 +32,9 @@
+ 
+ 
+ 
+-G_MODULE_EXPORT void thunar_extension_initialize (ThunarxProviderPlugin  *plugin);
+-G_MODULE_EXPORT void thunar_extension_shutdown   (void);
+-G_MODULE_EXPORT void thunar_extension_list_types (const GType           **types,
++G_MODULE_EXPORT void sbr_thunar_extension_initialize (ThunarxProviderPlugin  *plugin);
++G_MODULE_EXPORT void sbr_thunar_extension_shutdown   (void);
++G_MODULE_EXPORT void sbr_thunar_extension_list_types (const GType           **types,
+                                                   gint                   *n_types);
+ 
+ 
+@@ -44,7 +44,7 @@
+ 
+ 
+ G_MODULE_EXPORT void
+-thunar_extension_initialize (ThunarxProviderPlugin *plugin)
++sbr_thunar_extension_initialize (ThunarxProviderPlugin *plugin)
+ {
+   const gchar *mismatch;
+ 
+@@ -79,7 +79,7 @@
+ 
+ 
+ G_MODULE_EXPORT void
+-thunar_extension_shutdown (void)
++sbr_thunar_extension_shutdown (void)
+ {
+ #ifdef G_ENABLE_DEBUG
+   g_message ("Shutting down ThunarSbr extension");
+@@ -89,7 +89,7 @@
+ 
+ 
+ G_MODULE_EXPORT void
+-thunar_extension_list_types (const GType **types,
++sbr_thunar_extension_list_types (const GType **types,
+                              gint         *n_types)
+ {
+   *types = type_list;
