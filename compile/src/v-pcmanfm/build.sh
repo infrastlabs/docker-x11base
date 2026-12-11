@@ -88,6 +88,8 @@ function libfm(){
     git apply /src/v-pcmanfm/libfm-app-menu-gappinfo.patch
     # 261208: 补充——fm-file-info.c/.h menu_cache 函数加 ENABLE_MENU_CACHE 条件编译 + stub（configure 后 sed 注入=0）
     git apply /src/v-pcmanfm/libfm-menu-cache-stub.patch
+    # 261211: thunar 风格自定义动作 uca.xml（右键 Custom Actions；fm-uca.c/h + fm-file-menu.c 注入 UcaCategory）
+    git apply /src/v-pcmanfm/libfm-uca.patch
     # attempted static link of dynamic object `/usr/lib/libmenu-cache.so'
     #ref_pcmanfm.md>> # 改动态编译：OK
     export LDFLAGS="-Wl,--strip-all -Wl,--as-needed"
@@ -279,6 +281,8 @@ function pcmanfm(){
     git apply /src/v-pcmanfm/pcmanfm-staticfix.patch
     # FIX: 中文 localedir (2026-11-06): Makefile.am 硬编码 PACKAGE_LOCALE_DIR=$(prefix)/share/locale, 忽略 --localedir
     git apply /src/v-pcmanfm/pcmanfm-localedir.patch
+    # 261211: thunar 风格批量重命名——pcmanfm --bulk-rename 弹批量重命名对话框（bulk-rename.c/h + --bulk-rename 选项）
+    git apply /src/v-pcmanfm/pcmanfm-bulk-rename.patch
     # 正式出包默认 strip；调试时 PCMANFM_DEBUG=1 跳过 strip 保留符号（便于 gdb 验证）(2026-11-05)
     if test -n "$PCMANFM_DEBUG"; then
       export LDFLAGS="-Wl,--as-needed"
@@ -335,6 +339,15 @@ function pcmanfm(){
       done
       log "locales installed: $(ls $SRCROOT/pcmanfm/po/*.po | wc -l) langs"
     fi
+
+  # 261211: bulk-rename 暴露——desktop 文件(应用菜单/Open With) + 默认 uca.xml(右键 Custom Actions 自动加载)
+  log "Install bulk-rename desktop + default uca.xml..."
+    mkdir -p $TARGETPATH/share/applications $TARGETPATH/share/pcmanfm
+    cp -f /src/v-pcmanfm/data/pcmanfm-bulk-rename.desktop $TARGETPATH/share/applications/ 2>/dev/null \
+      || log "manual desktop copy warn"
+    cp -f /src/v-pcmanfm/data/uca-bulk-rename.xml $TARGETPATH/share/pcmanfm/uca.xml 2>/dev/null \
+      || log "manual uca.xml copy warn"
+    ls -la $TARGETPATH/share/applications/ $TARGETPATH/share/pcmanfm/uca.xml 2>/dev/null
 
   # view
   ls -lh $TARGETPATH/bin/pcmanfm
