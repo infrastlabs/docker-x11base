@@ -1,0 +1,32 @@
+--- a/thunar/thunar-window.c
++++ b/thunar/thunar-window.c
+@@ -1883,7 +1883,7 @@
+           g_object_get (G_OBJECT (window->preferences), "misc-small-toolbar-icons", &small_icons, NULL);
+           gtk_toolbar_set_style (GTK_TOOLBAR (window->location_toolbar), GTK_TOOLBAR_ICONS);
+           gtk_toolbar_set_icon_size (GTK_TOOLBAR (window->location_toolbar),
+-                                     small_icons ? GTK_ICON_SIZE_SMALL_TOOLBAR : GTK_ICON_SIZE_LARGE_TOOLBAR);
++                                     GTK_ICON_SIZE_SMALL_TOOLBAR);
+           gtk_table_attach (GTK_TABLE (window->table), window->location_toolbar, 0, 1, 1, 2, GTK_EXPAND | GTK_FILL, GTK_FILL, 0, 0);
+           gtk_widget_show (window->location_toolbar);
+ 
+--- a/thunar/thunar-renamer-dialog.c
++++ b/thunar/thunar-renamer-dialog.c
+@@ -386,6 +386,7 @@
+   toolbar = gtk_ui_manager_get_widget (renamer_dialog->ui_manager, "/toolbar");
+   exo_binding_new (G_OBJECT (renamer_dialog), "standalone", G_OBJECT (toolbar), "visible");
+   gtk_box_pack_start (GTK_BOX (GTK_DIALOG (renamer_dialog)->vbox), toolbar, FALSE, FALSE, 0);
++  gtk_toolbar_set_icon_size (GTK_TOOLBAR (toolbar), GTK_ICON_SIZE_SMALL_TOOLBAR);
+ 
+   /* create the main vbox */
+   mbox = gtk_vbox_new (FALSE, 12);
+--- a/thunar/thunar-shortcuts-icon-renderer.c
++++ b/thunar/thunar-shortcuts-icon-renderer.c
+@@ -237,7 +237,7 @@
+       else
+         gicon = thunar_device_get_icon (shortcuts_icon_renderer->device);
+ 
+-      icon_info = gtk_icon_theme_lookup_by_gicon (icon_theme, gicon, cell_area->width, 
++      icon_info = gtk_icon_theme_lookup_by_gicon (icon_theme, gicon, 16, 
+                                                   GTK_ICON_LOOKUP_USE_BUILTIN |
+                                                   GTK_ICON_LOOKUP_FORCE_SIZE);
+       g_object_unref (gicon);
