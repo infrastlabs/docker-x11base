@@ -1,0 +1,38 @@
+--- a/thunar/thunar-shortcuts-model.c
++++ b/thunar/thunar-shortcuts-model.c
+@@ -293,8 +293,7 @@
+   /* load volumes */
+   thunar_shortcuts_model_shortcut_devices (model);
+ 
+-  /* add network */
+-  thunar_shortcuts_model_shortcut_network (model);
++  /* 2026-12-12 用户拍板：NETWORK 整个不要（header + Browse Network + MOUNT_REMOTE 网络挂载） */
+ 
+   /* add bookmarks */
+   thunar_shortcuts_model_shortcut_places (model);
+@@ -1551,8 +1553,10 @@
+       break;
+ 
+     case THUNAR_DEVICE_KIND_MOUNT_REMOTE:
+-      shortcut->group = THUNAR_SHORTCUT_GROUP_NETWORK_MOUNTS;
+-      break;
++      /* 2026-12-12 用户拍板：NETWORK 整个不要——网络挂载不加入侧边栏 */
++      g_object_unref (shortcut->device);
++      g_slice_free (ThunarShortcut, shortcut);
++      return;
+     }
+ 
+   /* insert in the model */
+--- a/thunar/thunar-device-monitor.c
++++ b/thunar/thunar-device-monitor.c
+@@ -392,7 +392,11 @@
+   /* determine whether the device can be mounted */
+   can_mount = g_volume_can_mount (volume);
+ 
+-  return (can_eject || can_unmount || is_removable || can_mount);
++  /* 2026-12-12 用户拍板：USB/CDROM 屏蔽——可移动介质（光驱/移动盘）不显示 */
++  if (is_removable)
++    return FALSE;
++
++  return (can_eject || can_unmount || can_mount);
+ }
