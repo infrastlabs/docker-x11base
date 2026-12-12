@@ -10,6 +10,7 @@
   - 1、pcmanfm OpenWith 换 GAppInfo——评估 / 实施 / CI 收口（2026-12-08）
   - 2、thunar 功能借鉴评估——可借鉴到 pcmanfm 的特性清单 + 架构启示（2026-12-11 14:44）
   - 3、bulk-rename 剥离独立程序——复杂度分析与实现方案（2026-12-11 18:30）
+  - 4、thunar 图标尺寸 A/B 验证——镜像旧 vs 新（2026-12-12 13:10）
 
 - 二、engrampa-server 去除评估与实施（2026-12-09）
   - 1、engrampa-server 作用 / 交互 / 去除影响评估
@@ -557,6 +558,26 @@ commit 0382d8ee  2017-08-01  Andre Miranda  "Fix icon sizing issues"
 **图**：`docs/img/tmp/thunar-icon-size/thunar-icon-size-old-from-image.png`（旧）、`thunar-icon-size-new-patched.png`（新）。
 
 **侧边栏限制**：本容器 headless 会话中侧边栏 shortcuts pane（x0-186）**未渲染任何条目**（`/home/headless/.config/gtk-3.0/bookmarks` 存在且含 `/usr/share/applications`、`/usr/local/static`，但 pane 显示为空），故侧边栏图标未能在本容器量化。侧边栏 patch（`thunar-shortcuts-icon-renderer.c:240` 强制 16px）在代码中实打实，**需在用户真实桌面（有 设备/位置/网络 项）确认**。⚠️ 非"侧边栏不存在"——pane 存在，仅本会话无条目。
+
+#### 4.2、侧边栏图标 A/B——订正"侧边栏未渲染"误判 + 不一致根因（2026-12-12 13:50）
+
+> **订正（2026-12-12 13:50）**：4.1 末句"侧边栏 shortcuts pane（x0-186）未渲染任何条目"**是误判**——侧边栏**实际可见**（DEVICES/PLACES/NETWORK 三类 + 条目图标均在）。误判根因：测量区域取 `x0-186` 是**桌面**（灰 130），而窗口实际起点在 **x≈192**，侧边栏在 **`x194-362`**（底色 `222,226,230` 浅灰蓝），主区白 `255`。侧边栏从未缺失，是量错了区域。
+
+**实测（图标本体像素高度，旧镜像 UPX 解压版 vs 新 patch 版，同容器同窗口）：**
+
+| 条目 | 镜像旧版 | 新 patch 版 | 变化 |
+|---|---|---|---|
+| DEVICES 硬盘图标 | 22px（y260-281） | 14px（y258-271） | 变小 |
+| NETWORK 网络图标 | 22px（y538-559） | 14px（y536-549） | 变小 |
+| PLACES 文件夹图标 | 19px（y416-434） | 19px（y410-428） | **不变** |
+
+**根因**：`thunar-icon-size-small.patch` 第 3 hunk 把 `thunar-shortcuts-icon-renderer.c:237` 图标查找尺寸从 `cell_area->width` 强制改成 `16`。但该 renderer 的 `render()` 有**两条路径**：
+- `gicon`/`device` 非空（DEVICES/NETWORK 行）→ 走被改的 16px 路径 → 缩到 14px（再被单元格高度压到 14）。
+- 否则（PLACES 文件夹行，Desktop/Documents/Trash 等未设 gicon/device）→ **回退父类 `thunar-icon-renderer.c` 默认渲染**（`GTK_ICON_SIZE_SMALL_TOOLBAR`，主题渲染 ~19px）→ **未变**。
+
+故侧边栏现在 **14px（设备/网络） vs 19px（位置文件夹）**——比修前（22 vs 19）**更不一致**。这就是"PLACES 没变小、另两个变小但太小"的根源。
+
+**决策（用户 2026-12-12 13:50 拍板）**：选 **A. 全部统一 16px**——把 PLACES 文件夹行也纳入 16px 路径（给它们设 gicon 或改 fallback），所有侧边栏图标一致且与工具栏/地址栏(16px)对齐；同时放宽行高避免 16px 图标被压到 14。
 
 ---
 
