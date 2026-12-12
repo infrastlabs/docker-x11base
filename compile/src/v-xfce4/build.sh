@@ -315,6 +315,19 @@ function thunar(){
   else
     patch -p1 -d $SRC < "$PATCH_DIR/thunar-icon-size-small.patch" || { log "THUNAR ICON-SIZE-SMALL PATCH FAILED"; exit 1; }
   fi
+  # 2026-12-12 用户拍板：NETWORK 整个去掉 + USB/CDROM 屏蔽。
+  #   NETWORK 三处入口：① thunar-shortcuts-model.c init 的 shortcut_network()（header + Browse Network 条目）
+  #                    ② device_added() 的 MOUNT_REMOTE 分支（网络挂载 device）
+  #                    ③ device-monitor 的 volume_is_visible()（网络卷可见性）
+  #   前 10 行改 ①②：init 去掉 network 调用；MOUNT_REMOTE 分支释放并 return（不加入侧边栏）。
+  #   USB/CDROM 屏蔽：volume_is_visible() 原判据 can_eject||can_unmount||is_removable||can_mount。
+  #   USB 移动盘/CD 光驱 g_drive_is_media_removable=TRUE（固定盘为 FALSE），故加 is_removable 早返 FALSE
+  #   → 可移动介质（光驱/移动盘）不显示；固定盘（rootfs 等）走原 can_eject||can_unmount||can_mount 不变。
+  if grep -q "USB/CDROM 屏蔽" $SRC/thunar/thunar-device-monitor.c; then
+    log "thunar-network-hide.patch already applied"
+  else
+    patch -p1 -d $SRC < "$PATCH_DIR/thunar-network-hide.patch" || { log "THUNAR NETWORK-HIDE PATCH FAILED"; exit 1; }
+  fi
 
   log "Configure (disable 可选依赖；UCA 插件启用并内置静态注册；GTK2 最后一版，GtkUIManager 内嵌 .xml)..."
   cd $SRC
