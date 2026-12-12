@@ -1,6 +1,14 @@
-# bash-5.2# find /usr/local/static/thunar/ -type f |sort   
+# bash-5.2# find /usr/local/static/thunar/ -type f |sort  
+# /usr/local/static/thunar/.buildinfo.txt
 # /usr/local/static/thunar/bin/thunar
-# /usr/local/static/thunar/share/applications/thunar-settings.desktop
+# /usr/local/static/thunar/bin/thunar-settings
+# /usr/local/static/thunar/lib/Thunar/ThunarBulkRename
+# /usr/local/static/thunar/share/applications/Thunar.desktop
+# /usr/local/static/thunar/share/applications/Thunar-bulk-rename.desktop
+/usr/local/static/thunar/share/applications/thunar-settings.desktop
+/usr/local/static/thunar/share/applications/Thunar-folder-handler.desktop
+# /usr/local/static/thunar/share/dbus-1/services/org.xfce.FileManager.service
+# /usr/local/static/thunar/share/dbus-1/services/org.xfce.Thunar.service
 /usr/local/static/thunar/share/locale/am/LC_MESSAGES/Thunar.mo
 /usr/local/static/thunar/share/locale/am/LC_MESSAGES/thunar.mo
 /usr/local/static/thunar/share/locale/ar/LC_MESSAGES/Thunar.mo
