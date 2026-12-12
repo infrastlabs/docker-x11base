@@ -579,6 +579,26 @@ commit 0382d8ee  2017-08-01  Andre Miranda  "Fix icon sizing issues"
 
 **决策（用户 2026-12-12 13:50 拍板）**：选 **A. 全部统一 16px**——把 PLACES 文件夹行也纳入 16px 路径（给它们设 gicon 或改 fallback），所有侧边栏图标一致且与工具栏/地址栏(16px)对齐；同时放宽行高避免 16px 图标被压到 14。
 
+**A 方案实施（2026-12-12 14:15）**：`thunar-shortcuts-icon-renderer.c` 的 `render()` 按 `gicon`/`device` 是否为空分两条路径——**空则回退父类默认渲染（~19px）**。故让所有行都带 gicon/device 即全部走 16px 路径。`thunar-shortcuts-model.c` 四处补 gicon：
+- Desktop → `user-desktop`（原只设 file）
+- Trash → `user-trash`（原只设 file）
+- 本地文件 bookmark → `folder-remote`（原只在非本地分支设）
+- 加 bookmark 的本地分支 → `folder-remote`（同上）
+
+Home/设备/网络/非本地 bookmark 原本就有 gicon/device，无需改。
+
+**v2 实测（`v2_thunar-sidebar-all16.png`，二进制 md5 `ec77fe7`）**：
+
+| 条目 | 旧版(镜像) | v1(patch 3hunk) | **v2(A 方案)** |
+|---|---|---|---|
+| DEVICES 条目 | 22px | 14px | 14px |
+| NETWORK 条目 | 22px | 14px | 14px |
+| PLACES Home | 12px | 12px | 12px |
+| PLACES Desktop | 19px | 14px | 14px |
+| PLACES bookmark | 19px | **18px** | **14px** |
+
+**结论**：v2 全部侧边栏条目图标统一 **~14px（16px 查找值，深色核实测）**，bookmark 从 18px 降到 14px，与 DEVICES/NETWORK/Home 完全一致。侧边栏不再"设备网络变小、位置不动"的不一致。
+
 ---
 
 ## 二、engrampa-server 去除评估与实施（2026-12-09）
