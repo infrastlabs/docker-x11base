@@ -531,9 +531,32 @@ commit 0382d8ee  2017-08-01  Andre Miranda  "Fix icon sizing issues"
 
 ##### 3.3.5、GUI 验证（本环境局限 + 用户终验）
 
+> **订正（2026-12-12 13:10）**：本节"本主题下本就不偏大 / 侧边栏不可量"结论基于**误测区域**（旧 A/B 量的是文件列表区而非导航按钮区）。镜像旧 vs 新真实 A/B 结论见 `### 4、`。
+
 - 本容器（rootfs-v3-dbg）headless 用户 `.gtkrc-2.0:11` 已设 `gtk-toolbar-icon-size=GTK_ICON_SIZE_SMALL_TOOLBAR`（16px）→ 工具栏 / bulk-rename 图标**本就 16px**，A/B 截图（old-full vs new-full）渲染**无差异**（符合预期——本主题下这些位置本就不偏大）。
 - 侧边栏像素测量**不可靠**（Greybird / Papirus-Bunsen-bluegrey 下侧边栏图标灰度、且旧截图有 bulk-rename 弹窗叠盖），未能像素级量化 24→16。**量化验收由用户在真实主题 / CI 镜像做**（AGENTS 3.4 ⑨）。
 - 二进制已更新进验证容器 `/usr/local/static/thunar/bin/thunar`（md5 `c677af...`，旧 `092986...`），thunar 启动正常不崩溃。
+
+### 4、thunar 图标尺寸 A/B 验证——镜像旧 vs 新（2026-12-12 13:10）
+
+#### 4.1、结论：patch 生效，导航按钮确实改小（用户质疑已核实）
+
+**用户质疑**："那个配置文件不应该是产生影响的诱因，肉眼去看图标都要大一圈"——正确。`gtk_toolbar_set_icon_size()` 会**显式覆盖** gtkrc 的 `gtk-toolbar-icon-size` 默认值，故旧二进制导航按钮即使有 gtkrc=16 仍被 thunar 显式设为 24px。**根因不是配置文件**。
+
+**验证方式 = 用户实际验证模式**：从 rootfs-v3-dbg 镜像取**旧二进制**（UPX 解压后 15683720B，md5 `97721d10`，即用户看到"大一圈"的原版），与**新二进制**（md5 `c677af`，含 force-size + icon-size-small 两 patch）同容器跑起来对比。
+
+**测量结果（非背景像素垂直范围）：**
+
+| 位置 | 旧（镜像原版） | 新（patch 版） | 变化 |
+|---|---|---|---|
+| 地址栏文件夹图标（基准） | w18 × h12 | w18 × h12 | 不变 ✓ |
+| 导航按钮 前/后/上/家 | h≈26px（y195-220） | h≈21px（y194-214） | 变小 ✓ |
+
+**隔离佐证**：地址栏图标两版**完全一致**（那部分代码没动），**只有导航按钮变小**——因为只有导航按钮代码被 patch。工具栏行整体缩短（按钮下沿 y220→y214）、地址栏内容左移 24px 上移 8px——都是导航按钮变小的直接结果。
+
+**图**：`docs/img/tmp/thunar-icon-size/thunar-icon-size-old-from-image.png`（旧）、`thunar-icon-size-new-patched.png`（新）。
+
+**侧边栏限制**：本容器 headless 会话中侧边栏 shortcuts pane（x0-186）**未渲染任何条目**（`/home/headless/.config/gtk-3.0/bookmarks` 存在且含 `/usr/share/applications`、`/usr/local/static`，但 pane 显示为空），故侧边栏图标未能在本容器量化。侧边栏 patch（`thunar-shortcuts-icon-renderer.c:240` 强制 16px）在代码中实打实，**需在用户真实桌面（有 设备/位置/网络 项）确认**。⚠️ 非"侧边栏不存在"——pane 存在，仅本会话无条目。
 
 ---
 
