@@ -620,11 +620,27 @@ Home/设备/网络/非本地 bookmark 原本就有 gicon/device，无需改。
   ```
   → 可移动介质（光驱/移动盘）一律**不显示**；固定盘（rootfs 等）走原判据不变。**不再需要 `has_drive`**（首稿误读产物，已删除）。
 
+> **订正（2026-12-12 16:58）**：上述 `is_removable` 单独判据在**容器环境是 no-op**——容器无 GDrive（无 udisks2），`g_volume_get_drive()` 返回 NULL → `is_removable` 恒 FALSE → 光驱/USB 仍显示（v3 版缺陷，用户指出）。已加 **id_dev 路径兜底**（见下）。
+
+**USB/CDROM 屏蔽——id_dev 兜底（订正后完整逻辑）**：
+- **① 有 GDrive（真实环境 udisks）**：`is_media_removable()=TRUE`（USB 移动盘/CD 光驱）→ 屏蔽。
+- **② 无 GDrive（容器/无 udisks）**：`is_removable` 恒 FALSE 失效 → 用 `g_volume_get_identifier(volume, G_VOLUME_IDENTIFIER_KIND_UNIX_DEVICE)` 取 id_dev，匹配 `/dev/cdrom`|`/dev/sr`|`/dev/usb`|`/dev/fd` 前缀 → 屏蔽。**不用 `/dev/sd*`**（真实机器 SATA 固定盘也是 /dev/sda，会误伤）。
+
+**根因（2026-12-12 16:58 插桩定位）**：容器 `/etc/fstab` 有两行 `noauto` 项——`/dev/cdrom → /media/cdrom`（iso9660）、`/dev/usbdisk → /media/usb`（vfat）。GLib **GUnixVolumeMonitor**（编译进 libgio-2.0.a，静态链入 thunar，**不依赖 D-Bus/udisks**）据此为每个 fstab 项生成一个 `GVolume`（id_dev=/dev/cdrom、/dev/usbdisk，drive=NULL，can_eject=1/0）。这就是容器里"USB/CDROM"行的来源。
+
+**诊断证明（插桩 `g_printerr`，md5 `1e81067a`）**：`thunar_device_monitor_init` 枚举 → `THUNAR_DBG init vol_count=2`（cdrom id_dev=/dev/cdrom、usb id_dev=/dev/usbdisk，mount_count=0）；`thunar_device_monitor_volume_is_visible` 的 id_dev 块**提前 `return FALSE`**（故函数末尾调试打印不可达）；`thunar_shortcuts_model_device_added` **从未触发** → 设备快捷方式 = 0。**过滤逻辑运行时确凿生效**。
+
+**"File System" 恒在（非设备）**：`thunar_shortcuts_model_shortcut_devices()` 无条件先加 **"DEVICES" header + "File System"** 项（`drive-harddisk` gicon，group=`DEVICES_FILESYSTEM`），再叠设备。故 USB/CDROM 屏蔽后侧边栏仍显示 "File System"——**这是预期**（用户只要求藏 USB/CDROM，非 File System）。
+
+**最终侧边栏（插桩 SHORTCUT_LIST 证实）**：DEVICES 头 → File System → PLACES 头 → Home/Desktop/Downloads/Trash（place 项 name 异步解析，init 时显示 2 个 `group=32` name=NULL，其余异步加载）。**无 cdrom、无 usb、无 NETWORK**。
+
 **build.sh 钩子**：`thunar()` 里 `thunar-icon-size-small.patch` 之后加 `thunar-network-hide.patch` 应用（幂等守卫锚定 `grep -q "USB/CDROM 屏蔽"` device-monitor.c——该串仅补丁后存在，源码本身无）。
 
-**构建验证**：增量编译通过（`CONSOLE_LOG=no`，rc=0，83s）；二进制 `file` = statically linked stripped，`xx-verify --static` OK，md5 **`46b25be2`**（旧 `ec77fe7`）。
+**构建验证**：增量编译通过（`CONSOLE_LOG=no`，rc=0，82-84s）；二进制 `file` = statically linked stripped，`xx-verify --static` OK，md5 **`5aec89f4`**（id_dev 版，可复现——恢复 pristine 重打补丁重编得同一 md5）。
 
-**GUI 验证（`v3_thunar-network-removed.png`，md5 `46b25be2`，rootfs-v3-dbg + Xvnc :10）**：与 v2（`v2_thunar-sidebar-all16.png`，md5 `ec77fe7`，未含本需求）像素 diff——侧边栏条带（x196-368）**仅在 y508-548 有差异**，其余（Home/Desktop/Trash/bookmarks 区域 y160-504）**逐像素一致**。v2 该区有 2 条内容行（y508-512、y536-548 = "NETWORK" header + "Browse Network" 条目），v3 该区**全空**（仅余右缘滚动条伪影常量 n=5）。即：**NETWORK 组已消失，上方条目未受影响**。注：本容器无 udisks/gvfs 卷监控 → 无真实 USB/CDROM 卷可渲染，USB/CDROM 屏蔽由**代码逻辑**验证（`is_removable` 早返），非 GUI 可复现。
+**GUI 验证（`v3_thunar-network-removed.png`，md5 `46b25be2`，rootfs-v3-dbg + Xvnc :10）**：与 v2（`v2_thunar-sidebar-all16.png`，md5 `ec77fe7`，未含本需求）像素 diff——侧边栏条带（x196-368）**仅在 y508-548 有差异**，其余（Home/Desktop/Trash/bookmarks 区域 y160-504）**逐像素一致**。v2 该区有 2 条内容行（y508-512、y536-548 = "NETWORK" header + "Browse Network" 条目），v3 该区**全空**（仅余右缘滚动条伪影常量 n=5）。即：**NETWORK 组已消失，上方条目未受影响**。
+
+> **订正（2026-12-12 16:58）**：上述"无真实 USB/CDROM 卷可渲染"**不确**——容器虽无 udisks/gvfs，但 **GUnixVolumeMonitor 按 `/etc/fstab` 生成 cdrom/usb 卷**（见根因段），USB/CDROM 屏蔽**可在本容器 GUI 复现**。v3 版（`46b25be2`，仅 `is_removable`）因无 GDrive 而 **no-op，USB/CDROM 仍显示**；v4 版（`5aec89f4`，加 id_dev 兜底）侧边栏**无 cdrom/usb**。最终验证截图 `v4_thunar-no-usb-cdrom.png`：侧边栏仅 DEVICES 头 + File System + PLACES 头 + Home/Desktop/Downloads/Trash（无 cdrom/usb/NETWORK）。
 
 #### 4.4、侧边栏/图标尺寸验证方法与坑（用户要求记录，2026-12-12 15:15）
 
