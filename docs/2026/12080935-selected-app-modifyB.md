@@ -593,11 +593,58 @@ Home/设备/网络/非本地 bookmark 原本就有 gicon/device，无需改。
 |---|---|---|---|
 | DEVICES 条目 | 22px | 14px | 14px |
 | NETWORK 条目 | 22px | 14px | 14px |
-| PLACES Home | 12px | 12px | 12px |
+| PLACES Home | 20px | 13px | 13px |
 | PLACES Desktop | 19px | 14px | 14px |
 | PLACES bookmark | 19px | **18px** | **14px** |
 
 **结论**：v2 全部侧边栏条目图标统一 **~14px（16px 查找值，深色核实测）**，bookmark 从 18px 降到 14px，与 DEVICES/NETWORK/Home 完全一致。侧边栏不再"设备网络变小、位置不动"的不一致。
+
+> **测量说明（2026-12-12 14:30）**：表内 Home 曾误标 12px——Home 是 `go-home` **房子图标**，顶部屋顶浅色且仅 1-2px 宽，被像素计数阈值（`sat>18||lum<150` 且 `cnt>2`）漏掉；改用 `sat>18||lum<140`（`cnt≥1`）重测 Home 实为 **13px**（v1/v2），旧版 20px（24px 查找）。故三版 Home 均与文件夹图标同一次查找（16px/24px），**非实际尺寸差异**，仅房子形状核略窄。所有条目图标 v2 一致（16px 查找，核 13-14px）。
+
+#### 4.3、新需求：NETWORK 整个去掉 + USB/CDROM 屏蔽（2026-12-12 15:10）
+
+> **订正（2026-12-12 15:10）**：本节首稿（未落档）曾把用户意图误读为"USB/CDROM **不**屏蔽（要显示）"并已据此改 `has_drive` 逻辑。用户澄清：**最初说的就是"不要、给屏蔽"**，是我会错意，非用户改主意。已回退 `has_drive`，改为**屏蔽**逻辑。落档以本节为准。
+
+**用户拍板（2026-12-12）**：① NETWORK 整个不要（侧边栏 header + Browse Network + 网络挂载）；② USB/CDROM 不要，给屏蔽（不显示）。合并为**一个 patch** `thunar-network-hide.patch`（NETWORK 是独立逻辑单元，故**不并入** `thunar-icon-size-small.patch`，保持后者纯图标尺寸语义）：
+
+**NETWORK 去掉（`thunar-shortcuts-model.c`，2 hunk）**：
+- `init`（原 :293）：删 `thunar_shortcuts_model_shortcut_network (model);` 调用——去掉 "NETWORK" header + "Browse Network" 条目。
+- `device_added()` MOUNT_REMOTE 分支（原 :1551）：原设 `shortcut->group = THUNAR_SHORTCUT_GROUP_NETWORK_MOUNTS` 继续插入；改为 `g_object_unref + g_slice_free + return`——网络挂载 device 不加入侧边栏。
+
+**USB/CDROM 屏蔽（`thunar-device-monitor.c`，1 hunk）**：
+- `volume_is_visible()` 原判据 `return (can_eject || can_unmount || is_removable || can_mount);`。USB 移动盘/CD 光驱的 drive 满足 `g_drive_is_media_removable()=TRUE`（固定盘为 FALSE），故加：
+  ```c
+  if (is_removable)
+    return FALSE;
+  return (can_eject || can_unmount || can_mount);
+  ```
+  → 可移动介质（光驱/移动盘）一律**不显示**；固定盘（rootfs 等）走原判据不变。**不再需要 `has_drive`**（首稿误读产物，已删除）。
+
+**build.sh 钩子**：`thunar()` 里 `thunar-icon-size-small.patch` 之后加 `thunar-network-hide.patch` 应用（幂等守卫锚定 `grep -q "USB/CDROM 屏蔽"` device-monitor.c——该串仅补丁后存在，源码本身无）。
+
+**构建验证**：增量编译通过（`CONSOLE_LOG=no`，rc=0，83s）；二进制 `file` = statically linked stripped，`xx-verify --static` OK，md5 **`46b25be2`**（旧 `ec77fe7`）。
+
+**GUI 验证（`v3_thunar-network-removed.png`，md5 `46b25be2`，rootfs-v3-dbg + Xvnc :10）**：与 v2（`v2_thunar-sidebar-all16.png`，md5 `ec77fe7`，未含本需求）像素 diff——侧边栏条带（x196-368）**仅在 y508-548 有差异**，其余（Home/Desktop/Trash/bookmarks 区域 y160-504）**逐像素一致**。v2 该区有 2 条内容行（y508-512、y536-548 = "NETWORK" header + "Browse Network" 条目），v3 该区**全空**（仅余右缘滚动条伪影常量 n=5）。即：**NETWORK 组已消失，上方条目未受影响**。注：本容器无 udisks/gvfs 卷监控 → 无真实 USB/CDROM 卷可渲染，USB/CDROM 屏蔽由**代码逻辑**验证（`is_removable` 早返），非 GUI 可复现。
+
+#### 4.4、侧边栏/图标尺寸验证方法与坑（用户要求记录，2026-12-12 15:15）
+
+本节是 4.1-4.3 全部分析的**方法学沉淀**——用户明确要求"图标位置/大小验证方法 + 掉过的坑"记进文档，供后续复用。
+
+**① 侧边栏位置（曾误判"未渲染"）**：窗口实际起点 **x≈192**（非 0）；侧边栏在 **`x194-362`**，底色 `(222,226,230)` 浅灰蓝；主区白 `(255,255,255)`；**x0-186 是桌面**（灰 130）。测量侧边栏必须取 `x194-362`，取 `x0-186` 会量到桌面误判为空。
+
+**② 图标本体像素测量**：内容像素判定 `abs(r-222)+abs(g-226)+abs(b-230) > 15`（偏离侧边栏底色）。图标**核心**（非浅色边缘）判定 `sat>18 || lum<140`（`cnt≥1`），按行分组（允许 ≤3 行间隙合并）。图标本体高度 = 分组的 y 范围。
+
+**③ Home 房子图标坑**：`go-home` 顶部屋顶浅色且仅 1-2px 宽，被 `sat>18||lum<150` 且 `cnt>2` 漏掉 → 误标 12px。改用 `sat>18||lum<140`（`cnt≥1`）重测实为 13px。**形状窄核（房子）要放宽阈值/降 cnt 下限**。
+
+**④ A/B 前必须 `upx -d` 旧二进制**：镜像里 thunar 是 **UPX 压缩**（6.4MB→解压 15.7MB），不先解压对比的是压缩壳无意义。`file`/`md5sum` 前先 `upx -d`。
+
+**⑤ 验证容器工具**：rootfs-v3-dbg 内**无 xprop/xwininfo/xwd**（xprop 探测连通性不可用），**有 scrot**（`scrot -z -o <png>` 截全屏）。DISPLAY=:10、DBUS `unix:path=/tmp/dbus-GuNEPHL9ZI`、用户 headless、`TMPDIR=/var/tmp`。
+
+**⑥ pkill 自匹配坑**：`pkill -f "thunar/bin/thunar"` 会匹配**外层 bash -c**（自匹配 SIGTERM，exit 143，命令链断）→ 用 `for p in $(pgrep -x thunar); do kill $p; done`（`pgrep -x` 精确进程名）。
+
+**⑦ 侧边栏两条渲染路径（4.2 根因）**：`thunar-shortcuts-icon-renderer.c` `render()` 按 `gicon`/`device` 是否为空分两路径——非空走 16px 查找（~14px），空回退父类 `thunar-icon-renderer.c` 默认（~19px）。**只改 renderer 查找尺寸不够**，必须让所有行走 gicon/device 才全 16px（A 方案 model 四处补 gicon）。
+
+**⑧ 判成功别信 `oneBuild`**：`err 0, pass` 不可靠，用 `xx-verify --static <bin>` + `file`（应为 `statically linked, stripped`）+ `md5sum` 兜底。
 
 ---
 
