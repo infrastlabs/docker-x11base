@@ -538,6 +538,9 @@ commit 0382d8ee  2017-08-01  Andre Miranda  "Fix icon sizing issues"
 - 侧边栏像素测量**不可靠**（Greybird / Papirus-Bunsen-bluegrey 下侧边栏图标灰度、且旧截图有 bulk-rename 弹窗叠盖），未能像素级量化 24→16。**量化验收由用户在真实主题 / CI 镜像做**（AGENTS 3.4 ⑨）。
 - 二进制已更新进验证容器 `/usr/local/static/thunar/bin/thunar`（md5 `c677af...`，旧 `092986...`），thunar 启动正常不崩溃。
 
+**bulk-rename 工具栏图标实测确认（2026-12-12 17:15，生产版 md5 `5aec89f4`）**：`thunar --bulk-rename` 在 rootfs-v3-dbg + Xvnc :10 实跑，工具栏（y160-191，背景 `(200,204,200)`）像素量化——**加号本体 16px**（竖线 y169-184=16px、横线 x264-279=16px）、**减号 16px**（横线 x294-309=16px）、**清空圆形 ~14px**（16px 内切）、**搜索框右端圆形图标 ~16px**。即 3.3.3 修法（`thunar-renamer-dialog.c:389` 加 `gtk_toolbar_set_icon_size(GTK_ICON_SIZE_SMALL_TOOLBAR)`）**已生效**；当前二进制源码 line 389 已 `SMALL_TOOLBAR`（补丁在）。**注**：工具栏 action 仅 3 个（`add-files`/`remove-files`/`clear`）+ 右侧搜索框；**无独立"关于"按钮**——用户所见第 4 个圆形图标 = 搜索框右端图标（同 ~16px）。
+截图：`docs/img/tmp/thunar-icon-size/v4_thunar-bulkrename-full.png`（全界面）+ `v4_thunar-bulkrename-toolbar16.png`（工具栏条 x2 放大）。
+
 ### 4、thunar 图标尺寸 A/B 验证——镜像旧 vs 新（2026-12-12 13:10）
 
 #### 4.1、结论：patch 生效，导航按钮确实改小（用户质疑已核实）
