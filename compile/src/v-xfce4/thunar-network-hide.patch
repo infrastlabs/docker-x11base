@@ -25,14 +25,33 @@
    /* insert in the model */
 --- a/thunar/thunar-device-monitor.c
 +++ b/thunar/thunar-device-monitor.c
-@@ -392,7 +392,11 @@
+@@ -392,7 +392,30 @@
    /* determine whether the device can be mounted */
    can_mount = g_volume_can_mount (volume);
  
 -  return (can_eject || can_unmount || is_removable || can_mount);
 +  /* 2026-12-12 用户拍板：USB/CDROM 屏蔽——可移动介质（光驱/移动盘）不显示 */
++  /* ① 有 GDrive（真实环境 udisks）：is_media_removable=TRUE（USB 移动盘/CD 光驱）→ 屏蔽；固定盘为 FALSE 不误伤 */
++  /* ② 无 GDrive（容器/无 udisks）：is_removable 恒 FALSE 失效 → 用 id_dev 路径兜底（/dev/cdrom /dev/sr* /dev/usb* /dev/fd*）。
++   *    注意不用 /dev/sd* 前缀——真实机器上 SATA 固定盘也是 /dev/sda，会误伤；只匹配光驱/USB/floppy 特征路径。 */
 +  if (is_removable)
 +    return FALSE;
++
++  {
++    gchar *id_dev = g_volume_get_identifier (volume, G_VOLUME_IDENTIFIER_KIND_UNIX_DEVICE);
++    if (id_dev != NULL)
++      {
++        if (g_str_has_prefix (id_dev, "/dev/cdrom")
++            || g_str_has_prefix (id_dev, "/dev/sr")
++            || g_str_has_prefix (id_dev, "/dev/usb")
++            || g_str_has_prefix (id_dev, "/dev/fd"))
++          {
++            g_free (id_dev);
++            return FALSE;
++          }
++        g_free (id_dev);
++      }
++  }
 +
 +  return (can_eject || can_unmount || can_mount);
  }
