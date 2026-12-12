@@ -298,6 +298,23 @@ function thunar(){
   else
     patch -p1 -d $SRC < "$PATCH_DIR/thunar-icon-force-size.patch" || { log "THUNAR ICON-FORCE-SIZE PATCH FAILED"; exit 1; }
   fi
+  # 2026-12-12 图标尺寸统一（根因二）：FORCE_SIZE 只治"主题解析到更大 PNG/SVG"，治不了"请求尺寸本身偏大"。
+  #   实测三类偏大处与地址栏的对比（改程序，不动主题）：
+  #     地址栏左边图标  thunar-path-entry.c:676 GtkEntry "icon-size" 风格 = GTK_ICON_SIZE_SMALL_TOOLBAR = 16px（基准）
+  #     工具栏 前/后/上/家  thunar-window.c:1885 misc-small-toolbar-icons 默认 FALSE → LARGE_TOOLBAR = 24px
+  #     bulk-rename 顶部  thunar-renamer-dialog.c:386 取 /toolbar 未 set_icon_size → GtkToolbar 默认 LARGE_TOOLBAR = 24px
+  #     侧边栏            shortcuts-icon-size 默认 THUNAR_ICON_SIZE_SMALLER（enum-types.h:134 = 24px）；
+  #                      且 thunar-shortcuts-view.c:336 把该偏好绑到 renderer 的 "size" 属性，但该 renderer
+  #                      无 size 属性（仅 DEVICE/GICON）→ 绑定静默失效，render 恒用 cell_area->width（列宽，
+  #                      大 SVG 再缩到行高 ~24px）→ 24px
+  #   → 三处均 24px，地址栏 16px，故偏大 1.5×。本补丁三处一律改为 16px（GTK_ICON_SIZE_SMALL_TOOLBAR）。
+  # ⚠️ 必须在 thunar-icon-force-size.patch 之后应用：scicon.c hunk 上下文含 FORCE_SIZE 行（force-size 已先打），
+  #   对 pristine 源码打本补丁会因该上下文缺失而失败。
+  if grep -q "GTK_TOOLBAR (toolbar), GTK_ICON_SIZE_SMALL_TOOLBAR" $SRC/thunar/thunar-renamer-dialog.c; then
+    log "thunar-icon-size-small.patch already applied"
+  else
+    patch -p1 -d $SRC < "$PATCH_DIR/thunar-icon-size-small.patch" || { log "THUNAR ICON-SIZE-SMALL PATCH FAILED"; exit 1; }
+  fi
 
   log "Configure (disable 可选依赖；UCA 插件启用并内置静态注册；GTK2 最后一版，GtkUIManager 内嵌 .xml)..."
   cd $SRC
