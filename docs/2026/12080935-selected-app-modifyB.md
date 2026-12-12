@@ -494,6 +494,47 @@ commit 0382d8ee  2017-08-01  Andre Miranda  "Fix icon sizing issues"
 3. **修法**：backport `0382d8ee` 两处各 1 行——`GTK_ICON_LOOKUP_FORCE_SIZE` 是 GTK 2.6+ 标准 flag，与 gtk2.24 兼容，静态构建零障碍。落点 `compile/src/v-xfce4/`（新 patch 文件 + `build.sh` thunar() 应用）。
 4. 短期规避：改图标主题补齐缺失尺寸（Papirus 补齐请求尺寸的档位）也可掩盖，但 backport 那一行才是正解。
 
+#### 3.3、thunar 图标尺寸统一（根因二）——三类 24px→16px（2026-12-12 12:30）
+
+**订正（2026-12-12 12:30）**：3.2 的 `0382d8ee` backport（FORCE_SIZE）只治「主题解析到更大 PNG/SVG」这一类（解析尺寸 > 请求尺寸且不缩放），**治不了「请求尺寸本身偏大」**——那是另一独立根因（根因二）。用户实际反馈偏大的位置（侧边栏 / 工具栏前四按钮 / bulk-rename 顶部）经逐点代码精确定位，属根因二。
+
+##### 3.3.1、用户指明位置 → 代码精确尺寸表（改程序不动主题）
+
+| 位置 | 代码路径 | 修复前尺寸 | 修复后尺寸 |
+|---|---|---|---|
+| 地址栏左边图标（基准） | `thunar-path-entry.c:676` GtkEntry "icon-size" 风格 = `GTK_ICON_SIZE_SMALL_TOOLBAR` | **16px** | 16px（不变） |
+| 工具栏 前/后/上/家 | `thunar-window.c:1885` `misc-small-toolbar-icons` 默认 FALSE → LARGE_TOOLBAR | **24px** | 16px |
+| bulk-rename 顶部 | `thunar-renamer-dialog.c:386` 取 `/toolbar` 未 `set_icon_size` → GtkToolbar 默认 LARGE_TOOLBAR | **24px** | 16px |
+| 侧边栏 | `shortcuts-icon-size` 默认 `THUNAR_ICON_SIZE_SMALLER`（`thunar-enum-types.h:134` = 24） | **24px** | 16px |
+
+`ThunarIconSize` enum（`thunar-enum-types.h:131-140`）：SMALLEST=16, SMALLER=24, SMALL=32, NORMAL=48, LARGE=64, LARGER=96, LARGEST=128。
+
+三处均 24px vs 地址栏 16px → 偏大 1.5×。
+
+##### 3.3.2、侧边栏潜在真 bug（绑定静默失效）
+
+`thunar-shortcuts-view.c:336` 把 `shortcuts-icon-size` 偏好绑到 renderer 的 `"size"` 属性，但 `thunar-shortcuts-icon-renderer.c` **无 size 属性**（只有 DEVICE/GICON）→ 绑定静默失效，render 恒用 `cell_area->width`（列宽，大 SVG 再缩到行高 ~24px）→ 恒 24px，偏好项调不动。
+
+##### 3.3.3、修法：thunar-icon-size-small.patch（三处 24px→16px 对齐地址栏）
+
+1. `thunar-window.c:1886`：`small_icons ? GTK_ICON_SIZE_SMALL_TOOLBAR : GTK_ICON_SIZE_LARGE_TOOLBAR` → 恒 `GTK_ICON_SIZE_SMALL_TOOLBAR`
+2. `thunar-renamer-dialog.c:389` 后加：`gtk_toolbar_set_icon_size (GTK_TOOLBAR (toolbar), GTK_ICON_SIZE_SMALL_TOOLBAR);`
+3. `thunar-shortcuts-icon-renderer.c:240`：`cell_area->width` → `16`（hunk 上下文含 FORCE_SIZE 行 → **必须在 `thunar-icon-force-size.patch` 之后应用**，对 pristine 源码打会因上下文缺失失败）
+
+落仓：`compile/src/v-xfce4/thunar-icon-size-small.patch` + `build.sh` thunar() 应用钩子（幂等守卫锚定 `GTK_TOOLBAR (toolbar), GTK_ICON_SIZE_SMALL_TOOLBAR`——pristine 源码 0 次出现，守卫安全）。
+
+##### 3.3.4、构建验证
+
+- 初跑 configure 报 `-R /usr/lib`（AC_PATH_X 的 `X_LIBS`，出现在 conftest 链接行末）→ 生成的 config.h 中 `PACKAGE` / `ENABLE_NLS` / `GETTEXT_PACKAGE` 全部 `/* #undef */` → `thunarx-property-page.c` 因 `GETTEXT_PACKAGE` 未定义编译失败（它 include `glib/gi18n-lib.h` 的 `_()` 需要 `GETTEXT_PACKAGE`；thunar/ 主程序用 `gi18n.h`，`_()` 无需 `GETTEXT_PACKAGE`，不受影响）。
+- 重跑 `build.sh thunar`（正确 `PKG_CONFIG_PATH` + `CC=xx-clang`）→ config.h 正常（`PACKAGE_NAME` / `GETTEXT_PACKAGE` 定义）→ thunarx + thunar + UCA + SBR + 静态链接全部成功，`xx-verify --static` OK，产物 15035496B。
+- **`-R /usr/lib` 重跑非致命**（仅一次 conftest 里出现，configure 最终 `exit 0`）——初跑失败疑为前次 `-R` 失败的 conftest 污染了 config.status/config.h，重跑自然修复。
+
+##### 3.3.5、GUI 验证（本环境局限 + 用户终验）
+
+- 本容器（rootfs-v3-dbg）headless 用户 `.gtkrc-2.0:11` 已设 `gtk-toolbar-icon-size=GTK_ICON_SIZE_SMALL_TOOLBAR`（16px）→ 工具栏 / bulk-rename 图标**本就 16px**，A/B 截图（old-full vs new-full）渲染**无差异**（符合预期——本主题下这些位置本就不偏大）。
+- 侧边栏像素测量**不可靠**（Greybird / Papirus-Bunsen-bluegrey 下侧边栏图标灰度、且旧截图有 bulk-rename 弹窗叠盖），未能像素级量化 24→16。**量化验收由用户在真实主题 / CI 镜像做**（AGENTS 3.4 ⑨）。
+- 二进制已更新进验证容器 `/usr/local/static/thunar/bin/thunar`（md5 `c677af...`，旧 `092986...`），thunar 启动正常不崩溃。
+
 ---
 
 ## 二、engrampa-server 去除评估与实施（2026-12-09）
