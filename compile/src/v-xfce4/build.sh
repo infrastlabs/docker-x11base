@@ -321,7 +321,9 @@ function thunar(){
   #                    ③ device-monitor 的 volume_is_visible()（网络卷可见性）
   #   前 10 行改 ①②：init 去掉 network 调用；MOUNT_REMOTE 分支释放并 return（不加入侧边栏）。
   #   USB/CDROM 屏蔽：volume_is_visible() 原判据 can_eject||can_unmount||is_removable||can_mount。
-  #   USB 移动盘/CD 光驱 g_drive_is_media_removable=TRUE（固定盘为 FALSE），故加 is_removable 早返 FALSE
+  #   ① 有 GDrive（真实环境 udisks）：is_media_removable=TRUE（USB 移动盘/CD 光驱）→ 屏蔽；固定盘 FALSE 不误伤。
+  #   ② 无 GDrive（容器/无 udisks）：is_removable 恒 FALSE 失效 → id_dev 路径兜底（/dev/cdrom /dev/sr* /dev/usb* /dev/fd*），
+  #      不用 /dev/sd*（真实 SATA 固定盘 /dev/sda 会误伤）。
   #   → 可移动介质（光驱/移动盘）不显示；固定盘（rootfs 等）走原 can_eject||can_unmount||can_mount 不变。
   if grep -q "USB/CDROM 屏蔽" $SRC/thunar/thunar-device-monitor.c; then
     log "thunar-network-hide.patch already applied"
