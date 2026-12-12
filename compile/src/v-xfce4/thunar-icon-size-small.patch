@@ -26,7 +26,41 @@
          gicon = thunar_device_get_icon (shortcuts_icon_renderer->device);
  
 -      icon_info = gtk_icon_theme_lookup_by_gicon (icon_theme, gicon, cell_area->width, 
-+      icon_info = gtk_icon_theme_lookup_by_gicon (icon_theme, gicon, 16, 
++             icon_info = gtk_icon_theme_lookup_by_gicon (icon_theme, gicon, 16, 
                                                    GTK_ICON_LOOKUP_USE_BUILTIN |
                                                    GTK_ICON_LOOKUP_FORCE_SIZE);
        g_object_unref (gicon);
+--- a/thunar/thunar-shortcuts-model.c
++++ b/thunar/thunar-shortcuts-model.c
+@@ -1017,6 +1017,7 @@
+           shortcut = g_slice_new0 (ThunarShortcut);
+           shortcut->group = THUNAR_SHORTCUT_GROUP_PLACES_DEFAULT;
+           shortcut->file = file;
++          shortcut->gicon = g_themed_icon_new ("user-desktop");
+           shortcut->sort_id =  1;
+           shortcut->hidden = thunar_shortcuts_model_get_hidden (model, shortcut);
+           thunar_shortcuts_model_add_shortcut (model, shortcut);
+@@ -1037,6 +1038,7 @@
+           shortcut = g_slice_new0 (ThunarShortcut);
+           shortcut->group = THUNAR_SHORTCUT_GROUP_PLACES_TRASH;
+           shortcut->name = g_strdup (_("Trash"));
++          shortcut->gicon = g_themed_icon_new ("user-trash");
+           shortcut->file = file;
+           shortcut->hidden = thunar_shortcuts_model_get_hidden (model, shortcut);
+           thunar_shortcuts_model_add_shortcut (model, shortcut);
+@@ -1259,6 +1261,7 @@
+           shortcut = g_slice_new0 (ThunarShortcut);
+           shortcut->group = THUNAR_SHORTCUT_GROUP_PLACES_BOOKMARKS;
+           shortcut->file = file;
++          shortcut->gicon = g_themed_icon_new ("folder-remote");
+           shortcut->sort_id = row_num;
+           shortcut->hidden = thunar_shortcuts_model_get_hidden (model, shortcut);
+           shortcut->name = g_strdup (name);
+@@ -1952,6 +1955,7 @@
+   if (thunar_shortcuts_model_local_file (location))
+     {
+       shortcut->file = thunar_file_get (location, NULL);
++      shortcut->gicon = g_themed_icon_new ("folder-remote");
+     }
+   else
+     {
