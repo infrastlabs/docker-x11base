@@ -81,7 +81,7 @@ ns=infrastlabs
 ver=v51 #base-v5 base-v5-slim
 case "$1" in
 rootfs)
-    doBuildx rootfs-v3 src/Dockerfile
+    doBuildx rootfs src/Dockerfile #rootfs-v3
     ;;
 *)
     # doBuildx $1 src/Dockerfile.$1
