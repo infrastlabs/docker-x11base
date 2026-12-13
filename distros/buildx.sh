@@ -25,7 +25,7 @@ function doBuildx(){
     img="x11-base:$tag"
     # cache
     ali="registry.cn-shenzhen.aliyuncs.com"
-    cimg="$img-cache"
+    cimg="x11-base-dist-cache:$tag" #"$img-cache"
     
     compile="alpine-compile"; flux=rootfs #fluxbox
     plat="$PLAT0" #,linux/arm
@@ -90,6 +90,8 @@ function doBuildx(){
     # cache="--cache-from type=registry,ref=$ali/$ns/$cimg --cache-to type=registry,ref=$ali/$ns/$cimg"
     cache="--cache-from type=registry,ref=$ali2/$ns/$cimg"
     cache="$cache --cache-to type=registry,ref=$ali2/$ns/$cimg,mode=max"
+    #back to aliyun; ERROR: failed to push hkccr.ccs.tencentyun.com/infrastlabs/x11-base:core-ubuntu-22.04: failed to authorize: failed to fetch oauth token: denied: The repository infrastlabs/x11-base's tag has reached its limit(100). We invite you to use TCR, the enterprise-class container registry.
+    # repo=$REPO #notes; clear split cache to: cimg="x11-base-dist-cache:$tag"
     docker buildx build --progress=plain $cache $plat $args --push -t $repo/$ns/$img -f $dockerfile . 
 
     ##[latest]###############
