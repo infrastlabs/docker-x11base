@@ -11,11 +11,99 @@
  
 --- a/thunar/thunar-renamer-dialog.c
 +++ b/thunar/thunar-renamer-dialog.c
-@@ -386,6 +386,7 @@
-   toolbar = gtk_ui_manager_get_widget (renamer_dialog->ui_manager, "/toolbar");
-   exo_binding_new (G_OBJECT (renamer_dialog), "standalone", G_OBJECT (toolbar), "visible");
-   gtk_box_pack_start (GTK_BOX (GTK_DIALOG (renamer_dialog)->vbox), toolbar, FALSE, FALSE, 0);
-+  gtk_toolbar_set_icon_size (GTK_TOOLBAR (toolbar), GTK_ICON_SIZE_SMALL_TOOLBAR);
+@@ -297,7 +297,34 @@
+ 
+ 
+ 
++static gchar *
++thunar_renamer_tool_button_label (GtkAction *action)
++{
++  const gchar *label = gtk_action_get_label (action);
++  gchar        *clean = NULL;
++  gchar        *p;
++
++  if (label == NULL)
++    return NULL;
++
++  clean = g_strdup (label);
++  for (p = clean; *p != '\0'; p++)
++    if (*p == '_')
++      {
++        memmove (p, p + 1, strlen (p) + 1);
++        break;
++      }
++
++  return clean;
++}
++
+ static void
++thunar_renamer_tool_button_clicked (GtkWidget *widget, gpointer user_data)
++{
++  gtk_action_activate (GTK_ACTION (user_data));
++}
++
++static void
+ thunar_renamer_dialog_init (ThunarRenamerDialog *renamer_dialog)
+ {
+   ThunarxProviderFactory *provider_factory;
+@@ -382,10 +409,56 @@
+   thunar_component_set_ui_manager (THUNAR_COMPONENT (renamer_dialog->launcher), renamer_dialog->ui_manager);
+   exo_binding_new (G_OBJECT (renamer_dialog), "selected-files", G_OBJECT (renamer_dialog->launcher), "selected-files");
+ 
+-  /* add the toolbar to the dialog */
+-  toolbar = gtk_ui_manager_get_widget (renamer_dialog->ui_manager, "/toolbar");
+-  exo_binding_new (G_OBJECT (renamer_dialog), "standalone", G_OBJECT (toolbar), "visible");
+-  gtk_box_pack_start (GTK_BOX (GTK_DIALOG (renamer_dialog)->vbox), toolbar, FALSE, FALSE, 0);
++  /* add a compact custom toolbar (plain buttons) to the dialog */
++  {
++    GtkIconSize  icon_size = gtk_icon_size_register ("thunar-renamer-toolbar", 14, 14);
++    GtkAction    *action;
++    GtkWidget    *spacer;
++    GtkWidget    *btn;
++    GtkWidget    *img;
++    gchar        *lbl;
++    const gchar  *stock_ids[] = { GTK_STOCK_ADD, GTK_STOCK_REMOVE, GTK_STOCK_CLEAR };
++    const gchar  *action_names[] = { "add-files", "remove-files", "clear" };
++    guint         i;
++
++    toolbar = gtk_hbox_new (FALSE, 4);
++
++    for (i = 0; i < G_N_ELEMENTS (stock_ids); i++)
++      {
++        action = gtk_action_group_get_action (renamer_dialog->action_group, action_names[i]);
++        btn = gtk_button_new ();
++        img = gtk_image_new_from_stock (stock_ids[i], icon_size);
++        gtk_button_set_image (GTK_BUTTON (btn), img);
++        lbl = thunar_renamer_tool_button_label (action);
++        if (lbl != NULL)
++          gtk_widget_set_tooltip_text (btn, lbl);
++        g_free (lbl);
++        gtk_button_set_relief (GTK_BUTTON (btn), GTK_RELIEF_NONE);
++        gtk_widget_set_size_request (btn, -1, 20);
++        g_signal_connect (btn, "clicked", G_CALLBACK (thunar_renamer_tool_button_clicked), action);
++        gtk_box_pack_start (GTK_BOX (toolbar), btn, FALSE, FALSE, 0);
++      }
++
++    spacer = gtk_vseparator_new ();
++    gtk_box_pack_start (GTK_BOX (toolbar), spacer, TRUE, TRUE, 0);
++
++    action = gtk_action_group_get_action (renamer_dialog->action_group, "about");
++    btn = gtk_button_new ();
++    img = gtk_image_new_from_stock (GTK_STOCK_ABOUT, icon_size);
++    gtk_button_set_image (GTK_BUTTON (btn), img);
++    lbl = thunar_renamer_tool_button_label (action);
++    if (lbl != NULL)
++      gtk_widget_set_tooltip_text (btn, lbl);
++    g_free (lbl);
++    gtk_button_set_relief (GTK_BUTTON (btn), GTK_RELIEF_NONE);
++    gtk_widget_set_size_request (btn, -1, 20);
++    g_signal_connect (btn, "clicked", G_CALLBACK (thunar_renamer_tool_button_clicked), action);
++    gtk_box_pack_end (GTK_BOX (toolbar), btn, FALSE, FALSE, 0);
++
++    exo_binding_new (G_OBJECT (renamer_dialog), "standalone", G_OBJECT (toolbar), "visible");
++    gtk_box_pack_start (GTK_BOX (GTK_DIALOG (renamer_dialog)->vbox), toolbar, FALSE, FALSE, 0);
++    gtk_widget_show_all (toolbar);
++  }
  
    /* create the main vbox */
    mbox = gtk_vbox_new (FALSE, 12);
