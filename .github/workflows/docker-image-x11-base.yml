@@ -122,18 +122,18 @@ jobs:
             # bash buildx.sh core ubuntu 20.04 &
             # 
             # ubt22+ dropbear@rootfs-dbg
-            export ENV_ROOTFS=rootfs-v3 #-dbg
-            export ENV_PLAT="--platform linux/amd64,linux/arm64" #dbg
+            export ENV_ROOTFS=rootfs #rootfs-v3 ##-dbg
+            # export ENV_PLAT="--platform linux/amd64,linux/arm64" #dbg
             bash buildx.sh core busybox 1.36.1 latest &
             bash buildx.sh core openwrt 23.05 latest &
             bash buildx.sh core alpine 3.12 &
             # ibus-rime@alpine3.21-24
-            bash buildx.sh core opensuse 15.6 latest &
-            bash buildx.sh core debian 11 &
-            bash buildx.sh core alpine 3.21 &
-            # bash buildx.sh core alpine 3.22 &
-            # bash buildx.sh core alpine 3.23 &
-            bash buildx.sh core alpine 3.24 &
+            # bash buildx.sh core opensuse 15.6 latest &
+            # bash buildx.sh core debian 11 &
+            # bash buildx.sh core alpine 3.21 &
+            # # bash buildx.sh core alpine 3.22 &
+            # # bash buildx.sh core alpine 3.23 &
+            # bash buildx.sh core alpine 3.24 &
             bash buildx.sh core ubuntu 22.04 &
             # bash buildx.sh core ubuntu 24.04 &
             # bash buildx.sh core ubuntu 26.04 latest &
