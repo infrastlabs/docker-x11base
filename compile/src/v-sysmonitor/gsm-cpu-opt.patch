@@ -1,0 +1,259 @@
+--- a/src/load-graph.cpp
++++ b/src/load-graph.cpp
+@@ -35,6 +35,10 @@
+ 		g_object_unref(this->background);
+ 		this->background = NULL;
+ 	}
++	if (this->data_pixmap) {
++		g_object_unref(this->data_pixmap);
++		this->data_pixmap = NULL;
++	}
+ }
+ 
+ 
+@@ -165,6 +169,15 @@
+ 
+ 	cairo_stroke (cr);
+ 	cairo_destroy (cr);
++
++	/* 2026-12-15 B2: 建持久 data_pixmap（=background 副本），timer 渲染进它，expose 只 blit */
++	if (g->data_pixmap == NULL) {
++		g->data_pixmap = gdk_pixmap_new (GDK_DRAWABLE (gtk_widget_get_window (g->disp)),
++						 allocation.width, allocation.height, -1);
++	}
++	if (g->gc)
++		gdk_draw_drawable (g->data_pixmap, g->gc, g->background,
++				   0, 0, 0, 0, allocation.width, allocation.height);
+ }
+ 
+ /* Redraws the backing buffer for the load graph and updates the window */
+@@ -200,44 +213,19 @@
+ 	return TRUE;
+ }
+ 
+-static gboolean
+-load_graph_expose (GtkWidget *widget,
+-		   GdkEventExpose *event,
+-		   gpointer data_ptr)
++static void
++draw_graph_lines (LoadGraph *g, cairo_t *cr)
+ {
+-	LoadGraph * const g = static_cast<LoadGraph*>(data_ptr);
+-	GtkAllocation allocation;
+-	GdkWindow *window;
+-
+ 	guint i, j;
+ 	gdouble sample_width, x_offset;
+ 
+-	if (g->background == NULL) {
+-		draw_background(g);
+-	}
+-
+-	window = gtk_widget_get_window (g->disp);
+-	gtk_widget_get_allocation (g->disp, &allocation);
+-	gdk_draw_drawable (window,
+-			   g->gc,
+-			   g->background,
+-			   0, 0, 0, 0, 
+-			   allocation.width,
+-			   allocation.height);
+-
+ 	/* Number of pixels wide for one graph point */
+ 	sample_width = (float)(g->draw_width - g->rmargin - g->indent) / (float)LoadGraph::NUM_POINTS;
+ 	/* General offset */
+ 	x_offset = g->draw_width - g->rmargin + (sample_width*2);
+-
+ 	/* Subframe offset */
+ 	x_offset += g->rmargin - ((sample_width / g->frames_per_unit) * g->render_counter);
+ 
+-	/* draw the graph */
+-	cairo_t* cr;
+-
+-	cr = gdk_cairo_create (window);
+-
+ 	cairo_set_line_width (cr, 1);
+ 	cairo_set_line_cap (cr, CAIRO_LINE_CAP_ROUND);
+ 	cairo_set_line_join (cr, CAIRO_LINE_JOIN_ROUND);
+@@ -252,7 +240,7 @@
+ 		for (i = 1; i < LoadGraph::NUM_POINTS; ++i) {
+ 			if (g->data[i][j] == -1.0f)
+ 				continue;
+-			cairo_curve_to (cr, 
++			cairo_curve_to (cr,
+ 				       x_offset - ((i - 0.5f) * g->graph_delx),
+ 				       (1.0f - g->data[i-1][j]) * g->real_draw_height + 3.5f,
+ 				       x_offset - ((i - 0.5f) * g->graph_delx),
+@@ -261,10 +249,53 @@
+ 				       (1.0f - g->data[i][j]) * g->real_draw_height + 3.5f);
+ 		}
+ 		cairo_stroke (cr);
+-
+ 	}
++}
+ 
++/* 2026-12-15 B2: 把图渲染到持久 data_pixmap（blit background + 画线），expose 只 blit 它 */
++static void
++load_graph_render (LoadGraph *g, GdkDrawable *target)
++{
++	GtkAllocation allocation;
++	cairo_t *cr;
++
++	if (target == NULL || g->background == NULL || g->gc == NULL)
++		return;
++
++	gtk_widget_get_allocation (g->disp, &allocation);
++	gdk_draw_drawable (target, g->gc, g->background, 0, 0, 0, 0,
++			   allocation.width, allocation.height);
++
++	cr = gdk_cairo_create (GDK_DRAWABLE (target));
++	draw_graph_lines (g, cr);
+ 	cairo_destroy (cr);
++}
++
++static gboolean
++load_graph_expose (GtkWidget *widget,
++		   GdkEventExpose *event,
++		   gpointer data_ptr)
++{
++	LoadGraph * const g = static_cast<LoadGraph*>(data_ptr);
++	GtkAllocation allocation;
++	GdkWindow *window;
++
++	window = gtk_widget_get_window (g->disp);
++	gtk_widget_get_allocation (g->disp, &allocation);
++
++	if (g->gc == NULL)
++		g->gc = gdk_gc_new (GDK_DRAWABLE (window));
++
++	if (g->background == NULL || g->data_pixmap == NULL) {
++		draw_background(g);
++	}
++
++	if (g->data_pixmap == NULL)
++		return TRUE;
++
++	/* B2: expose 只 blit 已渲染的缓存，不再全量重画 62 点 */
++	gdk_draw_drawable (window, g->gc, g->data_pixmap, 0, 0, 0, 0,
++			   allocation.width, allocation.height);
+ 
+ 	return TRUE;
+ }
+@@ -566,8 +597,11 @@
+ 		}
+ 	}
+ 
+-	if (g->draw)
++	if (g->draw) {
++		/* 2026-12-15 B2: 先把图渲染进持久 data_pixmap，再 queue_draw → expose 只 blit */
++		load_graph_render (g, g->data_pixmap);
+ 		load_graph_draw (g);
++	}
+ 
+ 	g->render_counter++;
+ 
+@@ -621,6 +655,7 @@
+     disp(NULL),
+     gc(NULL),
+     background(NULL),
++    data_pixmap(NULL),
+     timer_index(0),
+     draw(FALSE),
+     mem_color_picker(NULL),
+@@ -631,7 +666,7 @@
+ 	// FIXME:
+ 	// on configure, g->frames_per_unit = g->draw_width/(LoadGraph::NUM_POINTS);
+ 	// knock FRAMES down to 5 until cairo gets faster
+-	g->frames_per_unit = 10;  // this will be changed but needs initialising
++	g->frames_per_unit = 1;  // 2026-12-15 低频：10→1，重绘 1fps（timer=speed/1=1000ms），采集仍每 speed(1s) 一次不失真
+ 	g->fontsize = 8.0;
+ 	g->rmargin = 3.5 * g->fontsize;
+ 	g->indent = 24.0;
+--- a/src/load-graph.h
++++ b/src/load-graph.h
+@@ -68,6 +68,7 @@
+ 
+ 	GdkGC *gc;
+ 	GdkDrawable *background;
++	GdkDrawable *data_pixmap;   /* 2026-12-15 B2: 缓存已渲染图，expose 只 blit */
+ 
+ 	guint timer_index;
+ 
+--- a/src/procman.h
++++ b/src/procman.h
+@@ -223,6 +223,12 @@
+ 	guint64 cpu_total_time;
+ 	guint64 cpu_total_time_last;
+ 
++	/* 2026-12-15: 按列可见性跳过昂贵采集（maps 读 / wnck X 往返），默认两列隐藏 */
++	bool		show_memwritable;
++	bool		show_memxserver;
++	/* 2026-12-15: C3 隐藏列跳过 kernel 读（默认 COL_WCHAN 可见，仅用户隐藏时省） */
++	bool		show_wchan;
++
+ private:
+ 	ProcData();
+ 	/* undefined */ ProcData(const ProcData &);
+--- a/src/proctable.cpp
++++ b/src/proctable.cpp
+@@ -517,10 +517,14 @@
+ {
+ 	glibtop_proc_mem procmem;
+ 	WnckResourceUsage xresources;
++	ProcData * const procdata = ProcData::get_instance();
+ 
+-	wnck_pid_read_resource_usage (gdk_screen_get_display (gdk_screen_get_default ()),
+-				      info->pid,
+-				      &xresources);
++	if (procdata->show_memxserver)
++		wnck_pid_read_resource_usage (gdk_screen_get_display (gdk_screen_get_default ()),
++					      info->pid,
++					      &xresources);
++	else
++		xresources.total_bytes_estimate = 0;
+ 
+ 	glibtop_get_proc_mem(&procmem, info->pid);
+ 
+@@ -530,7 +534,10 @@
+ 
+ 	info->memxserver = xresources.total_bytes_estimate;
+ 
+-	get_process_memory_writable(info);
++	if (procdata->show_memwritable)
++		get_process_memory_writable(info);
++	else
++		info->memwritable = 0;
+ 
+ 	// fake the smart memory column if writable is not available
+ 	info->mem = info->memxserver + (info->memwritable ? info->memwritable : info->memres);
+@@ -654,8 +661,11 @@
+ 	glibtop_proc_time proctime;
+ 	glibtop_proc_kernel prockernel;
+ 
+-	glibtop_get_proc_kernel(&prockernel, info->pid);
+-	g_strlcpy(info->wchan, prockernel.wchan, sizeof info->wchan);
++	if (procdata->show_wchan)
++	{
++		glibtop_get_proc_kernel(&prockernel, info->pid);
++		g_strlcpy(info->wchan, prockernel.wchan, sizeof info->wchan);
++	}
+ 
+ 	glibtop_get_proc_state (&procstate, info->pid);
+ 	info->status = procstate.state;
+@@ -889,6 +899,17 @@
+ 	procdata->cpu_total_time = MAX(cpu.total - procdata->cpu_total_time_last, 1);
+ 	procdata->cpu_total_time_last = cpu.total;
+ 
++	/* 2026-12-15: 每刷新按列可见性算一次，供 get_process_memory_info 跳过隐藏列的昂贵采集 */
++	{
++		GtkTreeViewColumn *col;
++		col = my_gtk_tree_view_get_column_with_sort_column_id (GTK_TREE_VIEW (procdata->tree), COL_MEMWRITABLE);
++		procdata->show_memwritable = col && gtk_tree_view_column_get_visible (col);
++		col = my_gtk_tree_view_get_column_with_sort_column_id (GTK_TREE_VIEW (procdata->tree), COL_MEMXSERVER);
++		procdata->show_memxserver = col && gtk_tree_view_column_get_visible (col);
++		col = my_gtk_tree_view_get_column_with_sort_column_id (GTK_TREE_VIEW (procdata->tree), COL_WCHAN);
++		procdata->show_wchan = col && gtk_tree_view_column_get_visible (col);
++	}
++
+ 	refresh_list (procdata, pid_list, proclist.number);
+ 
+ 	selection.restore(procdata->tree);
