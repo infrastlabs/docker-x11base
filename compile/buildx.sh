@@ -299,7 +299,7 @@ cache_tarsrc) # 预留：tarsrc 源码包仓库按需克隆/更新（暂未实�
     --build-arg COMPILE_TIGER=no
     --build-arg COMPILE_XRDP=no
     --build-arg COMPILE_SSH=no
-    --build-arg COMPILE_FLUX=yes
+    --build-arg COMPILE_FLUX=no
     --build-arg COMPILE_OPENBOX=no
     --build-arg COMPILE_SUCKLESS=no
     --build-arg COMPILE_XCOMPMGR=no
@@ -324,13 +324,14 @@ cache_tarsrc) # 预留：tarsrc 源码包仓库按需克隆/更新（暂未实�
     
     --build-arg COMPILE_LXDE=no
     --build-arg COMPILE_PCMANFM=yes
-    --build-arg COMPILE_XFCE4=yes
+    --build-arg COMPILE_XFCE4=no
+    --build-arg COMPILE_BULKRENAME=yes
     --build-arg COMPILE_GEANY=no
     --build-arg COMPILE_ENGRAMPA=no
     --build-arg COMPILE_GPICVIEW=no
     --build-arg COMPILE_CLIPIT=no
     --build-arg COMPILE_DBUS=no
-    --build-arg COMPILE_IBUS=no
+    --build-arg COMPILE_IBUS=yes
     --build-arg BUILDDATE=$(date +%Y-%m-%d_%H:%M:%S)
     --build-arg BUILDID=${BUILDID:-$(date +%s)}
     """
