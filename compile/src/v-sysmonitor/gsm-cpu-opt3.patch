@@ -1,0 +1,128 @@
+--- a/src/proctable.cpp
++++ b/src/proctable.cpp
+@@ -657,39 +657,105 @@
+ 
+ 
+ 
+-static void
+-update_info (ProcData *procdata, ProcInfo *info)
++/* 2026-12-16 stat 合并读：一次读 /proc/<pid>/stat 解析 state/ppid/utime/stime/nice/starttime/wchan，
++   替代 libgtop 每进程 state(stat)+uid(stat)+time(stat)+kernel(wchan) 多次读。 */
++static gulong
++procman_boot_time (void)
+ {
+-	glibtop_proc_state procstate;
+-	glibtop_proc_uid procuid;
+-	glibtop_proc_time proctime;
+-	glibtop_proc_kernel prockernel;
++	static gulong bt = 0;
++	gchar *buf = NULL;
++	if (!bt && g_file_get_contents ("/proc/stat", &buf, NULL, NULL)) {
++		gchar *p = strstr (buf, "btime ");
++		if (p)
++			bt = (gulong) g_ascii_strtoull (p + 6, NULL, 10);
++		g_free (buf);
++	}
++	return bt;
++}
+ 
+-	if (procdata->col_visible[COL_WCHAN])
+-	{
+-		glibtop_get_proc_kernel(&prockernel, info->pid);
+-		g_strlcpy(info->wchan, prockernel.wchan, sizeof info->wchan);
++static guint
++procman_state_from_char (gchar c)
++{
++	switch (c) {
++	case 'R': return GLIBTOP_PROCESS_RUNNING;
++	case 'S': return GLIBTOP_PROCESS_INTERRUPTIBLE;
++	case 'D': return GLIBTOP_PROCESS_UNINTERRUPTIBLE;
++	case 'Z': return GLIBTOP_PROCESS_ZOMBIE;
++	case 'T': return GLIBTOP_PROCESS_STOPPED;
++	case 'W': return GLIBTOP_PROCESS_SWAPPING;
++	case 'X': return GLIBTOP_PROCESS_DEAD;
++	default:  return GLIBTOP_PROCESS_INTERRUPTIBLE;
+ 	}
++}
+ 
+-	glibtop_get_proc_state (&procstate, info->pid);
+-	info->status = procstate.state;
++static gboolean
++procman_read_stat (pid_t pid, gchar *state, guint *ppid, guint64 *utime, guint64 *stime,
++                   gulong *starttime, gint *nice, gchar *wchan, gsize wchan_sz)
++{
++	gchar path[64], *buf = NULL, *rp, *t, *save = NULL;
++	gchar *tok[40];
++	int nt = 0;
++
++	g_snprintf (path, sizeof path, "/proc/%d/stat", (int) pid);
++	if (!g_file_get_contents (path, &buf, NULL, NULL))
++		return FALSE;
++	rp = strrchr (buf, ')');           /* comm 结束的右括号（comm 可能含空格/括号） */
++	if (!rp) { g_free (buf); return FALSE; }
++	for (t = strtok_r (rp + 1, " ", &save); t && nt < 40; t = strtok_r (NULL, " ", &save))
++		tok[nt++] = t;
++	if (nt < 33) { g_free (buf); return FALSE; }
++
++	*state     = tok[0][0];                                  /* field 3 */
++	*ppid      = (guint) g_ascii_strtoull (tok[1], NULL, 10); /* field 4 */
++	*utime     = g_ascii_strtoull (tok[11], NULL, 10);        /* field 14 */
++	*stime     = g_ascii_strtoull (tok[12], NULL, 10);        /* field 15 */
++	*nice      = (gint) g_ascii_strtoll (tok[16], NULL, 10);  /* field 19 */
++	*starttime = (gulong) g_ascii_strtoull (tok[19], NULL, 10); /* field 22 */
++	if (wchan && wchan_sz)
++		g_strlcpy (wchan, tok[32], wchan_sz);                 /* field 35 */
++	g_free (buf);
++	return TRUE;
++}
+ 
+-	glibtop_get_proc_uid (&procuid, info->pid);
+-	glibtop_get_proc_time (&proctime, info->pid);
++static void
++update_info (ProcData *procdata, ProcInfo *info)
++{
++	gchar state = 'S';
++	guint ppid = 0;
++	guint64 utime = 0, stime = 0, rtime;
++	gulong starttime = 0;
++	gint nice = 0;
++	gchar wchan[64] = "";
++	struct stat st;
++	gchar procpath[64];
++
++	if (!procman_read_stat (info->pid, &state, &ppid, &utime, &stime, &starttime, &nice,
++	                        procdata->col_visible[COL_WCHAN] ? wchan : NULL, sizeof wchan))
++		return;  /* 进程已消失 */
++
++	info->status = procman_state_from_char (state);
++	rtime = utime + stime;   /* 时钟滴答（1/100s），与 libgtop rtime 同单位 */
++
++	/* uid：/proc/<pid> 目录 stat（便宜，非文件读） */
++	g_snprintf (procpath, sizeof procpath, "/proc/%d", (int) info->pid);
++	if (stat (procpath, &st) == 0)
++		info->set_user (st.st_uid);
+ 
+-	get_process_memory_info(info);
++	if (procdata->col_visible[COL_WCHAN])
++		g_strlcpy (info->wchan, wchan, sizeof info->wchan);
+ 
+-	info->set_user(procstate.uid);
++	get_process_memory_info(info);
+ 
+-	info->pcpu = (proctime.rtime - info->cpu_time) * 100 / procdata->cpu_total_time;
++	info->pcpu = (rtime - info->cpu_time) * 100 / procdata->cpu_total_time;
+ 	info->pcpu = MIN(info->pcpu, 100);
+ 
+ 	if (not procdata->config.solaris_mode)
+ 	  info->pcpu *= procdata->config.num_cpus;
+ 
+-	ProcInfo::cpu_times[info->pid] = info->cpu_time = proctime.rtime;
+-	info->nice = procuid.nice;
+-	info->ppid = procuid.ppid;
++	ProcInfo::cpu_times[info->pid] = info->cpu_time = rtime;
++	info->nice = nice;
++	info->ppid = ppid;
++	info->start_time = procman_boot_time () + starttime / 100;
+ }
+ 
+ 

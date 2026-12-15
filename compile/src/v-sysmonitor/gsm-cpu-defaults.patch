@@ -1,0 +1,42 @@
+--- a/src/gnome-system-monitor.schemas.in
++++ b/src/gnome-system-monitor.schemas.in
+@@ -78,7 +78,7 @@
+       <applyto>/apps/procman/update_interval</applyto>
+       <owner>procman</owner>
+       <type>int</type>
+-      <default>3000</default>
++      <default>10000</default>
+       <locale name="C">
+         <short>Time in milliseconds between updates of the process view</short>
+         <long></long>
+@@ -90,7 +90,7 @@
+       <applyto>/apps/procman/graph_update_interval</applyto>
+       <owner>procman</owner>
+       <type>int</type>
+-      <default>1000</default>
++      <default>5000</default>
+       <locale name="C">
+         <short>Time in milliseconds between updates of the graphs</short>
+         <long></long>
+@@ -115,7 +115,7 @@
+       <applyto>/apps/procman/disks_interval</applyto>
+       <owner>procman</owner>
+       <type>int</type>
+-      <default>5000</default>
++      <default>10000</default>
+       <locale name="C">
+         <short>Time in milliseconds between updates of the devices list</short>
+         <long></long>
+--- a/src/procman.cpp
++++ b/src/procman.cpp
+@@ -353,6 +353,10 @@
+ 	sheight = gdk_screen_height ();
+ 	pd->config.width = CLAMP (pd->config.width, 50, swidth);
+ 	pd->config.height = CLAMP (pd->config.height, 50, sheight);
++	/* 2026-12-15 默认值改大：未设(<=0，gconf-shim 未设键返回 0)时用大默认，降低扫描/重绘 CPU */
++	if (pd->config.update_interval <= 0)        pd->config.update_interval = 10000;
++	if (pd->config.graph_update_interval <= 0)  pd->config.graph_update_interval = 5000;
++	if (pd->config.disks_update_interval <= 0)  pd->config.disks_update_interval = 10000;
+ 	pd->config.update_interval = MAX (pd->config.update_interval, 1000);
+ 	pd->config.graph_update_interval = MAX (pd->config.graph_update_interval, 250);
+ 	pd->config.disks_update_interval = MAX (pd->config.disks_update_interval, 1000);

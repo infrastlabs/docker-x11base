@@ -206,6 +206,29 @@ function gnome_system_monitor(){
     # 列显隐 field_toggled 的 set_visible 不触发 columns-changed→手动发信号持久化）
     git apply /src/v-sysmonitor/gsm-column-persist.patch 2>/dev/null \
       || patch -p1 < /src/v-sysmonitor/gsm-column-persist.patch 2>/dev/null || true
+    # 2026-12-15 CPU 占用优化（见 docs/2026/12151935-selected-app-modifyC.md 一.1.3/1.4）：
+    #   A: maps/wnck 按列可见性守卫（默认两列隐藏→跳过最贵的 maps 读 + wnck X 往返）
+    #   B1: 图 frames_per_unit 10→1（重绘 1fps，采集仍 1s 不失真）
+    #   B2: 图渲染进持久 data_pixmap，expose 只 blit（不再全量重画 62 点）
+    #   C3: COL_WCHAN 隐藏时跳过 kernel 读
+    git apply /src/v-sysmonitor/gsm-cpu-opt.patch 2>/dev/null \
+      || patch -p1 < /src/v-sysmonitor/gsm-cpu-opt.patch 2>/dev/null || true
+    # 2026-12-15 默认值改大（用户拍板：改到建议值最大值）：graph 1000→5000、update 3000→10000、disks 5000→10000；
+    #   注意 gconf-shim 未设键返回 0 → 实际默认由 procman.cpp 的 MAX 钳位决定，故补丁同时改 procman.cpp 未设(<=0)默认 + schema 默认。
+    git apply /src/v-sysmonitor/gsm-cpu-defaults.patch 2>/dev/null \
+      || patch -p1 < /src/v-sysmonitor/gsm-cpu-defaults.patch 2>/dev/null || true
+    # 2026-12-16 进程表刷新 CPU 优化二（见 docs 一.1.7）：col_visible[] 泛化——隐藏列跳过 maps/wnck/wchan 采集 + GTK 更新；
+    #   树视图改 GtkTreeModelSort 包底层 store（修"新进程不按排序插入"，gtk_tree_store_insert 无视排序）。
+    git apply /src/v-sysmonitor/gsm-cpu-opt2.patch 2>/dev/null \
+      || patch -p1 < /src/v-sysmonitor/gsm-cpu-opt2.patch 2>/dev/null || true
+    # 2026-12-16 进程表刷新优化三（libgtop 重实现核心）：stat 合并读——手读一次 /proc/<pid>/stat 解析
+    #   state/ppid/utime/stime/nice/starttime/wchan，替代 libgtop 每进程 state+uid+time(各读 stat)+kernel(wchan) 多次读。
+    git apply /src/v-sysmonitor/gsm-cpu-opt3.patch 2>/dev/null \
+      || patch -p1 < /src/v-sysmonitor/gsm-cpu-opt3.patch 2>/dev/null || true
+    # 2026-12-16 优化四：缓存 uid（构造时设一次，刷新不再读目录stat）+ 静态列(USER/START_TIME)插入时设一次（刷新循环不 get/set）
+    #   + 批量排序（刷新期间临时取消 sort，末尾重排一次，避免每行 row-changed 触发 GtkTreeModelSort 的 O(N) 重排 → O(N²)）。
+    git apply /src/v-sysmonitor/gsm-cpu-opt4.patch 2>/dev/null \
+      || patch -p1 < /src/v-sysmonitor/gsm-cpu-opt4.patch 2>/dev/null || true
 
   log "Configuring GSM (GTK2, static only)..."
     xx_config_sub_fix

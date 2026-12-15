@@ -1,0 +1,82 @@
+--- a/src/proctable.cpp
++++ b/src/proctable.cpp
+@@ -558,7 +558,6 @@
+ 	/* 2026-12-16: 只更新可见列（隐藏列跳过 get/set，省 g_strdup + row-changed） */
+ #define UPD(c, v) do { if (procdata->col_visible[c]) tree_store_update(model, &info->node, c, v); } while (0)
+ 	UPD(COL_STATUS, info->status);
+-	UPD(COL_USER, info->user.c_str());
+ 	UPD(COL_VMSIZE, info->vmsize);
+ 	UPD(COL_MEMRES, info->memres);
+ 	UPD(COL_MEMWRITABLE, info->memwritable);
+@@ -566,7 +565,6 @@
+ 	UPD(COL_MEMXSERVER, info->memxserver);
+ 	UPD(COL_CPU, info->pcpu);
+ 	UPD(COL_CPU_TIME, info->cpu_time);
+-	UPD(COL_START_TIME, info->start_time);
+ 	UPD(COL_NICE, info->nice);
+ 	UPD(COL_MEM, info->mem);
+ 	UPD(COL_WCHAN, info->wchan);
+@@ -609,6 +607,8 @@
+ 			    COL_TOOLTIP, info->tooltip,
+ 			    COL_PID, info->pid,
+ 			    COL_SECURITYCONTEXT, info->security_context,
++			    COL_USER, info->user.c_str(),      /* 2026-12-16 #2: 静态列插入时设一次 */
++			    COL_START_TIME, info->start_time,
+ 			    -1);
+ 
+ 	procdata->pretty_table.set_icon(*info);
+@@ -726,8 +726,6 @@
+ 	gulong starttime = 0;
+ 	gint nice = 0;
+ 	gchar wchan[64] = "";
+-	struct stat st;
+-	gchar procpath[64];
+ 
+ 	if (!procman_read_stat (info->pid, &state, &ppid, &utime, &stime, &starttime, &nice,
+ 	                        procdata->col_visible[COL_WCHAN] ? wchan : NULL, sizeof wchan))
+@@ -736,11 +734,6 @@
+ 	info->status = procman_state_from_char (state);
+ 	rtime = utime + stime;   /* 时钟滴答（1/100s），与 libgtop rtime 同单位 */
+ 
+-	/* uid：/proc/<pid> 目录 stat（便宜，非文件读） */
+-	g_snprintf (procpath, sizeof procpath, "/proc/%d", (int) info->pid);
+-	if (stat (procpath, &st) == 0)
+-		info->set_user (st.st_uid);
+-
+ 	if (procdata->col_visible[COL_WCHAN])
+ 		g_strlcpy (info->wchan, wchan, sizeof info->wchan);
+ 
+@@ -774,6 +767,7 @@
+ 	gchar** arguments;
+ 
+ 	glibtop_get_proc_state (&procstate, pid);
++	info->set_user (procstate.uid);   /* 2026-12-16 #1: uid 静态，仅构造时设一次 */
+ 	glibtop_get_proc_time (&proctime, pid);
+ 	arguments = glibtop_get_proc_argv (&procargs, pid, 0);
+ 
+@@ -920,8 +914,23 @@
+ 	}
+ 
+ 
+-	for (ProcInfo::Iterator it(ProcInfo::begin()); it != ProcInfo::end(); ++it)
+-		update_info_mutable_cols(it->second);
++	/* 2026-12-16 #3: 批量排序——刷新期间临时取消排序（避免每行 row-changed 触发 GtkTreeModelSort 的 O(N) 重排），末尾重排一次 O(N log N) */
++	{
++		GtkTreeModel *sm = gtk_tree_view_get_model (GTK_TREE_VIEW (procdata->tree));
++		gint sc = 0; GtkSortType so = GTK_SORT_ASCENDING;
++		gboolean sorted = gtk_tree_sortable_get_sort_column_id (GTK_TREE_SORTABLE (sm), &sc, &so)
++		                  && sc != GTK_TREE_SORTABLE_UNSORTED_SORT_COLUMN_ID;
++		if (sorted)
++			{
++				/* 关键：UNSORTED 不会重置 default_sort_func（row_changed 仍会 O(N) 重排）；先清 default_sort_func 才能真正透传 */
++				gtk_tree_sortable_set_default_sort_func (GTK_TREE_SORTABLE (sm), NULL, NULL, NULL);
++				gtk_tree_sortable_set_sort_column_id (GTK_TREE_SORTABLE (sm), GTK_TREE_SORTABLE_UNSORTED_SORT_COLUMN_ID, so);
++			}
++		for (ProcInfo::Iterator it(ProcInfo::begin()); it != ProcInfo::end(); ++it)
++			update_info_mutable_cols(it->second);
++		if (sorted)
++			gtk_tree_sortable_set_sort_column_id (GTK_TREE_SORTABLE (sm), sc, so);
++	}
+ }
+ 
+ 
