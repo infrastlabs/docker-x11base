@@ -4,6 +4,7 @@
 
 - 一、hdmi-desktop真机实测-优化
   - 1、gnome-system-monitor (gsm) CPU 占用分析与优化
+  - 2、xfce-disp-settings 屏幕配置持久化
 
 ## 一、hdmi-desktop真机实测-优化
 
@@ -432,3 +433,166 @@ apps/procman/disks_interval=i:10000
 | Xvnc | 1.3%（delta 20） | **0.73%（delta 11）** |
 
 即：CPU 列排序（变化列，触发 O(N²) 重排）场景下，gsm CPU **降约 2×**（3.3%→1.67%），Xvnc 随之降（1.3%→0.73%）。mem 排序（静态列）本就 ~0.7%。
+
+### 2、xfce-disp-settings 屏幕配置持久化（2026-12-16）
+
+#### 2.1、需求原文 + 答复（方案与改动量 + 拍板）
+
+##### 2.1.1、需求原文
+
+xfce-disp-settings 这个程序改造之后免 xfsettingsd 依赖，已经可以直接调整屏幕布局跟分辨率了。也引出一个新的问题：它的设定配置应该是没有落盘存储的，导致重启之后又回到默认的分辨率。
+
+有个实现思路：
+1. apply 生效并且确认框确认之后，把屏幕配置信息保存为一个文本文件，比如多屏幕的各个屏幕的分辨率、屏幕之间的排布关系等。
+2. 程序的 `bin/display-restore`（这么一个脚本）解析那个文本参数，调用 xrandr，执行之后实现屏幕上次配置的还原。这样容器重启或者机器重启之后自动就能够还原设定了。
+
+要求：细化方案，评估代码改动量，只回复不开工先。
+
+##### 2.1.2、答复（方案 + 改动量）
+
+看完 xfce4-settings-4.12.4 的 display-settings 源码（`xfce-randr.c` + `main.c`）。方案如下（只答复，不开工）。
+
+###### 2.1.2.1、现状（已确认）
+- `xfce_randr_apply_native()` 已能直接 `XRRSetCrtcConfig` + `XRRSetScreenSize`（免 xfsettingsd/xfconf），apply 生效没问题。
+- `xfce_randr_save_output()` 本来负责"存配置"，但免 xfconf 改造后它成了 **no-op**（不落盘）→ 重启回默认分辨率。
+- 它本要存的字段很全：per-output 的 **name / Active / Resolution(WxH) / RefreshRate / Rotation(度) / Reflection / Primary / Position(X,Y)**——正好是还原要的全部信息。
+- apply 有两个入口：`display_setting_apply()`（Apply 按钮，**无确认框**，有 `TODO: Restore Confirmation Dialog`）+ `main.c:1116-1126` 的"变更→apply→10s 确认→否则回滚"流程。
+
+###### 2.1.2.2、方案细化
+
+**1、C 侧：把 no-op 的 save_output 换成"写文本文件"**
+新增 `xfce_randr_save_to_file(XfceRandr*, const gchar *path)`（照 `save_output` 抄字段，`g_key_file` 或纯文本写出，**不碰 xfconf**）。在**确认成功后**调用：
+- `display_setting_apply()`：`xfce_randr_apply()` 之后调一次；
+- `main.c:1116-1126`：`if (!display_setting_timed_confirmation(...))` 的 **else 分支**（用户确认保留）调一次；回滚分支不写。
+- 文件路径给个常量（如 `/etc/xfce4/display.conf` 或可配）。
+
+**文件格式建议（每行一个 output，空格分隔，脚本好解析）：**
+```
+# name        active  mode        rate   rotate  reflect  primary  x     y
+HDMI-1        1       1920x1080   60.00  normal  0        1        0     0
+DP-1          1       1280x1024   75.00  normal  0        0        1920  0
+```
+（镜像 = 两 output 的 mode+pos 相同，天然覆盖；rotation 用 normal/left/right/inverted，reflect 0/X/Y/XY。）
+
+**2、`bin/display-restore` 脚本（shell，~100 行）**
+```
+读 /etc/xfce4/display.conf → 逐行拼 xrandr：
+  --output <name> --mode <WxH> [--rate <r>] [--rotate <rot>] [--reflect <refl>] [--primary] --pos <x>x<y>
+  active=0 → --output <name> --off
+末尾 --fb <maxW>x<maxH>（由各 output pos+mode 算）
+无配置文件 → 直接 exit 0
+```
+
+**3、启动自动还原**
+把 `display-restore` 加进 **X 会话启动**（rootfs-v3-dbg 是 openbox-autostart / 会话脚本；要在 X 起来之后、WM 之后跑）。容器/机器重启 → 自动 `xrandr` 还原上次配置。
+
+###### 2.1.2.3、代码改动量评估
+| 块 | 内容 | 行数 |
+|---|---|---|
+| C：`xfce_randr_save_to_file` + 头文件声明 | 照 save_output 抄字段写文件 | ~60-70 |
+| C：两个 hook 调用（apply 按钮 + 确认成功分支） | 各 1 行 + 路径常量 | ~8-10 |
+| `bin/display-restore` 脚本 | 解析 + xrandr + fb 计算 | ~90-110 |
+| 启动集成 | openbox-autostart/会话脚本加一行 | ~5 |
+| 落仓（patch 改 xfce4settings-xfconf-free.patch 或新增 `xfce4settings-display-persist.patch` + build.sh 钩子） | | ~10 |
+| 文档 | 方案 + 验证 | ~40 |
+| **合计** | | **~220 行** |
+
+###### 2.1.2.4、几个要你拍板的点
+1. **配置文件路径**：容器内 `/etc/xfce4/display.conf`（随容器重启存活；**容器 recreate 会丢**）还是挂载卷（如 `/_ext/...` 下，跨 recreate 存活）？
+2. **持久化落点**：改现有 `xfce4settings-xfconf-free.patch`（同文件），还是**新增独立 patch**（我倾向新增，职责清晰）？
+3. **rate/rotation/reflect**：是否都要还原（一般 rate + rotation + primary + pos 就够；reflect 很少用）。
+4. **单屏/无多屏**：脚本无配置文件时 no-op（保持 X 默认）——可接受吧？
+
+要我按这个开工就说一声（我按"新增独立 patch + 路径走可配 + rate/rotation/primary/pos 全还原"先做）。
+
+##### 2.1.3、用户拍板（4 点）
+
+1. 配置文件路径：**用户目录 `~/.config/xfce4/display.conf`**。
+2. 落点：**新增独立 patch**（不动现有 xfconf-free patch）。
+3. 还原字段：**rate / rotation / reflect / primary / pos 全部都要**。
+4. 匹配策略：
+   - **4a**：无配置文件 → 用 X 默认；单屏 + 有单屏配置 → 也对应还原。
+   - **4b**：双屏/多屏配置、但只接了一个屏 → 该屏的 **x/y 起始坐标取最前（最小）**，其他参数不变，也做还原。
+   - **4c**：多屏配置（如三个屏）、但只接了其中部分（如两个）→ **用 X 默认，不做还原**。
+
+#### 2.2、实现与验证（2026-12-16 20:50）
+
+##### 2.2.1、落地内容（3 个提交）
+
+| 文件 | 内容 |
+|---|---|
+| `compile/src/v-xfce4/xfce4settings-display-persist.patch`（新增） | `xfce_randr_save_to_file()` 写 `~/.config/xfce4/display.conf`（`name active mode rate rotate reflect primary x y`）；`main.c` 加 `xds_save_display_config()` 及 **7 处 hook**（Apply 确认框确认分支、output 开关确认分支、primary 切换、单屏 1/2、镜像、扩展） |
+| `compile/src/v-xfce4/display-restore`（新增，shell 4.4K） | 解析 conf → 拼 `xrandr`；含 4a/4b/4c 三策略；X 未就绪最多重试 10s |
+| `compile/src/v-xfce4/build.sh` | 接入 display-persist patch（`grep xfce_randr_save_to_file` 幂等判重）+ 安装 `bin/display-restore` |
+
+**启动集成不做**（2026-12-16 用户：到时候我自己搞）。
+
+##### 2.2.2、构建验证（builder-thunar2，全新解压源码）
+
+`rm -rf /tmp/xfce-build/xfce4-settings-4.12.4` 后跑 `TARGETPATH=/usr/local/static/xfce4 sh /src/v-xfce4/build.sh xfce4settings`：三个 patch（gtkbuilder / xfconf-free / display-persist）全部干净应用，静态链接 OK，`xx-verify --static` 通过，`strings` 含 `display.conf`，`bin/` 下有 `display-restore`。
+
+##### 2.2.3、实跑验证（rootfs-v3-dbg 新容器 + Xvnc `:12`）
+
+| 链路 | 结果 |
+|---|---|
+| GUI 改分辨率 → Apply → 确认框 Keep | `~/.config/xfce4/display.conf` 生成，内容 `VNC-0 1 1280x800 60.00 normal 0 1 0 0` ✅ |
+| `xrandr` 改回 1024x768 → 跑 `display-restore` | 恢复到 **1280x800** ✅（日志 `restored from ... (1280x800)`） |
+
+**GUI 自动化关键（复用 `11280955-cross-check01.md` 1.3/1.4 的做法，别再估坐标）**：
+
+- **坐标一律用宿主 `tesseract` OCR 出 TSV 包围盒**（`tesseract shot.png out --psm 6 tsv` → `$7/$8/$9/$10` + 文本），不要按比例估推——本次估推点到了 Rotation 行（y≈620），真实 Resolution combo 在 y≈517。
+- 窗口用 `xdotool windowfocus <id>`（**不是** `windowactivate`，openbox 无 `_NET_ACTIVE_WINDOW`）；点击须 XTEST 真实鼠标（`mousemove x y click 1`）。
+- 截图落 `/_ext/tmp/` 共享目录，宿主 OCR；容器内无 python3/PIL 也能做（本机 hdmi 容器有，rootfs 没有）。
+
+
+#### 2.3、配置文件细节问答：路径/内容、目录创建、写入失败（2026-12-16 21:54）
+
+##### 2.3.1、用户提问原文
+
+1. 配置文件的路径是啥？配置的内容又是啥？
+2. 写配置文件的时候，如果上层目录没有，是否会创建？
+3. 如果写入失败是怎么处理？是否有失败提示？失败的时候是否还让分辨率生效呢？
+
+##### 2.3.2、答复（完整）
+
+**1、路径与内容**
+
+路径：`$XDG_CONFIG_HOME/xfce4/display.conf`，未设 `XDG_CONFIG_HOME` 时即 **`~/.config/xfce4/display.conf`**（`g_get_user_config_dir()` + `"xfce4"` + `"display.conf"`，patch:152-154）。
+
+内容（纯文本，空格分隔，每行一个 output；首行注释）：
+
+```
+# name active mode rate rotate reflect primary x y
+VNC-0 1 1280x800 60.00 normal 0 1 0 0
+```
+
+| 字段 | 含义 |
+|---|---|
+| name | RandR output 名（如 `VNC-0` / `HDMI-1`） |
+| active | 1=启用；0=关闭（关闭时 mode 写 `-`、rate `0.00`） |
+| mode | `宽x高`（当前选中的 mode，非旋转后尺寸） |
+| rate | 刷新率，两位小数 |
+| rotate | `normal` / `left` / `inverted` / `right` |
+| reflect | `0` / `x` / `y` / `xy` |
+| primary | 1=主屏 |
+| x y | crtc 位置（原始值，还原时脚本统一按最小 x/y 归零） |
+
+多屏就是多行（每行一个 output，顺序同 RandR 枚举）。
+
+**2、上层目录不存在会不会创建**
+
+会。`g_mkdir_with_parents(dir, 0755)`（patch:153）——`~/.config/xfce4` 整条路径缺哪层建哪层（连 `~/.config` 本身没有也会建）。
+
+**3、写入失败怎么处理**
+
+当前实现只打日志，不做任何 UI 提示，且不影响分辨率生效：
+
+- `xfce_randr_save_to_file()` 用 `g_file_set_contents()`，失败返回 `FALSE` 并 `g_warning("Unable to save display configuration to %s", path)`（patch:85-86）；
+- `main.c` 的 `xds_save_display_config()` 再补一句 `g_printerr("xds: failed to persist display config to %s\n", path)`（patch:157）；
+- 两条都只进 **stderr**（容器里进 tinylog/启动日志），没有弹窗。
+
+分辨率是否生效：是，照常生效。执行顺序是「`xfce_randr_apply_native()` 先改屏 → 10 秒确认框 → 用户点 Keep 才落盘」，落盘失败只意味着"下次重启还原不了"，本次改的屏不受影响，也不会回退。
+
+失败场景主要是：磁盘满、目录/文件权限（如属主不是当前用户）、只读挂载。`g_file_set_contents` 是"写临时文件 + rename"语义，不会留下半截文件。
+
+**结论**：现有行为已满足需要，不做额外增强（2026-12-16 用户拍板：暂不用额外处理）。可选的后续增强（未做）：① 失败时弹 `xfce_dialog_show_warning`；② 目录不可写时回退 `$XDG_RUNTIME_DIR` 或 `/tmp` 并提示"重启后不保留"。
