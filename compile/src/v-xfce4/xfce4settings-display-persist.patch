@@ -1,0 +1,208 @@
+--- a/dialogs/display-settings/xfce-randr.c
++++ b/dialogs/display-settings/xfce-randr.c
+@@ -407,6 +407,91 @@
+ }
+ 
+ 
++/* xfconf-free: 屏幕配置落盘（免 xfconf 持久化）。
++ * 把当前 randr 状态写成纯文本（每行一个 output，空格分隔，display-restore 脚本解析）：
++ *   # name active mode rate rotate reflect primary x y
++ *   HDMI-1 1 1920x1080 60.00 normal 0 1 0 0
++ * 仅在用户确认保留配置后由 main.c 调用（回滚分支不写）。 */
++static const gchar *
++xds_rotation_name (Rotation rotation)
++{
++    switch (rotation & XFCE_RANDR_ROTATIONS_MASK)
++    {
++        case RR_Rotate_90:  return "left";
++        case RR_Rotate_180: return "inverted";
++        case RR_Rotate_270: return "right";
++        default:            return "normal";
++    }
++}
++
++static const gchar *
++xds_reflection_name (Rotation rotation)
++{
++    switch (rotation & XFCE_RANDR_REFLECTIONS_MASK)
++    {
++        case RR_Reflect_X:                return "x";
++        case RR_Reflect_Y:                return "y";
++        case RR_Reflect_X | RR_Reflect_Y: return "xy";
++        default:                          return "0";
++    }
++}
++
++gboolean
++xfce_randr_save_to_file (XfceRandr   *randr,
++                         const gchar *path)
++{
++    GString *buf;
++    guint    m;
++    gboolean ok;
++
++    g_return_val_if_fail (randr != NULL, FALSE);
++    g_return_val_if_fail (path != NULL && *path != '\0', FALSE);
++    if (G_UNLIKELY (randr->priv == NULL || randr->priv->output_info == NULL))
++        return FALSE;
++
++    buf = g_string_new ("# name active mode rate rotate reflect primary x y\n");
++    for (m = 0; m < randr->noutput; m++)
++    {
++        const XfceRRMode *md = NULL;
++        const gchar      *name;
++        gchar            *mode_str;
++
++        if (G_UNLIKELY (randr->priv->output_info[m] == NULL))
++            continue;
++        name = randr->priv->output_info[m]->name;
++        if (randr->mode[m] != None)
++            md = xfce_randr_find_mode_by_id (randr, m, randr->mode[m]);
++
++        if (md != NULL)
++        {
++            mode_str = g_strdup_printf ("%ux%u", md->width, md->height);
++            g_string_append_printf (buf, "%s 1 %s %.2f %s %s %d %d %d\n",
++                                    name, mode_str, md->rate,
++                                    xds_rotation_name (randr->rotation[m]),
++                                    xds_reflection_name (randr->rotation[m]),
++                                    randr->status[m] == XFCE_OUTPUT_STATUS_PRIMARY ? 1 : 0,
++                                    randr->position[m].x, randr->position[m].y);
++            g_free (mode_str);
++        }
++        else
++        {
++            g_string_append_printf (buf, "%s 0 - 0.00 %s %s %d %d %d\n",
++                                    name,
++                                    xds_rotation_name (randr->rotation[m]),
++                                    xds_reflection_name (randr->rotation[m]),
++                                    randr->status[m] == XFCE_OUTPUT_STATUS_PRIMARY ? 1 : 0,
++                                    randr->position[m].x, randr->position[m].y);
++        }
++    }
++
++    ok = g_file_set_contents (path, buf->str, -1, NULL);
++    if (!ok)
++        g_warning ("Unable to save display configuration to %s", path);
++    g_string_free (buf, TRUE);
++    return ok;
++}
++
++
+ 
+ typedef struct
+ {
+--- a/dialogs/display-settings/xfce-randr.h
++++ b/dialogs/display-settings/xfce-randr.h
+@@ -123,6 +123,10 @@
+ void              xfce_randr_apply           (XfceRandr        *randr,
+                                               const gchar      *scheme,
+                                               XfconfChannel    *channel);
++
++/* xfconf-free: 屏幕配置落盘（纯文本，display-restore 脚本解析还原） */
++gboolean          xfce_randr_save_to_file    (XfceRandr        *randr,
++                                              const gchar      *path);
+ gboolean          xfce_randr_save_old_config   (XfceRandr        *randr);
+ gboolean          xfce_randr_revert_old_config (XfceRandr        *randr);
+ 
+--- a/dialogs/display-settings/main.c
++++ b/dialogs/display-settings/main.c
+@@ -198,6 +198,8 @@
+ 
+ static void display_setting_mirror_displays_populate         (GtkBuilder *builder);
+ 
++static void xds_save_display_config                          (void);
++
+ static void
+ display_settings_changed (void)
+ {
+@@ -1075,6 +1077,7 @@
+ 
+     /* Apply the changes */
+     xfce_randr_apply (xfce_randr, "Default", display_channel);
++    xds_save_display_config ();   /* xfconf-free: 快速开关同样落盘 */
+ }
+ 
+ static void
+@@ -1149,7 +1152,9 @@
+     foo_scroll_area_invalidate (FOO_SCROLL_AREA (randr_gui_area));
+ 
+     /* Ask user confirmation */
+-    if (!display_setting_timed_confirmation (builder))
++    if (display_setting_timed_confirmation (builder))
++        xds_save_display_config ();   /* xfconf-free: 确认后落盘 */
++    else
+     {
+         xfce_randr->mode[active_output] = old_mode;
+         xfce_randr_save_output (xfce_randr, "Default", display_channel, active_output);
+@@ -1338,6 +1343,27 @@
+     set_display_popups_visible (show_popups);
+ }
+ 
++/* xfconf-free: 屏幕配置持久化——写 ~/.config/xfce4/display.conf（纯文本），
++ * 由 bin/display-restore 脚本在会话启动时解析还原（免 xfsettingsd/xfconf）。 */
++static void
++xds_save_display_config (void)
++{
++    gchar *dir, *path;
++
++    if (G_UNLIKELY (xfce_randr == NULL))
++        return;
++
++    dir  = g_build_filename (g_get_user_config_dir (), "xfce4", NULL);
++    g_mkdir_with_parents (dir, 0755);
++    path = g_build_filename (dir, "display.conf", NULL);
++
++    if (!xfce_randr_save_to_file (xfce_randr, path))
++        g_printerr ("xds: failed to persist display config to %s\n", path);
++
++    g_free (path);
++    g_free (dir);
++}
++
+ static gboolean
+ xds_show_confirmation_dialog (gpointer data)
+ {
+@@ -1352,7 +1378,9 @@
+         return FALSE;
+     }
+     /* 10 秒确认框：确认（Keep）保留；超时/选 Restore → 用内存旧配置回退（4.20 机制） */
+-    if (!display_setting_timed_confirmation (builder))
++    if (display_setting_timed_confirmation (builder))
++        xds_save_display_config ();   /* xfconf-free: 确认后落盘 */
++    else
+         xfce_randr_revert_old_config (xfce_randr);
+     return FALSE;
+ }
+@@ -1482,6 +1510,7 @@
+     xfce_randr_save_output (xfce_randr, "Default", display_channel, 0);
+     xfce_randr_save_output (xfce_randr, "Default", display_channel, 1);
+     xfce_randr_apply (xfce_randr, "Default", display_channel);
++    xds_save_display_config ();   /* xfconf-free: 快速开关同样落盘 */
+ 
+     gtk_widget_set_sensitive (GTK_WIDGET(buttons), TRUE);
+ }
+@@ -1512,6 +1541,7 @@
+     xfce_randr_save_output (xfce_randr, "Default", display_channel, 0);
+     xfce_randr_save_output (xfce_randr, "Default", display_channel, 1);
+     xfce_randr_apply (xfce_randr, "Default", display_channel);
++    xds_save_display_config ();   /* xfconf-free: 快速开关同样落盘 */
+ 
+     gtk_widget_set_sensitive (GTK_WIDGET(buttons), TRUE);
+ }
+@@ -1555,6 +1585,7 @@
+ 
+     /* Apply all changes */
+     xfce_randr_apply (xfce_randr, "Default", display_channel);
++    xds_save_display_config ();   /* xfconf-free: 镜像/扩展模式同样落盘 */
+ 
+     gtk_widget_set_sensitive (GTK_WIDGET(buttons), TRUE);
+ }
+@@ -1603,6 +1634,7 @@
+ 
+     /* Apply all changes */
+     xfce_randr_apply (xfce_randr, "Default", display_channel);
++    xds_save_display_config ();   /* xfconf-free: 镜像/扩展模式同样落盘 */
+ 
+     gtk_widget_set_sensitive (GTK_WIDGET (buttons), TRUE);
+ }
