@@ -127,6 +127,15 @@ function xfce4settings(){
     patch -p1 -d $SRC < "$PATCH_DIR/xfce4settings-xfconf-free.patch" || { log "XFCONF-FREE PATCH FAILED"; exit 1; }
   fi
 
+  # display-persist：屏幕配置落盘（确认 Apply 后写 ~/.config/xfce4/display.conf），
+  # 配合 bin/display-restore 脚本在会话启动时 xrandr 还原（2026-12-16，新独立 patch）。
+  if grep -q "xfce_randr_save_to_file" $SRC/dialogs/display-settings/xfce-randr.c; then
+    log "display-persist patch already applied"
+  else
+    log "Apply display-persist patch..."
+    patch -p1 -d $SRC < "$PATCH_DIR/xfce4settings-display-persist.patch" || { log "DISPLAY-PERSIST PATCH FAILED"; exit 1; }
+  fi
+
   log "Configure..."
   cd $SRC
   ./configure --prefix=$TARGETPATH --enable-static --disable-shared \
@@ -169,6 +178,12 @@ function xfce4settings(){
   }
 
   link_bin dialogs/display-settings xfce4-display-settings $OBJS
+
+  # display-restore：屏幕配置还原脚本（shell，读 ~/.config/xfce4/display.conf → xrandr）
+  # 与 C 侧 xfce_randr_save_to_file 配对；会话启动时由 autostart 调用（2026-12-16）。
+  cp -f "$PATCH_DIR/display-restore" $TARGETPATH/bin/display-restore || { log "INSTALL display-restore FAILED"; exit 1; }
+  chmod +x $TARGETPATH/bin/display-restore
+  log "OK: display-restore (shell script)"
   # 其余 9 个二进制 link_bin 屏蔽（注释保留不删，需要时取消注释）：
   # link_bin xfsettingsd xfsettingsd \
   #   xfsettingsd-main.o xfsettingsd-accessibility.o xfsettingsd-debug.o xfsettingsd-clipboard-manager.o \
