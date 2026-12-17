@@ -443,6 +443,23 @@ RUN mkdir -p $TARGETPATH; \
   \
   find ${TARGETPATH} /usr/local/static/thunar /usr/local/static/ristretto -type f 2>/dev/null |grep -E "/bin|/sbin" |sort |head -3;
 
+# Build v-bulkrename (thunar bulk-rename 剥离的独立程序；GTK2 静态，免 xfce/exo 依赖)
+# 构建流程: 下载 Thunar-1.6.18 → 应用 v-xfce4 的 6 个 thunar 补丁 → 应用 standalone 补丁
+#   → compat 层编译 + xx-clang 静态链（只链 gtk2/glib/gio/pcre/rsvg/exif）
+# 产物: bin/bulk-rename + share/locale/*/LC_MESSAGES/Thunar.mo(61 语言) + share/applications/bulk-rename.desktop(60 语言 Name[])
+FROM --platform=$BUILDPLATFORM base AS bulkrename
+ARG TARGETPLATFORM
+ARG COMPILE_BULKRENAME="yes"
+ENV \
+  TARGETPATH=/usr/local/static/bulk-rename
+RUN mkdir -p $TARGETPATH; \
+  test "yes" != "$COMPILE_BULKRENAME" && exit 0 || echo doMake; \
+  sh /src/v-bulkrename/build.sh bulkrename; \
+  # test -x $TARGETPATH/bin/bulk-rename || { echo "BULKRENAME FAIL: bin/bulk-rename missing"; exit 1; }; \
+  # test -f $TARGETPATH/share/locale/zh_CN/LC_MESSAGES/Thunar.mo || { echo "BULKRENAME FAIL: zh_CN locale missing"; exit 1; }; \
+  # test -f $TARGETPATH/share/applications/bulk-rename.desktop || { echo "BULKRENAME FAIL: desktop missing"; exit 1; }; \
+  find ${TARGETPATH} -type f |grep -E "/bin/|/applications/" |sort |head -3;
+
 # Build geany
 FROM --platform=$BUILDPLATFORM base AS geany
 ARG TARGETPLATFORM
@@ -647,6 +664,7 @@ COPY --from=sysmonitor ${STATIC} /tmp${STATIC}
 COPY --from=lxde ${STATIC} /tmp${STATIC}
 COPY --from=pcmanfm ${STATIC} /tmp${STATIC}
 COPY --from=xfce4 ${STATIC} /tmp${STATIC}
+COPY --from=bulkrename ${STATIC} /tmp${STATIC}
 COPY --from=geany ${STATIC} /tmp${STATIC}
 COPY --from=engrampa ${STATIC} /tmp${STATIC}
 COPY --from=gpicview ${STATIC} /tmp${STATIC}
