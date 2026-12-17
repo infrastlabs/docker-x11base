@@ -1,0 +1,285 @@
+--- a/plugins/thunar-sbr/thunar-sbr-enum-types.c
++++ b/plugins/thunar-sbr/thunar-sbr-enum-types.c
+@@ -85,9 +85,12 @@
+ 
+ 
+ 
++/* bulk-rename standalone: 无 thunarx plugin，直接静态注册枚举 */
+ void
+ thunar_sbr_register_enum_types (ThunarxProviderPlugin *plugin)
+ {
++  (void) plugin;
++
+   static const GEnumValue case_renamer_mode_values[] =
+   {
+     { THUNAR_SBR_CASE_RENAMER_MODE_LOWER,    "THUNAR_SBR_CASE_RENAMER_MODE_LOWER",    N_ ("lowercase"),     },
+@@ -141,12 +144,12 @@
+     { 0,                           NULL,                         NULL,                      },
+   };
+ 
+-  case_renamer_mode_type = thunarx_provider_plugin_register_enum (plugin, "ThunarSbrCaseRenamerMode", case_renamer_mode_values);
+-  insert_mode_type = thunarx_provider_plugin_register_enum (plugin, "ThunarSbrInsertMode", insert_mode_values);
+-  number_mode_type = thunarx_provider_plugin_register_enum (plugin, "ThunarSbrNumberMode", number_mode_values);
+-  offset_mode_type = thunarx_provider_plugin_register_enum (plugin, "ThunarSbrOffsetMode", offset_mode_values);
+-  text_mode_type = thunarx_provider_plugin_register_enum (plugin, "ThunarSbrTextMode", text_mode_values);
+-  date_mode_type = thunarx_provider_plugin_register_enum (plugin, "ThunarSbrDateMode", date_mode_values);
++  case_renamer_mode_type = g_enum_register_static ("ThunarSbrCaseRenamerMode", case_renamer_mode_values);
++  insert_mode_type = g_enum_register_static ("ThunarSbrInsertMode", insert_mode_values);
++  number_mode_type = g_enum_register_static ("ThunarSbrNumberMode", number_mode_values);
++  offset_mode_type = g_enum_register_static ("ThunarSbrOffsetMode", offset_mode_values);
++  text_mode_type = g_enum_register_static ("ThunarSbrTextMode", text_mode_values);
++  date_mode_type = g_enum_register_static ("ThunarSbrDateMode", date_mode_values);
+ }
+ 
+ 
+--- a/plugins/thunar-sbr/thunar-sbr-provider.c
++++ b/plugins/thunar-sbr/thunar-sbr-provider.c
+@@ -49,11 +49,11 @@
+ 
+ 
+ 
+-THUNARX_DEFINE_TYPE_WITH_CODE (ThunarSbrProvider,
+-                               thunar_sbr_provider,
+-                               G_TYPE_OBJECT,
+-                               THUNARX_IMPLEMENT_INTERFACE (THUNARX_TYPE_RENAMER_PROVIDER,
+-                                                            thunar_sbr_provider_renamer_provider_init));
++/* bulk-rename standalone: 直接用 GLib 宏（THUNARX 的 WITH_CODE 会二次预展开
++ * 带逗号的 IMPLEMENT_INTERFACE 实参，clang 报 too many arguments）。 */
++G_DEFINE_TYPE_WITH_CODE (ThunarSbrProvider, thunar_sbr_provider, G_TYPE_OBJECT,
++                         G_IMPLEMENT_INTERFACE (THUNARX_TYPE_RENAMER_PROVIDER,
++                                                thunar_sbr_provider_renamer_provider_init))
+ 
+ 
+ 
+--- a/thunar/thunar-renamer-dialog.c
++++ b/thunar/thunar-renamer-dialog.c
+@@ -28,15 +28,11 @@
+ #include <string.h>
+ #endif
+ 
+-#include <libxfce4ui/libxfce4ui.h>
++/* bulk-rename standalone: 上游 thunar 主程序内部依赖由 compat 层提供 */
++#include <glib/gi18n.h>
++#include <br-compat.h>
+ 
+ #include <thunar/thunar-abstract-dialog.h>
+-#include <thunar/thunar-application.h>
+-#include <thunar/thunar-dialogs.h>
+-#include <thunar/thunar-gtk-extensions.h>
+-#include <thunar/thunar-icon-factory.h>
+-#include <thunar/thunar-icon-renderer.h>
+-#include <thunar/thunar-launcher.h>
+ #include <thunar/thunar-private.h>
+ #include <thunar/thunar-properties-dialog.h>
+ #include <thunar/thunar-renamer-dialog.h>
+@@ -152,13 +147,8 @@
+ {
+   ThunarAbstractDialog __parent__;
+ 
+-  /* need to grab a reference on the icon factory for the standalone version */
+-  ThunarIconFactory   *icon_factory;
+-
+   ThunarRenamerModel  *model;
+ 
+-  ThunarLauncher      *launcher;
+-
+   GtkActionGroup      *action_group;
+   GtkUIManager        *ui_manager;
+ 
+@@ -228,10 +218,6 @@
+   gobject_class->get_property = thunar_renamer_dialog_get_property;
+   gobject_class->set_property = thunar_renamer_dialog_set_property;
+ 
+-  gtkwidget_class = GTK_WIDGET_CLASS (klass);
+-  gtkwidget_class->realize = thunar_renamer_dialog_realize;
+-  gtkwidget_class->unrealize = thunar_renamer_dialog_unrealize;
+-
+   gtkdialog_class = GTK_DIALOG_CLASS (klass);
+   gtkdialog_class->response = thunar_renamer_dialog_response;
+ 
+@@ -403,12 +389,6 @@
+   accel_group = gtk_ui_manager_get_accel_group (renamer_dialog->ui_manager);
+   gtk_window_add_accel_group (GTK_WINDOW (renamer_dialog), accel_group);
+ 
+-  /* setup the launcher support for this dialog */
+-  renamer_dialog->launcher = thunar_launcher_new ();
+-  thunar_launcher_set_widget (renamer_dialog->launcher, GTK_WIDGET (renamer_dialog));
+-  thunar_component_set_ui_manager (THUNAR_COMPONENT (renamer_dialog->launcher), renamer_dialog->ui_manager);
+-  exo_binding_new (G_OBJECT (renamer_dialog), "selected-files", G_OBJECT (renamer_dialog->launcher), "selected-files");
+-
+   /* add a compact custom toolbar (plain buttons) to the dialog */
+   {
+     GtkIconSize  icon_size = gtk_icon_size_register ("thunar-renamer-toolbar", 14, 14);
+@@ -704,9 +684,6 @@
+   /* reset the "current-directory" property */
+   thunar_renamer_dialog_set_current_directory (renamer_dialog, NULL);
+ 
+-  /* reset the widget for the launcher support */
+-  thunar_launcher_set_widget (renamer_dialog->launcher, NULL);
+-
+   (*G_OBJECT_CLASS (thunar_renamer_dialog_parent_class)->dispose) (object);
+ }
+ 
+@@ -717,9 +694,6 @@
+ {
+   ThunarRenamerDialog *renamer_dialog = THUNAR_RENAMER_DIALOG (object);
+ 
+-  /* release the launcher support */
+-  g_object_unref (G_OBJECT (renamer_dialog->launcher));
+-
+   /* release the action group and the ui manager */
+   g_object_unref (G_OBJECT (renamer_dialog->action_group));
+   g_object_unref (G_OBJECT (renamer_dialog->ui_manager));
+@@ -792,37 +766,6 @@
+ 
+ 
+ static void
+-thunar_renamer_dialog_realize (GtkWidget *widget)
+-{
+-  ThunarRenamerDialog *renamer_dialog = THUNAR_RENAMER_DIALOG (widget);
+-  GtkIconTheme        *icon_theme;
+-
+-  /* realize the widget */
+-  (*GTK_WIDGET_CLASS (thunar_renamer_dialog_parent_class)->realize) (widget);
+-
+-  /* grab a reference on the icon factory for the screen */
+-  icon_theme = gtk_icon_theme_get_for_screen (gtk_widget_get_screen (widget));
+-  renamer_dialog->icon_factory = thunar_icon_factory_get_for_icon_theme (icon_theme);
+-}
+-
+-
+-
+-static void
+-thunar_renamer_dialog_unrealize (GtkWidget *widget)
+-{
+-  ThunarRenamerDialog *renamer_dialog = THUNAR_RENAMER_DIALOG (widget);
+-
+-  /* release the reference on the icon factory */
+-  g_object_unref (G_OBJECT (renamer_dialog->icon_factory));
+-  renamer_dialog->icon_factory = NULL;
+-
+-  /* unrealize the dialog */
+-  (*GTK_WIDGET_CLASS (thunar_renamer_dialog_parent_class)->unrealize) (widget);
+-}
+-
+-
+-
+-static void
+ thunar_renamer_dialog_response (GtkDialog *dialog,
+                                 gint       response)
+ {
+@@ -1767,7 +1710,7 @@
+                                      n_selected_files),
+                 NULL);
+ 
+-  /* the "Properties" action is only sensitive if we have exactly one selected file */
++  /* the "Properties" action is only sensitive if we have at least one selected file */
+   action = gtk_action_group_get_action (renamer_dialog->action_group, "properties");
+   gtk_action_set_sensitive (action, n_selected_files > 0);
+ 
+@@ -1944,7 +1887,6 @@
+                             gboolean     standalone,
+                             const gchar *startup_id)
+ {
+-  ThunarApplication *application;
+   GdkScreen         *screen;
+   GtkWidget         *dialog;
+   GtkWidget         *window = NULL;
+@@ -1993,12 +1935,21 @@
+   for (lp = files; lp != NULL; lp = lp->next)
+     thunar_renamer_model_append (THUNAR_RENAMER_DIALOG (dialog)->model, lp->data);
+ 
+-  /* let the application handle the dialog */
+-  application = thunar_application_get ();
+-  thunar_application_take_window (application, GTK_WINDOW (dialog));
+-  g_object_unref (G_OBJECT (application));
+-
+-  /* display the dialog */
++  /* bulk-rename standalone: 窗口图标（2026-12-22）——gtk_window_set_default_icon_name
++   * 对 GtkDialog（g_object_new + 显式 screen）不写 _NET_WM_ICON（实测），改用窗口级
++   * gtk_window_set_icon_name；主题（如 Papirus）有 thunar 用主题的，否则回退程序自带
++   * PACKAGE_DATA_DIR "/bulkrename/icons/thunar.svg"（与 br-main.c 兜底一致）。 */
++  if (gtk_icon_theme_has_icon (gtk_icon_theme_get_for_screen (screen), "thunar"))
++    gtk_window_set_icon_name (GTK_WINDOW (dialog), "thunar");
++  else
++    gtk_window_set_icon_from_file (GTK_WINDOW (dialog),
++                                   PACKAGE_DATA_DIR "/bulkrename/icons/thunar.svg", NULL);
++
++  /* display the dialog (standalone: 无 ThunarApplication 单实例管理) */
+   gtk_widget_show (dialog);
++
++  /* bulk-rename standalone: 关闭对话框时退出 gtk_main() */
++  if (standalone)
++    g_signal_connect (dialog, "destroy", G_CALLBACK (br_standalone_dialog_destroyed), NULL);
+ }
+ 
+--- a/thunarx/thunarx.h
++++ b/thunarx/thunarx.h
+@@ -36,59 +36,14 @@
+ 
+ #undef THUNARX_INSIDE_THUNARX_H
+ 
+-#define THUNARX_DEFINE_TYPE(TN, t_n, T_P)                         THUNARX_DEFINE_TYPE_EXTENDED (TN, t_n, T_P, 0, {})
+-#define THUNARX_DEFINE_TYPE_WITH_CODE(TN, t_n, T_P, _C_)          THUNARX_DEFINE_TYPE_EXTENDED (TN, t_n, T_P, 0, _C_)
+-#define THUNARX_DEFINE_ABSTRACT_TYPE(TN, t_n, T_P)                THUNARX_DEFINE_TYPE_EXTENDED (TN, t_n, T_P, G_TYPE_FLAG_ABSTRACT, {})
+-#define THUNARX_DEFINE_ABSTRACT_TYPE_WITH_CODE(TN, t_n, T_P, _C_) THUNARX_DEFINE_TYPE_EXTENDED (TN, t_n, T_P, G_TYPE_FLAG_ABSTRACT, _C_)
++/* bulk-rename standalone: 去掉 thunarx plugin/GTypeModule 注册框架，
++ * 直接用 GLib 标准宏（上游 sbr/renamer 源码无需改动）。 */
++/* _C_ 用可变参数：THUNARX_IMPLEMENT_INTERFACE(IFACE, fn) 里的逗号
++ * 在宏实参解析前不会被拆开，故不能写成固定第 4 参数。 */
++#define THUNARX_DEFINE_TYPE(TN, t_n, T_P)                G_DEFINE_TYPE (TN, t_n, T_P)
++#define THUNARX_DEFINE_TYPE_WITH_CODE(TN, t_n, T_P, ...) G_DEFINE_TYPE_WITH_CODE (TN, t_n, T_P, __VA_ARGS__)
++#define THUNARX_DEFINE_ABSTRACT_TYPE(TN, t_n, T_P)       G_DEFINE_ABSTRACT_TYPE (TN, t_n, T_P)
+ 
+-#define THUNARX_DEFINE_TYPE_EXTENDED(TypeName, type_name, TYPE_PARENT, flags, CODE) \
+-static gpointer type_name##_parent_class = NULL; \
+-static GType    type_name##_type = G_TYPE_INVALID; \
+-\
+-static void     type_name##_init              (TypeName        *self); \
+-static void     type_name##_class_init        (TypeName##Class *klass); \
+-static void     type_name##_class_intern_init (TypeName##Class *klass) \
+-{ \
+-  type_name##_parent_class = g_type_class_peek_parent (klass); \
+-  type_name##_class_init (klass); \
+-} \
+-\
+-GType \
+-type_name##_get_type (void) \
+-{ \
+-  return type_name##_type; \
+-} \
+-\
+-void \
+-type_name##_register_type (ThunarxProviderPlugin *thunarx_define_type_plugin) \
+-{ \
+-  GType thunarx_define_type_id; \
+-  static const GTypeInfo thunarx_define_type_info = \
+-  { \
+-    sizeof (TypeName##Class), \
+-    NULL, \
+-    NULL, \
+-    (GClassInitFunc) type_name##_class_intern_init, \
+-    NULL, \
+-    NULL, \
+-    sizeof (TypeName), \
+-    0, \
+-    (GInstanceInitFunc) type_name##_init, \
+-    NULL, \
+-  }; \
+-  thunarx_define_type_id = thunarx_provider_plugin_register_type (thunarx_define_type_plugin, TYPE_PARENT, \
+-                                                                  #TypeName, &thunarx_define_type_info, flags); \
+-  { CODE ; } \
+-  type_name##_type = thunarx_define_type_id; \
+-}
+-
+-#define THUNARX_IMPLEMENT_INTERFACE(TYPE_IFACE, iface_init) \
+-{ \
+-  static const GInterfaceInfo thunarx_implement_interface_info = \
+-  { \
+-    (GInterfaceInitFunc) iface_init \
+-  }; \
+-  thunarx_provider_plugin_add_interface (thunarx_define_type_plugin, thunarx_define_type_id, TYPE_IFACE, &thunarx_implement_interface_info); \
+-}
++#define THUNARX_IMPLEMENT_INTERFACE(TYPE_IFACE, iface_init) G_IMPLEMENT_INTERFACE (TYPE_IFACE, iface_init)
+ 
+ #endif /* !__THUNARX_H__ */
