@@ -340,6 +340,32 @@ thunar 的**数据/脚本部署模式**值得 pcmanfm 对齐检查（本章 1.6/
 - **关键确认**：出厂装默认 uca.xml 在 pcmanfm **真实右键菜单**里自动出现 `Bulk Rename...`，**无需用户任何额外配置**（uca 搜索优先级：`~/.config/pcmanfm` → `~/.config/Thunar` → `/etc/xdg/...` → 装默认，用户/系统配置永远覆盖装默认）。
 - **native vs uca 辨析**：`Open in New Tab`/`Open in New Window`/`Open in Terminal` 是 **pcmanfm 原生**（注入 libfm `ph1`/`ph2` placeholder，非 uca）——**default 配置下菜单里唯一的 uca 项就是 `Bulk Rename...`**，证明注入不重复、不串扰。
 
+##### 2.3.1、订正（2026-12-17 22:57）：两项改造已整体 revert
+
+> **订正（2026-12-17 22:57）**：2.3 记载的 uca.xml 自定义动作 + `pcmanfm --bulk-rename` 两项改造**已全部撤销**，pcmanfm/libfm 回到 261211 之前的干净状态。
+
+**用户裁定（2026-12-17 22:5x）**：① bulk-rename 已改由独立程序承担（`compile/src/v-bulkrename/`，见 `docs/2026/12111830-bulk-rename-standalone.md`），pcmanfm 侧重复实现不再需要；② uca 那版**实现过于简单、不合要求**，之后再重做。
+
+**撤销范围（5 个提交，按文件单独提交）**：
+
+| 提交 | 文件 | 动作 | 内容 |
+|---|---|---|---|
+| `8537cdaf` | `compile/src/v-pcmanfm/build.sh` | 改（-13 行） | 去 libfm 段 `git apply libfm-uca.patch`、pcmanfm 段 `git apply pcmanfm-bulk-rename.patch`、装 desktop/默认 uca.xml 的 9 行块 |
+| `6beb7ec6` | `compile/src/v-pcmanfm/libfm-uca.patch` | 删（-753 行） | `fm-uca.c/h` + `fm-file-menu.c` UcaCategory 注入 |
+| `575da138` | `compile/src/v-pcmanfm/pcmanfm-bulk-rename.patch` | 删（-698 行） | `bulk-rename.c/h` + `pcmanfm.c` `--bulk-rename` 入口 |
+| `c3dfc5df` | `compile/src/v-pcmanfm/data/pcmanfm-bulk-rename.desktop` | 删（-14 行） | `Exec=pcmanfm --bulk-rename %F` 桌面入口 |
+| `b0284cdb` | `compile/src/v-pcmanfm/data/uca-bulk-rename.xml` | 删（-15 行） | 默认 uca.xml（`Bulk Rename...`，`multiple_selection`） |
+
+`data/` 目录随两个文件删空一并移除。`v-pcmanfm/` 现只剩 6 个原有补丁：`libfm-quickexec`、`libfm-hide-cdrom-usb`、`libfm-app-menu-gappinfo`、`libfm-menu-cache-stub`、`pcmanfm-staticfix`、`pcmanfm-localedir`。
+
+**验证**（构建容器 `builder-thunar2`，干净 clone 实跑 `git apply --check`）：
+
+- libfm（`fk-libfm` 1.4.1）：`libfm-quickexec` / `libfm-hide-cdrom-usb` / `libfm-app-menu-gappinfo` / `libfm-menu-cache-stub` 全部 `rc=0`
+- pcmanfm（`fk-pcmanfm` 1.4.0）：`pcmanfm-staticfix` / `pcmanfm-localedir` 全部 `rc=0`
+- `bash -n compile/src/v-pcmanfm/build.sh` 语法通过；全仓 grep `libfm-uca` / `pcmanfm-bulk-rename` / `uca-bulk-rename` 在 `compile/src/v-pcmanfm/` 下已 0 命中
+
+**注**：本节 ④⑤⑥⑦ 的修复/核查/截图记录（`Bulk Rename` 裸跑修复、hkccr 镜像核查、`v2_uca-menu-*.png` 真实右键菜单截图）作为历史结论保留不动；uca 重做时其踩坑清单（GMarkup 不支持 `<!DOCTYPE>` 需剥离、`GMarkupParser` 5 字段与首参是 `GMarkupParseContext*`、`fm_init(NULL)` 必须最先调用、GTK2-only API）仍可复用。
+
 ---
 
 ### 3、bulk-rename 剥离独立程序——复杂度分析与实现方案（2026-12-11 18:30）
