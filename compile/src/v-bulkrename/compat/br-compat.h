@@ -98,6 +98,11 @@ GtkAction *thunar_gtk_ui_manager_get_action_by_name (GtkUIManager   *ui_manager,
 /* ---------- thunar-gio-extensions ---------- */
 GList *thunar_g_file_list_new_from_string (const gchar *string);
 
+/* ---------- thunar-file-monitor（真实监控） ---------- */
+struct _ThunarFile;
+void br_file_monitor_watch_file (struct _ThunarFile *file);
+void br_thunar_file_refresh     (struct _ThunarFile *file);
+
 /* ---------- thunar-util ---------- */
 gchar *thunar_util_str_get_extension (const gchar *name) G_GNUC_WARN_UNUSED_RESULT;
 

@@ -8,6 +8,7 @@
 
 #include "br-compat.h"
 #include "thunar/thunar-file.h"
+#include "thunar/thunar-file-monitor.h"
 
 struct _ThunarFileClass
 {
@@ -185,6 +186,10 @@ br_thunar_file_new (GFile     *gfile,
       file->collate_key_nocase = g_utf8_collate_key_for_filename (file->display_name, -1);
     }
 
+  /* 注册到文件监控（外部改动 → ::file-changed，删除 → ::file-destroyed） */
+  if (g_getenv ("BR_NO_WATCH") == NULL)
+    br_file_monitor_watch_file (file);
+
   return file;
 }
 
@@ -345,6 +350,36 @@ thunar_file_rename (ThunarFile   *file,
   file->collate_key_nocase = file->display_name != NULL ? g_utf8_collate_key_for_filename (file->display_name, -1) : NULL;
 
   return TRUE;
+}
+
+/* 刷新缓存信息（外部修改后由 file monitor 调用） */
+void
+br_thunar_file_refresh (ThunarFile *file)
+{
+  GFileInfo *info;
+
+  g_return_if_fail (THUNAR_IS_FILE (file));
+
+  info = g_file_query_info (file->gfile,
+                            "standard::*,time::*,access::*,unix::*,id::filesystem",
+                            G_FILE_QUERY_INFO_NONE, NULL, NULL);
+  if (info == NULL)
+    return;
+
+  if (file->info != NULL)
+    g_object_unref (file->info);
+  file->info = info;
+
+  g_free (file->display_name);
+  g_free (file->collate_key);
+  g_free (file->collate_key_nocase);
+
+  file->display_name = g_strdup (g_file_info_get_display_name (info));
+  if (file->display_name != NULL)
+    {
+      file->collate_key        = g_utf8_collate_key (file->display_name, -1);
+      file->collate_key_nocase = g_utf8_collate_key_for_filename (file->display_name, -1);
+    }
 }
 
 gint
