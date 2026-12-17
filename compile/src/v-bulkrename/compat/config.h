@@ -16,7 +16,7 @@
 #define HAVE_STRPTIME 1
 #define HAVE_PCRE 1
 
-/* libexif 不启用：date renamer 的 EXIF 模式不可用（文件名/时间戳重命名不受影响） */
-/* #undef HAVE_EXIF */
+/* libexif：启用（date renamer 的 "Date Picture Taken" 模式） */
+#define HAVE_EXIF 1
 
 #endif /* !BR_CONFIG_H */
