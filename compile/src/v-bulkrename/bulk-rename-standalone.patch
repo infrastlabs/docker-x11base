@@ -51,34 +51,9 @@
  
  
  
---- a/thunar/thunar-renamer-dialog-ui.h
-+++ b/thunar/thunar-renamer-dialog-ui.h
-@@ -18,9 +18,8 @@
-   "ncher\" /><separator /><menu action=\"sendto-menu\"><placeholder name=\""
-   "placeholder-sendto-actions\" /></menu><separator /><placeholder name=\""
-   "placeholder-renamer-actions\" /><separator /><menuitem action=\"add-fil"
--  "es\" /><menuitem action=\"remove-files\" /><separator /><menuitem actio"
--  "n=\"properties\" /></popup></ui>"
-+  "es\" /><menuitem action=\"remove-files\" /></popup></ui>"
- };
- 
--static const unsigned thunar_renamer_dialog_ui_length = 776u;
-+static const unsigned thunar_renamer_dialog_ui_length = 742u;
- 
---- a/thunar/thunar-renamer-dialog-ui.xml
-+++ b/thunar/thunar-renamer-dialog-ui.xml
-@@ -38,8 +38,6 @@
-     <separator />
-     <menuitem action="add-files" />
-     <menuitem action="remove-files" />
--    <separator />
--    <menuitem action="properties" />
-   </popup>
- 
- </ui>
 --- a/thunar/thunar-renamer-dialog.c
 +++ b/thunar/thunar-renamer-dialog.c
-@@ -28,17 +28,12 @@
+@@ -28,15 +28,11 @@
  #include <string.h>
  #endif
  
@@ -95,11 +70,9 @@
 -#include <thunar/thunar-icon-renderer.h>
 -#include <thunar/thunar-launcher.h>
  #include <thunar/thunar-private.h>
--#include <thunar/thunar-properties-dialog.h>
+ #include <thunar/thunar-properties-dialog.h>
  #include <thunar/thunar-renamer-dialog.h>
- #include <thunar/thunar-renamer-dialog-ui.h>
- #include <thunar/thunar-renamer-model.h>
-@@ -152,13 +146,8 @@
+@@ -152,13 +147,8 @@
  {
    ThunarAbstractDialog __parent__;
  
@@ -113,15 +86,7 @@
    GtkActionGroup      *action_group;
    GtkUIManager        *ui_manager;
  
-@@ -194,7 +183,6 @@
-   { "remove-files", GTK_STOCK_REMOVE, NULL, NULL, NULL, G_CALLBACK (thunar_renamer_dialog_action_remove_files), },
-   { "clear", GTK_STOCK_CLEAR, N_ ("Clear"), NULL, N_ ("Clear the file list below"), G_CALLBACK (thunar_renamer_dialog_action_clear), },
-   { "about", GTK_STOCK_ABOUT, N_ ("_About"), NULL, N_ ("Display information about Thunar Bulk Rename"), G_CALLBACK (thunar_renamer_dialog_action_about), },
--  { "properties", GTK_STOCK_PROPERTIES, N_ ("_Properties..."), "<alt>Return", N_ ("View the properties of the selected file"), G_CALLBACK (thunar_renamer_dialog_action_properties), },
- };
- 
- /* Target types for dropping to the tree view */
-@@ -228,10 +216,6 @@
+@@ -228,10 +218,6 @@
    gobject_class->get_property = thunar_renamer_dialog_get_property;
    gobject_class->set_property = thunar_renamer_dialog_set_property;
  
@@ -132,7 +97,7 @@
    gtkdialog_class = GTK_DIALOG_CLASS (klass);
    gtkdialog_class->response = thunar_renamer_dialog_response;
  
-@@ -403,12 +387,6 @@
+@@ -403,12 +389,6 @@
    accel_group = gtk_ui_manager_get_accel_group (renamer_dialog->ui_manager);
    gtk_window_add_accel_group (GTK_WINDOW (renamer_dialog), accel_group);
  
@@ -145,7 +110,7 @@
    /* add a compact custom toolbar (plain buttons) to the dialog */
    {
      GtkIconSize  icon_size = gtk_icon_size_register ("thunar-renamer-toolbar", 14, 14);
-@@ -704,9 +682,6 @@
+@@ -704,9 +684,6 @@
    /* reset the "current-directory" property */
    thunar_renamer_dialog_set_current_directory (renamer_dialog, NULL);
  
@@ -155,7 +120,7 @@
    (*G_OBJECT_CLASS (thunar_renamer_dialog_parent_class)->dispose) (object);
  }
  
-@@ -717,9 +692,6 @@
+@@ -717,9 +694,6 @@
  {
    ThunarRenamerDialog *renamer_dialog = THUNAR_RENAMER_DIALOG (object);
  
@@ -165,7 +130,7 @@
    /* release the action group and the ui manager */
    g_object_unref (G_OBJECT (renamer_dialog->action_group));
    g_object_unref (G_OBJECT (renamer_dialog->ui_manager));
-@@ -792,37 +764,6 @@
+@@ -792,37 +766,6 @@
  
  
  static void
@@ -203,43 +168,16 @@
  thunar_renamer_dialog_response (GtkDialog *dialog,
                                  gint       response)
  {
-@@ -1294,24 +1235,6 @@
- 
- 
- static void
--thunar_renamer_dialog_action_properties (GtkAction           *action,
--                                         ThunarRenamerDialog *renamer_dialog)
--{
--  GtkWidget *dialog;
--
--  _thunar_return_if_fail (GTK_IS_ACTION (action));
--  _thunar_return_if_fail (THUNAR_IS_RENAMER_DIALOG (renamer_dialog));
--
--  /* popup the properties dialog */
--  dialog = thunar_properties_dialog_new (GTK_WINDOW (renamer_dialog));
--  gtk_window_set_modal (GTK_WINDOW (dialog), TRUE);
--  thunar_properties_dialog_set_files (THUNAR_PROPERTIES_DIALOG (dialog), renamer_dialog->selected_files);
--  gtk_widget_show (dialog);
--}
--
--
--
--static void
- thunar_renamer_dialog_name_column_clicked (GtkTreeViewColumn   *column,
-                                            ThunarRenamerDialog *renamer_dialog)
- {
-@@ -1767,10 +1690,6 @@
+@@ -1767,7 +1710,7 @@
                                       n_selected_files),
                  NULL);
  
 -  /* the "Properties" action is only sensitive if we have exactly one selected file */
--  action = gtk_action_group_get_action (renamer_dialog->action_group, "properties");
--  gtk_action_set_sensitive (action, n_selected_files > 0);
--
-   /* notify listeners */
-   g_object_notify (G_OBJECT (renamer_dialog), "selected-files");
- }
-@@ -1944,7 +1863,6 @@
++  /* the "Properties" action is only sensitive if we have at least one selected file */
+   action = gtk_action_group_get_action (renamer_dialog->action_group, "properties");
+   gtk_action_set_sensitive (action, n_selected_files > 0);
+ 
+@@ -1944,7 +1887,6 @@
                              gboolean     standalone,
                              const gchar *startup_id)
  {
@@ -247,7 +185,7 @@
    GdkScreen         *screen;
    GtkWidget         *dialog;
    GtkWidget         *window = NULL;
-@@ -1993,12 +1911,7 @@
+@@ -1993,12 +1935,7 @@
    for (lp = files; lp != NULL; lp = lp->next)
      thunar_renamer_model_append (THUNAR_RENAMER_DIALOG (dialog)->model, lp->data);
  
