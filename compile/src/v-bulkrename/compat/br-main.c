@@ -6,8 +6,11 @@
  *   无参数时打开空对话框（可后续 "Add Files" 选择）。
  */
 #include <gtk/gtk.h>
+#include <glib/gi18n.h>
 #include <string.h>
 #include <stdlib.h>
+
+#include "config.h"
 
 #include "br-compat.h"
 #include "thunar/thunar-file.h"
@@ -37,6 +40,13 @@ main (int    argc,
   ThunarFile *current_dir_file = NULL;
   GError    *error = NULL;
   gint       n;
+
+  /* i18n：上游 thunar 用 xfce_textdomain(GETTEXT_PACKAGE, PACKAGE_LOCALE_DIR)，
+   * standalone 无 libxfce4util，直接调 glib 的 bindtextdomain 等价实现。
+   * 域名沿用 "Thunar"（po/ 里的翻译就是 Thunar 域）。 */
+  bindtextdomain (GETTEXT_PACKAGE, PACKAGE_LOCALE_DIR);
+  bind_textdomain_codeset (GETTEXT_PACKAGE, "UTF-8");
+  textdomain (GETTEXT_PACKAGE);
 
   gtk_init (&argc, &argv);
 
