@@ -123,22 +123,48 @@ function bulkrename(){
     || { log "BULK-RENAME STATIC LINK FAILED"; exit 1; }
   log "OK: bulk-rename"
 
-  log "Install desktop entry..."
+  # ---- 多语言：po/*.po → share/locale/<lang>/LC_MESSAGES/Thunar.mo ----
+  # 上游 thunar 的翻译域就是 "Thunar"（GETTEXT_PACKAGE），bulk-rename 沿用该域，
+  # 因此可直接复用 Thunar-1.6.18/po/ 的 61 个语言包（含 zh_CN）。
+  # 二进制编译期写死 LOCALEDIR=$TARGETPATH/share/locale，运行时由 main() 里
+  # bindtextdomain(GETTEXT_PACKAGE, PACKAGE_LOCALE_DIR) 加载。
+  log "Install locales (msgfmt: po/*.po → share/locale/*/LC_MESSAGES/Thunar.mo)..."
+  if [ -d $SRC/po ]; then
+    for p in $SRC/po/*.po; do
+      lang=$(basename "$p" .po)
+      mkdir -p $TARGETPATH/share/locale/$lang/LC_MESSAGES
+      msgfmt "$p" -o $TARGETPATH/share/locale/$lang/LC_MESSAGES/Thunar.mo 2>/dev/null \
+        || log "msgfmt warn: $lang"
+    done
+    log "locales installed: $(ls $SRC/po/*.po 2>/dev/null | wc -l) langs ($(ls $TARGETPATH/share/locale 2>/dev/null | wc -l) dirs)"
+  else
+    log "WARN: $SRC/po missing, skip locales"
+  fi
+
+  log "Install desktop entry (intltool-merge 合 po 翻译，61 语言)..."
   mkdir -p $TARGETPATH/share/applications
-  cat > $TARGETPATH/share/applications/bulk-rename.desktop <<EOF
+  # 照上游 Thunar-bulk-rename.desktop.in.in 的写法：Name/Comment/GenericName
+  # 用 _ 前缀，intltool-merge 才会去 po/ 里取翻译（域 = Thunar，
+  # 与 renamer 对话框同一套文案，含 zh_CN "批量重命名"）。
+  cat > $SRC/bulk-rename.desktop.in <<EOF
 [Desktop Entry]
-Type=Application
-Version=1.0
-Name=Bulk Rename
-Name[zh_CN]=批量重命名
-Comment=Rename multiple files at once
-Comment[zh_CN]=批量重命名多个文件
+_Name=Bulk Rename
+_Comment=Rename Multiple Files
+_GenericName=Bulk Rename
 Exec=$TARGETPATH/bin/bulk-rename %F
 Icon=thunar-bulk-rename
 Terminal=false
+StartupNotify=true
+Type=Application
 Categories=Utility;FileTools;
 MimeType=inode/directory;
 EOF
+  intltool-merge -d $SRC/po $SRC/bulk-rename.desktop.in \
+    $TARGETPATH/share/applications/bulk-rename.desktop >/dev/null 2>&1 \
+    || { log "WARN: intltool-merge failed, fallback to untranslated desktop"; \
+         cp -f $SRC/bulk-rename.desktop.in $TARGETPATH/share/applications/bulk-rename.desktop; }
+  rm -f $SRC/bulk-rename.desktop.in
+  log "desktop installed: $TARGETPATH/share/applications/bulk-rename.desktop ($(grep -c '^Name\[' $TARGETPATH/share/applications/bulk-rename.desktop 2>/dev/null) translated names)"
 
   log "Verify (xx-verify --static)..."
   xx-verify --static $TARGETPATH/bin/bulk-rename || { log "xx-verify FAILED: bulk-rename"; exit 1; }
