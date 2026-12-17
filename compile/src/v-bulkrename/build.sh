@@ -31,7 +31,7 @@ static_gtk_libs() {
   LIBS="$LIBS -lgio-2.0 -lgobject-2.0 -lglib-2.0 -lgthread-2.0 -lgmodule-2.0 -lcairo -lfontconfig -lfreetype"
   LIBS="$LIBS -lXrender -lX11 -lXft -lXrandr -lintl -lfribidi -lharfbuzz -lexpat -lpthread -ldl -lm"
   LIBS="$LIBS -lgraphite2 -lXext -lXfixes -lXdamage -lXcomposite -lxcb -lXau -lXdmcp -lz -lbz2 -lpng16 -lbrotlidec -lbrotlicommon"
-  LIBS="$LIBS -lpcre -lpixman-1 -luuid -lffi -lmount -lblkid -lxml2 -lrsvg-2 -lcroco-0.6"
+  LIBS="$LIBS -lpcre -lpixman-1 -luuid -lffi -lmount -lblkid -lxml2 -lrsvg-2 -lcroco-0.6 -lexif"
   LIBS="$LIBS -lXcursor -lXinerama -llzma -ljpeg -lbsd -lmd"
   LIBS="$LIBS -Wl,--end-group"
 }
@@ -82,7 +82,7 @@ function bulkrename(){
   rm -rf $OBJDIR && mkdir -p $OBJDIR
 
   # 编译参数：compat 头目录（含 config.h / exo shim / thunar-file shim）+ 上游源码树
-  local CFLAGS_BR="-DHAVE_CONFIG_H -DTHUNARX_COMPILATION -include $PATCH_DIR/compat/br-prelude.h -I$PATCH_DIR/compat -I$PATCH_DIR/include -I$SRC -I$SRC/plugins \
+  local CFLAGS_BR="-DHAVE_CONFIG_H -DTHUNARX_COMPILATION -include $PATCH_DIR/compat/br-prelude.h -I$PATCH_DIR/compat -I$PATCH_DIR/include -I$SRC -I$SRC/plugins -I/usr/local/include \
     -DPACKAGE_LOCALE_DIR=\"$TARGETPATH/share/locale\" \
     $(PKG_CONFIG_PATH="$PKGCONF" pkg-config --cflags gtk+-2.0 gio-2.0)"
 
