@@ -187,8 +187,7 @@ br_thunar_file_new (GFile     *gfile,
     }
 
   /* 注册到文件监控（外部改动 → ::file-changed，删除 → ::file-destroyed） */
-  if (g_getenv ("BR_NO_WATCH") == NULL)
-    br_file_monitor_watch_file (file);
+  br_file_monitor_watch_file (file);
 
   return file;
 }
