@@ -293,6 +293,11 @@ function ibus_tree(){
       -e 's|^GLIB_MKENUMS = .*|GLIB_MKENUMS = /usr/bin/glib-mkenums|' \
       -e "s|-L${_SR}/usr/lib ||g" -e "s|-L${_SR}/usr/local/lib ||g" \
       src/Makefile
+    # 2026-12-19 armv7: 宿主工具(gen-internal-compose-table)用 $(glib_cflags)，cross 下含 sysroot -I；
+    #   x86_64 宿主 gcc 用 armv7(32 位 musl) 头文件编译会引 __stat_time64/__lstat_time64（target 符号）→ 宿主链接必失败。
+    #   arm64/x86_64 头文件无该重定向，故只在 armv7 暴露。给 noinst_PROGRAMS 覆盖成宿主 glib cflags。
+    _HGLIBC=$(env -u PKG_CONFIG_LIBDIR -u PKG_CONFIG_SYSROOT_DIR -u PKG_CONFIG_PATH pkg-config --cflags glib-2.0 2>/dev/null)
+    [ -n "$_HGLIBC" ] && sed -i "/^\$(noinst_PROGRAMS): LDFLAGS=\$(LDFLAGS_FOR_BUILD)/a \$(noinst_PROGRAMS): glib_cflags=$_HGLIBC" src/Makefile
   fi
   # 去 LDFLAGS 里的 --as-needed（与 --start-group 冲突，会丢弃 -lz/-lintl/-lffi 等传递静态依赖，ibusA L242）。
   # ⚠️用 export 而非 `make LDFLAGS=...`：命令行变量会覆盖 target-specific 的
