@@ -277,3 +277,48 @@ msgstr "بۇ يەردە تېرمىنالنى ئاچ"
 
 msgid "Example for a custom action"
 msgstr "ئىختىيارى مەشغۇلات ھەققىدىكى مىسال"
+
+msgid "Select _icon from:"
+msgstr "سىنبەلگە تاللا(_I):"
+
+msgid "_Search icon:"
+msgstr "سىنبەلگە ئىزدە:(_S)"
+
+msgid "Action Icons"
+msgstr "مەشغۇلات سىنبەلگىلىرى"
+
+msgid "Animations"
+msgstr "جانلاندۇرۇملار"
+
+msgid "Application Icons"
+msgstr "پروگرامما سىنبەلگىسى"
+
+msgid "Menu Icons"
+msgstr "تىزىملىك سىنبەلگىسى"
+
+msgid "Device Icons"
+msgstr "ئۈسكۈنە سىنبەلگىسى"
+
+msgid "Emblems"
+msgstr "كاكار"
+
+msgid "Emoticons"
+msgstr "چىراي ئىپادىلىرى"
+
+msgid "International Denominations"
+msgstr "خەلقئارالىق ناملار"
+
+msgid "File Type Icons"
+msgstr "ھۆججەت تىپى سىنبەلگىلىرى"
+
+msgid "Location Icons"
+msgstr "ئورۇن سىنبەلگىلىرى"
+
+msgid "Status Icons"
+msgstr "ھالەت سىنبەلگىلىرى"
+
+msgid "Uncategorized Icons"
+msgstr "تۈرگە ئايرىلمىغان سىنبەلگىلەر"
+
+msgid "All Icons"
+msgstr "بارلىق سىنبەلگىلەر"

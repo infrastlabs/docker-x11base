@@ -273,3 +273,48 @@ msgstr "Uçbirimi Buraya Aç"
 
 msgid "Example for a custom action"
 msgstr "Özel işlem için örnek"
+
+msgid "Select _icon from:"
+msgstr "S_imgeyi şuradan seç :"
+
+msgid "_Search icon:"
+msgstr "_Arama simgesi:"
+
+msgid "Action Icons"
+msgstr "Eylem Simgeleri"
+
+msgid "Animations"
+msgstr "Canlandırmalar"
+
+msgid "Application Icons"
+msgstr "Uygulama Simgeleri"
+
+msgid "Menu Icons"
+msgstr "Menü Simgeleri"
+
+msgid "Device Icons"
+msgstr "Sürücü Simgeleri"
+
+msgid "Emblems"
+msgstr "Semboller"
+
+msgid "Emoticons"
+msgstr "Duygu Simgeleri"
+
+msgid "International Denominations"
+msgstr "Uluslararası İsimlendirmeler"
+
+msgid "File Type Icons"
+msgstr "Dosya Tipi Simgeleri"
+
+msgid "Location Icons"
+msgstr "Konum Simgeleri"
+
+msgid "Status Icons"
+msgstr "Durum Simgeleri"
+
+msgid "Uncategorized Icons"
+msgstr "Sınıflandırılmamış Simgeler"
+
+msgid "All Icons"
+msgstr "Bütün Simgeler"

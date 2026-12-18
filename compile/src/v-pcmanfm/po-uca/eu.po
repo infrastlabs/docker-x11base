@@ -277,3 +277,48 @@ msgstr "Ireki terminala hemen"
 
 msgid "Example for a custom action"
 msgstr "Ekintza pertsonalizatu adibidea"
+
+msgid "Select _icon from:"
+msgstr "Hautatu _ikonoa hemendik:"
+
+msgid "_Search icon:"
+msgstr "_Bilaketa ikonoa:"
+
+msgid "Action Icons"
+msgstr "Ekintza ikonoa"
+
+msgid "Animations"
+msgstr "Animazioak"
+
+msgid "Application Icons"
+msgstr "Aplikazio Ikonoak"
+
+msgid "Menu Icons"
+msgstr "Menu ikonoak"
+
+msgid "Device Icons"
+msgstr "Gailu ikonoak"
+
+msgid "Emblems"
+msgstr "Ikurrak"
+
+msgid "Emoticons"
+msgstr "Irriabartxoak"
+
+msgid "International Denominations"
+msgstr "Izendapen Internazionala"
+
+msgid "File Type Icons"
+msgstr "Fitxategi mota ikonoak"
+
+msgid "Location Icons"
+msgstr "Kokapen Ikonoak"
+
+msgid "Status Icons"
+msgstr "Egoera Ikonoak"
+
+msgid "Uncategorized Icons"
+msgstr "Kategoria gabeko Ikonoak"
+
+msgid "All Icons"
+msgstr "Ikono guztiak"

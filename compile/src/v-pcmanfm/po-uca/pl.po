@@ -270,3 +270,48 @@ msgstr "Otwórz w terminalu"
 
 msgid "Example for a custom action"
 msgstr "Otwiera terminal w bieżącym położeniu"
+
+msgid "Select _icon from:"
+msgstr "_Zestaw:"
+
+msgid "_Search icon:"
+msgstr "_Wyszukiwanie:"
+
+msgid "Action Icons"
+msgstr "Czynności"
+
+msgid "Animations"
+msgstr "Animacje"
+
+msgid "Application Icons"
+msgstr "Programy"
+
+msgid "Menu Icons"
+msgstr "Menu programów"
+
+msgid "Device Icons"
+msgstr "Urządzenia"
+
+msgid "Emblems"
+msgstr "Symbole"
+
+msgid "Emoticons"
+msgstr "Emotikony"
+
+msgid "International Denominations"
+msgstr "Znaki międzynarodowe"
+
+msgid "File Type Icons"
+msgstr "Typy plików"
+
+msgid "Location Icons"
+msgstr "Położenia"
+
+msgid "Status Icons"
+msgstr "Wskaźniki stanu"
+
+msgid "Uncategorized Icons"
+msgstr "Bez kategorii"
+
+msgid "All Icons"
+msgstr "Wszystkie"

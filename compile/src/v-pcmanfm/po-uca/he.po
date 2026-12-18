@@ -267,3 +267,48 @@ msgstr "פתח מסוף כאן"
 
 msgid "Example for a custom action"
 msgstr "דוגמה של פעולה מותאמת אישית"
+
+msgid "Select _icon from:"
+msgstr "_בחירת סמל מתוך:"
+
+msgid "_Search icon:"
+msgstr ":סמל ה_חיפוש"
+
+msgid "Action Icons"
+msgstr "סמלי פעולה"
+
+msgid "Animations"
+msgstr "אנימציות"
+
+msgid "Application Icons"
+msgstr "סמלי יישומים"
+
+msgid "Menu Icons"
+msgstr "סמלי תפריט"
+
+msgid "Device Icons"
+msgstr "סמלי התקנים"
+
+msgid "Emblems"
+msgstr "סמלונים"
+
+msgid "Emoticons"
+msgstr "רגשונים"
+
+msgid "International Denominations"
+msgstr "יחידות בינלאומיות"
+
+msgid "File Type Icons"
+msgstr "סמלי סוגי קבצים"
+
+msgid "Location Icons"
+msgstr "סמלי מיקום"
+
+msgid "Status Icons"
+msgstr "סמלי מצב"
+
+msgid "Uncategorized Icons"
+msgstr "סמלים לא מזוהים"
+
+msgid "All Icons"
+msgstr "כל הסמלים"

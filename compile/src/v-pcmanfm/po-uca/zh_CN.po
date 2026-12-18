@@ -252,3 +252,48 @@ msgstr "在此打开终端"
 
 msgid "Example for a custom action"
 msgstr "自定义动作示例"
+
+msgid "Select _icon from:"
+msgstr "从此选择图标(_I)："
+
+msgid "_Search icon:"
+msgstr "搜索图标(_S)："
+
+msgid "Action Icons"
+msgstr "动作图标"
+
+msgid "Animations"
+msgstr "动画"
+
+msgid "Application Icons"
+msgstr "应用程序图标"
+
+msgid "Menu Icons"
+msgstr "菜单图标"
+
+msgid "Device Icons"
+msgstr "设备图标"
+
+msgid "Emblems"
+msgstr "徽标"
+
+msgid "Emoticons"
+msgstr "表情"
+
+msgid "International Denominations"
+msgstr "国际化名称"
+
+msgid "File Type Icons"
+msgstr "文件类型图标"
+
+msgid "Location Icons"
+msgstr "位置图标"
+
+msgid "Status Icons"
+msgstr "状态图标"
+
+msgid "Uncategorized Icons"
+msgstr "未分类图标"
+
+msgid "All Icons"
+msgstr "所有图标"

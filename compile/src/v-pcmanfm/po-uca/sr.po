@@ -273,3 +273,48 @@ msgstr "Овде отвори терминал"
 
 msgid "Example for a custom action"
 msgstr "Пример за произвољну радњу"
+
+msgid "Select _icon from:"
+msgstr "Изабери _иконицу из:"
+
+msgid "_Search icon:"
+msgstr "_Потражи иконицу:"
+
+msgid "Action Icons"
+msgstr "Иконице радње"
+
+msgid "Animations"
+msgstr "Анимације"
+
+msgid "Application Icons"
+msgstr "Иконице програма"
+
+msgid "Menu Icons"
+msgstr "Иконице изборника"
+
+msgid "Device Icons"
+msgstr "Иконице уређаја"
+
+msgid "Emblems"
+msgstr "Обележја"
+
+msgid "Emoticons"
+msgstr "Емотикони"
+
+msgid "International Denominations"
+msgstr "Међународна обележја"
+
+msgid "File Type Icons"
+msgstr "Иконице врсте датотеке"
+
+msgid "Location Icons"
+msgstr "Иконице места"
+
+msgid "Status Icons"
+msgstr "Иконице стања"
+
+msgid "Uncategorized Icons"
+msgstr "Неодређене иконице"
+
+msgid "All Icons"
+msgstr "Све иконице"

@@ -269,3 +269,45 @@ msgstr "Адкрыць тэрмінал тут"
 
 msgid "Example for a custom action"
 msgstr "Прыклад адвольнага дзеяння"
+
+msgid "Select _icon from:"
+msgstr "Вылучыць _значку з:"
+
+msgid "Action Icons"
+msgstr "Значкі дзеяньняў"
+
+msgid "Animations"
+msgstr "Анімацыя"
+
+msgid "Application Icons"
+msgstr "Значкі дастасаваньняў"
+
+msgid "Menu Icons"
+msgstr "Значкі мэню"
+
+msgid "Device Icons"
+msgstr "Значкі прыладаў"
+
+msgid "Emblems"
+msgstr "Эмблемы"
+
+msgid "Emoticons"
+msgstr "Усьмешкі"
+
+msgid "International Denominations"
+msgstr "Міжнародныя абазначэньні"
+
+msgid "File Type Icons"
+msgstr "Значкі тыпаў файлаў"
+
+msgid "Location Icons"
+msgstr "Значкі месцаў"
+
+msgid "Status Icons"
+msgstr "Значкі стану"
+
+msgid "Uncategorized Icons"
+msgstr "Іншыя значкі"
+
+msgid "All Icons"
+msgstr "Усе значкі"

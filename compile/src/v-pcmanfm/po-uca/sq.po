@@ -279,3 +279,45 @@ msgstr "Hape Terminalin Këtu"
 
 msgid "Example for a custom action"
 msgstr "Shembull për veprim vetjak"
+
+msgid "Select _icon from:"
+msgstr "Përzgjidhni _ikonë prej:"
+
+msgid "Action Icons"
+msgstr "Ikona veprimesh"
+
+msgid "Animations"
+msgstr "Animacione"
+
+msgid "Application Icons"
+msgstr "Ikona Zbatimesh"
+
+msgid "Menu Icons"
+msgstr "Ikona Menush"
+
+msgid "Device Icons"
+msgstr "Ikona Pajisjesh"
+
+msgid "Emblems"
+msgstr "Emblema"
+
+msgid "Emoticons"
+msgstr "Emotikone"
+
+msgid "International Denominations"
+msgstr "Përcaktime Ndërkombëtare"
+
+msgid "File Type Icons"
+msgstr "Ikona Tipi Kartelash"
+
+msgid "Location Icons"
+msgstr "Ikona Vendesh"
+
+msgid "Status Icons"
+msgstr "Ikona Gjendjesh"
+
+msgid "Uncategorized Icons"
+msgstr "Ikona Pa Kategori"
+
+msgid "All Icons"
+msgstr "Tërë Ikonat"

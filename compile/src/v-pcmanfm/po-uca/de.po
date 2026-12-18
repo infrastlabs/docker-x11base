@@ -282,3 +282,45 @@ msgstr "Terminal hier öffnen"
 
 msgid "Example for a custom action"
 msgstr "Beispiel für eine eigene Aktion"
+
+msgid "Select _icon from:"
+msgstr "Symbol_wahl aus:"
+
+msgid "_Search icon:"
+msgstr "_Suchsymbol"
+
+msgid "Action Icons"
+msgstr "Aktionssymbole"
+
+msgid "Animations"
+msgstr "Animationen"
+
+msgid "Application Icons"
+msgstr "Anwendungssymbole"
+
+msgid "Menu Icons"
+msgstr "Menüsymbole"
+
+msgid "Device Icons"
+msgstr "Gerätesymbole"
+
+msgid "Emblems"
+msgstr "Embleme"
+
+msgid "International Denominations"
+msgstr "Internationale Bezeichnungen"
+
+msgid "File Type Icons"
+msgstr "Dateitypensymbole"
+
+msgid "Location Icons"
+msgstr "Ortsymbole"
+
+msgid "Status Icons"
+msgstr "Statussymbole"
+
+msgid "Uncategorized Icons"
+msgstr "Nicht kategorisierte Symbole"
+
+msgid "All Icons"
+msgstr "Alle Symbole"

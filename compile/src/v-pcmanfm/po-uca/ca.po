@@ -286,3 +286,48 @@ msgstr "Obre un terminal aquí"
 
 msgid "Example for a custom action"
 msgstr "Exemple d'acció personalitzada"
+
+msgid "Select _icon from:"
+msgstr "Tria l'_icona de:"
+
+msgid "_Search icon:"
+msgstr "_Cerca una icona:"
+
+msgid "Action Icons"
+msgstr "Icones d'accions"
+
+msgid "Animations"
+msgstr "Animacions"
+
+msgid "Application Icons"
+msgstr "Icones d'aplicacions"
+
+msgid "Menu Icons"
+msgstr "Icones de menú"
+
+msgid "Device Icons"
+msgstr "Icones de dispositiu"
+
+msgid "Emblems"
+msgstr "Distintius"
+
+msgid "Emoticons"
+msgstr "Emoticones"
+
+msgid "International Denominations"
+msgstr "Denominacions internacionals"
+
+msgid "File Type Icons"
+msgstr "Icones de tipus de fitxer"
+
+msgid "Location Icons"
+msgstr "Icones de llocs"
+
+msgid "Status Icons"
+msgstr "Icones d'estat"
+
+msgid "Uncategorized Icons"
+msgstr "Icones sense categoria"
+
+msgid "All Icons"
+msgstr "Totes les icones"

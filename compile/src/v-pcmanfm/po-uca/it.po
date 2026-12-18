@@ -279,3 +279,48 @@ msgstr "Apri un terminale qui"
 
 msgid "Example for a custom action"
 msgstr "Esempio di azione personalizzata"
+
+msgid "Select _icon from:"
+msgstr "Selezionare l'_icona da:"
+
+msgid "_Search icon:"
+msgstr "C_erca icona:"
+
+msgid "Action Icons"
+msgstr "Icone delle azioni"
+
+msgid "Animations"
+msgstr "Animazioni"
+
+msgid "Application Icons"
+msgstr "Icone delle applicazioni"
+
+msgid "Menu Icons"
+msgstr "Icone del menu"
+
+msgid "Device Icons"
+msgstr "Icone dei dispositivi"
+
+msgid "Emblems"
+msgstr "Emblemi"
+
+msgid "Emoticons"
+msgstr "Emoticon"
+
+msgid "International Denominations"
+msgstr "Denominazioni internazionali"
+
+msgid "File Type Icons"
+msgstr "Icone del tipo di file"
+
+msgid "Location Icons"
+msgstr "Icone della posizione"
+
+msgid "Status Icons"
+msgstr "Icone dello stato"
+
+msgid "Uncategorized Icons"
+msgstr "Altre icone"
+
+msgid "All Icons"
+msgstr "Tutte le icone"

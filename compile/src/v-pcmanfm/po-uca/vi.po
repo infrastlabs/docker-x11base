@@ -267,3 +267,42 @@ msgstr "Mở Terminal tại thư mục này"
 
 msgid "Example for a custom action"
 msgstr "Ví dụ cho một hành động tuỳ biến"
+
+msgid "Select _icon from:"
+msgstr "Chọn _biểu tượng từ:"
+
+msgid "_Search icon:"
+msgstr "_Tìm biểu tượng:"
+
+msgid "Action Icons"
+msgstr "Biểu tượng hành động"
+
+msgid "Application Icons"
+msgstr "Biểu tượng ứng dụng"
+
+msgid "Menu Icons"
+msgstr "Biểu tượng thực đơn"
+
+msgid "Device Icons"
+msgstr "Biểu tượng thiết bị"
+
+msgid "Emblems"
+msgstr "Biểu tượng phụ"
+
+msgid "Emoticons"
+msgstr "Biểu tượng cảm xúc"
+
+msgid "File Type Icons"
+msgstr "Biểu tượng loại tệp tin"
+
+msgid "Location Icons"
+msgstr "Biểu tượng địa điểm"
+
+msgid "Status Icons"
+msgstr "Biểu tượng trạng thái"
+
+msgid "Uncategorized Icons"
+msgstr "Biểu tượng chưa được phân loại"
+
+msgid "All Icons"
+msgstr "Mọi biểu tượng"

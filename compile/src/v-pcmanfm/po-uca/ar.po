@@ -272,3 +272,48 @@ msgstr "إفتح الطرفية هنا"
 
 msgid "Example for a custom action"
 msgstr "مثال لإجراء مخصص"
+
+msgid "Select _icon from:"
+msgstr "إ_ختر أيقونة من:"
+
+msgid "_Search icon:"
+msgstr "_ابحث عن أيقونة:"
+
+msgid "Action Icons"
+msgstr "أيقونة الإجراءات"
+
+msgid "Animations"
+msgstr "تحريكات"
+
+msgid "Application Icons"
+msgstr "تطبيق الأيقونات"
+
+msgid "Menu Icons"
+msgstr "أيقونات القائمة"
+
+msgid "Device Icons"
+msgstr "أيقونات الأجهزة"
+
+msgid "Emblems"
+msgstr "شعارات"
+
+msgid "Emoticons"
+msgstr "تعابير"
+
+msgid "International Denominations"
+msgstr "طوائف عالمية"
+
+msgid "File Type Icons"
+msgstr "نوع الأيقونات"
+
+msgid "Location Icons"
+msgstr "الأيقونات المحلية"
+
+msgid "Status Icons"
+msgstr "حالة الأيقونات"
+
+msgid "Uncategorized Icons"
+msgstr "أيقونات غير مصنفة"
+
+msgid "All Icons"
+msgstr "كل الأيقونات"

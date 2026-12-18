@@ -282,3 +282,48 @@ msgstr "Άνοιγμα τερματικού εδώ"
 
 msgid "Example for a custom action"
 msgstr "Παράδειγμα προσαρμοσμένης ενέργειας"
+
+msgid "Select _icon from:"
+msgstr "Επιλογή ε_ικονιδίου από:"
+
+msgid "_Search icon:"
+msgstr "_Εικονίδιο αναζήτησης:"
+
+msgid "Action Icons"
+msgstr "Εικονίδια δράσεων"
+
+msgid "Animations"
+msgstr "Κινούμενες εικόνες"
+
+msgid "Application Icons"
+msgstr "Εικονίδια εφαρμογών"
+
+msgid "Menu Icons"
+msgstr "Εικονίδια μενού"
+
+msgid "Device Icons"
+msgstr "Εικονίδια συσκευών"
+
+msgid "Emblems"
+msgstr "Εμβλήματα"
+
+msgid "Emoticons"
+msgstr "Φατσούλες"
+
+msgid "International Denominations"
+msgstr "Διεθνείς ονομασίες"
+
+msgid "File Type Icons"
+msgstr "Εικονίδια τύπων αρχείων"
+
+msgid "Location Icons"
+msgstr "Εικονίδια τοποθεσιών"
+
+msgid "Status Icons"
+msgstr "Εικονίδια κατάστασης"
+
+msgid "Uncategorized Icons"
+msgstr "Εικονίδια χωρίς κατηγορία"
+
+msgid "All Icons"
+msgstr "Όλα τα εικονίδια"

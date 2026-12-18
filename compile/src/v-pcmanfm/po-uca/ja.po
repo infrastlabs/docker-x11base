@@ -264,3 +264,48 @@ msgstr "ここで Terminal を開く"
 
 msgid "Example for a custom action"
 msgstr "カスタムアクションの例です。"
+
+msgid "Select _icon from:"
+msgstr "アイコンを選択(_I):"
+
+msgid "_Search icon:"
+msgstr "アイコンの検索(_S):"
+
+msgid "Action Icons"
+msgstr "アクションアイコン"
+
+msgid "Animations"
+msgstr "アニメーション"
+
+msgid "Application Icons"
+msgstr "アプリケーションアイコン"
+
+msgid "Menu Icons"
+msgstr "メニューアイコン"
+
+msgid "Device Icons"
+msgstr "デバイスアイコン"
+
+msgid "Emblems"
+msgstr "シンボル"
+
+msgid "Emoticons"
+msgstr "エモティコン"
+
+msgid "International Denominations"
+msgstr "国際単位"
+
+msgid "File Type Icons"
+msgstr "ファイルタイプアイコン"
+
+msgid "Location Icons"
+msgstr "場所アイコン"
+
+msgid "Status Icons"
+msgstr "ステータスアイコン"
+
+msgid "Uncategorized Icons"
+msgstr "未分類のアイコン"
+
+msgid "All Icons"
+msgstr "すべてのアイコン"

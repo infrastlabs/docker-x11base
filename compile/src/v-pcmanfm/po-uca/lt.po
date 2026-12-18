@@ -271,3 +271,48 @@ msgstr "Atverti terminalą čia"
 
 msgid "Example for a custom action"
 msgstr "Pasirinktinio veiksmo pavyzdys"
+
+msgid "Select _icon from:"
+msgstr "Pasirinkite _piktogramą iš:"
+
+msgid "_Search icon:"
+msgstr "_Ieškoti piktogramos:"
+
+msgid "Action Icons"
+msgstr "Veiksmų piktogramos"
+
+msgid "Animations"
+msgstr "Animacijos"
+
+msgid "Application Icons"
+msgstr "Programų piktogramos"
+
+msgid "Menu Icons"
+msgstr "Meniu piktogramos"
+
+msgid "Device Icons"
+msgstr "Įrenginių piktogramos"
+
+msgid "Emblems"
+msgstr "Emblemos"
+
+msgid "Emoticons"
+msgstr "Jaustukai"
+
+msgid "International Denominations"
+msgstr "Tarptautiniai nominalai"
+
+msgid "File Type Icons"
+msgstr "Failų tipų piktogramos"
+
+msgid "Location Icons"
+msgstr "Vietų pikrogramos"
+
+msgid "Status Icons"
+msgstr "Būsenos piktogramos"
+
+msgid "Uncategorized Icons"
+msgstr "Nekategarizuotos piktogramos"
+
+msgid "All Icons"
+msgstr "Visos piktogramos"

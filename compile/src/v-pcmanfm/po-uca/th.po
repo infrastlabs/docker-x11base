@@ -269,3 +269,48 @@ msgstr "เปิดเทอร์มินัลที่นี่"
 
 msgid "Example for a custom action"
 msgstr "ตัวอย่างการกระทำที่กำหนดเอง"
+
+msgid "Select _icon from:"
+msgstr "เลือกไ_อคอนจาก:"
+
+msgid "_Search icon:"
+msgstr "_ค้นหาไอคอน:"
+
+msgid "Action Icons"
+msgstr "ไอคอนการกระทำ"
+
+msgid "Animations"
+msgstr "ภาพเคลื่อนไหว"
+
+msgid "Application Icons"
+msgstr "ไอคอนโปรแกรม"
+
+msgid "Menu Icons"
+msgstr "ไอคอนเมนู"
+
+msgid "Device Icons"
+msgstr "ไอคอนอุปกรณ์"
+
+msgid "Emblems"
+msgstr "ตรา"
+
+msgid "Emoticons"
+msgstr "ไอคอนอารมณ์"
+
+msgid "International Denominations"
+msgstr "สัญลักษณ์นานาชาติ"
+
+msgid "File Type Icons"
+msgstr "ไอคอนชนิดแฟ้ม"
+
+msgid "Location Icons"
+msgstr "ไอคอนตำแหน่งที่ตั้ง"
+
+msgid "Status Icons"
+msgstr "ไอคอนสถานะ"
+
+msgid "Uncategorized Icons"
+msgstr "ไอคอนไม่มีหมวดหมู่"
+
+msgid "All Icons"
+msgstr "ไอคอนทั้งหมด"

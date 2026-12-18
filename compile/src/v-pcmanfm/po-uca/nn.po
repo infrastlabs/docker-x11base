@@ -278,3 +278,48 @@ msgstr "Opna terminalen her"
 
 msgid "Example for a custom action"
 msgstr "Døme på sjølvvald handling"
+
+msgid "Select _icon from:"
+msgstr "Vel _ikon frå:"
+
+msgid "_Search icon:"
+msgstr "_søkjeikon:"
+
+msgid "Action Icons"
+msgstr "Handlingsikon"
+
+msgid "Animations"
+msgstr "Animasjonar"
+
+msgid "Application Icons"
+msgstr "Programikon"
+
+msgid "Menu Icons"
+msgstr "Menyikon"
+
+msgid "Device Icons"
+msgstr "Einingsikon"
+
+msgid "Emblems"
+msgstr "Emblem"
+
+msgid "Emoticons"
+msgstr "Smileys"
+
+msgid "International Denominations"
+msgstr "Internasjonale nemningar"
+
+msgid "File Type Icons"
+msgstr "Filtypeikon"
+
+msgid "Location Icons"
+msgstr "Plasseringsikon"
+
+msgid "Status Icons"
+msgstr "Statusikon"
+
+msgid "Uncategorized Icons"
+msgstr "Ikkje kategoriserte ikon"
+
+msgid "All Icons"
+msgstr "Alle ikon"

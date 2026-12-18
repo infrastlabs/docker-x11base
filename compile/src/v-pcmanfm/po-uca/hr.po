@@ -278,3 +278,48 @@ msgstr "Otvori terminal ovdje"
 
 msgid "Example for a custom action"
 msgstr "Primjer prilagođene radnje"
+
+msgid "Select _icon from:"
+msgstr "Odaberi_ikonu iz:"
+
+msgid "_Search icon:"
+msgstr "_Traži ikonu"
+
+msgid "Action Icons"
+msgstr "Ikone radnje"
+
+msgid "Animations"
+msgstr "Animacije"
+
+msgid "Application Icons"
+msgstr "Ikone programa"
+
+msgid "Menu Icons"
+msgstr "Ikone izbornika"
+
+msgid "Device Icons"
+msgstr "Ikone uređaja"
+
+msgid "Emblems"
+msgstr "Amblemi"
+
+msgid "Emoticons"
+msgstr "Emotikone"
+
+msgid "International Denominations"
+msgstr "Međunarodne denominacije"
+
+msgid "File Type Icons"
+msgstr "Ikone tipova datoteka"
+
+msgid "Location Icons"
+msgstr "Ikone lokacije"
+
+msgid "Status Icons"
+msgstr "Ikone statusa"
+
+msgid "Uncategorized Icons"
+msgstr "Nekategorizirane ikone"
+
+msgid "All Icons"
+msgstr "Sve Ikone"

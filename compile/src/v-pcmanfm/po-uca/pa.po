@@ -242,3 +242,48 @@ msgstr "ਇੱਥੇ ਟਰਮੀਨਲ ਖੋਲ੍ਹੋ"
 
 msgid "Example for a custom action"
 msgstr "ਇੱਕ ਕਸਟਮ ਐਕਸ਼ਨ ਲਈ ਉਦਾਹਰਨ"
+
+msgid "Select _icon from:"
+msgstr "ਆਈਕਾਨ ਚੁਣੋ(_i):"
+
+msgid "_Search icon:"
+msgstr "ਆਈਕਾਨ ਖੋਜ(_S):"
+
+msgid "Action Icons"
+msgstr "ਐਕਸ਼ਨ ਆਈਕਾਨ"
+
+msgid "Animations"
+msgstr "ਐਨੀਮੇਸ਼ਨ"
+
+msgid "Application Icons"
+msgstr "ਐਪਲੀਕੇਸ਼ਨ ਆਈਕਾਨ"
+
+msgid "Menu Icons"
+msgstr "ਮੇਨੂ ਆਈਕਾਨ"
+
+msgid "Device Icons"
+msgstr "ਡੀਵਾਇਸ ਆਈਕਾਨ"
+
+msgid "Emblems"
+msgstr "ਈਮਬਲੇਮਸ"
+
+msgid "Emoticons"
+msgstr "ਈਮੋਸ਼ਨ"
+
+msgid "International Denominations"
+msgstr "ਅੰਤਰਰਾਸ਼ਟਰੀ ਗਰੁੱਪ"
+
+msgid "File Type Icons"
+msgstr "ਫਾਇਲ ਟਾਈਪ ਆਈਕਾਨ"
+
+msgid "Location Icons"
+msgstr "ਟਿਕਾਣਾ ਆਈਕਾਨ"
+
+msgid "Status Icons"
+msgstr "ਹਾਲਤ ਆਈਕਾਨ"
+
+msgid "Uncategorized Icons"
+msgstr "ਬਿਨਾਂ-ਵਰਗ ਆਈਕਾਨ"
+
+msgid "All Icons"
+msgstr "ਸਭ ਆਈਕਾਨ"

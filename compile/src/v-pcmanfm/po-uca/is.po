@@ -260,3 +260,48 @@ msgstr "Opna skjáhermi hér"
 
 msgid "Example for a custom action"
 msgstr "Dæmi um sérsniðna aðgerð"
+
+msgid "Select _icon from:"
+msgstr "Velja _táknmynd frá:"
+
+msgid "_Search icon:"
+msgstr "_Leita að táknmynd:"
+
+msgid "Action Icons"
+msgstr "Táknmyndir aðgerða"
+
+msgid "Animations"
+msgstr "Myndhreyfingar"
+
+msgid "Application Icons"
+msgstr "Táknmyndir forrita"
+
+msgid "Menu Icons"
+msgstr "Táknmyndir valmynda"
+
+msgid "Device Icons"
+msgstr "Tækjatáknmyndir"
+
+msgid "Emblems"
+msgstr "Táknmerki"
+
+msgid "Emoticons"
+msgstr "Tjáningartákn"
+
+msgid "International Denominations"
+msgstr "Alþjóðleg tákn"
+
+msgid "File Type Icons"
+msgstr "Táknmyndir fyrir skráategundir"
+
+msgid "Location Icons"
+msgstr "Táknmyndir fyrir staðsetningu"
+
+msgid "Status Icons"
+msgstr "Táknmyndir fyrir stöðu"
+
+msgid "Uncategorized Icons"
+msgstr "Óflokkaðar táknmyndir"
+
+msgid "All Icons"
+msgstr "Allar táknmyndir"

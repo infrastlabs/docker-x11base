@@ -278,3 +278,48 @@ msgstr "Deschide aici un terminal"
 
 msgid "Example for a custom action"
 msgstr "Exemplu de acțiune personalizată"
+
+msgid "Select _icon from:"
+msgstr "Selectați _iconița dintre:"
+
+msgid "_Search icon:"
+msgstr "_Căutare în iconițe:"
+
+msgid "Action Icons"
+msgstr "Iconițele pentru acțiuni"
+
+msgid "Animations"
+msgstr "Animații"
+
+msgid "Application Icons"
+msgstr "Iconițele programelor"
+
+msgid "Menu Icons"
+msgstr "Iconițele pentru meniuri"
+
+msgid "Device Icons"
+msgstr "Iconițele de dispozitive"
+
+msgid "Emblems"
+msgstr "Embleme"
+
+msgid "Emoticons"
+msgstr "Iconițele simbolice"
+
+msgid "International Denominations"
+msgstr "Denominările internaționale"
+
+msgid "File Type Icons"
+msgstr "Iconițele pentru tipuri de fișiere"
+
+msgid "Location Icons"
+msgstr "Iconițele pentru locuri"
+
+msgid "Status Icons"
+msgstr "Iconițele de status"
+
+msgid "Uncategorized Icons"
+msgstr "Iconițele necategorisite"
+
+msgid "All Icons"
+msgstr "Toate iconițele"

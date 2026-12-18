@@ -278,3 +278,48 @@ msgstr "Открыть терминал"
 
 msgid "Example for a custom action"
 msgstr "Пример особого действия"
+
+msgid "Select _icon from:"
+msgstr "Выбрать _значок из:"
+
+msgid "_Search icon:"
+msgstr "_Искать значок:"
+
+msgid "Action Icons"
+msgstr "Значки действий"
+
+msgid "Animations"
+msgstr "Анимация"
+
+msgid "Application Icons"
+msgstr "Значки приложений"
+
+msgid "Menu Icons"
+msgstr "Значки меню"
+
+msgid "Device Icons"
+msgstr "Значки устройств"
+
+msgid "Emblems"
+msgstr "Эмблемы"
+
+msgid "Emoticons"
+msgstr "Смайлики"
+
+msgid "International Denominations"
+msgstr "Международные обозначения"
+
+msgid "File Type Icons"
+msgstr "Значки типов файлов"
+
+msgid "Location Icons"
+msgstr "Значки места"
+
+msgid "Status Icons"
+msgstr "Значки статуса"
+
+msgid "Uncategorized Icons"
+msgstr "Прочие значки"
+
+msgid "All Icons"
+msgstr "Все значки"

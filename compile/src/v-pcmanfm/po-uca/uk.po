@@ -279,3 +279,48 @@ msgstr "Відкрити термінал тут"
 
 msgid "Example for a custom action"
 msgstr "Приклад особливої дії"
+
+msgid "Select _icon from:"
+msgstr "Вибрати _значок з:"
+
+msgid "_Search icon:"
+msgstr "_Пошук значка:"
+
+msgid "Action Icons"
+msgstr "Значки дій"
+
+msgid "Animations"
+msgstr "Анімації"
+
+msgid "Application Icons"
+msgstr "Значки програм"
+
+msgid "Menu Icons"
+msgstr "Значки меню"
+
+msgid "Device Icons"
+msgstr "Значки пристроїв"
+
+msgid "Emblems"
+msgstr "Емблеми"
+
+msgid "Emoticons"
+msgstr "Смайли"
+
+msgid "International Denominations"
+msgstr "Міжнародні назви"
+
+msgid "File Type Icons"
+msgstr "Значки типів файлів"
+
+msgid "Location Icons"
+msgstr "Значки місцезнаходження"
+
+msgid "Status Icons"
+msgstr "Значки статусу"
+
+msgid "Uncategorized Icons"
+msgstr "Значки без категорій"
+
+msgid "All Icons"
+msgstr "Всі значки"

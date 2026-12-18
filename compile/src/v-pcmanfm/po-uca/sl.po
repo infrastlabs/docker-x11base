@@ -277,3 +277,48 @@ msgstr "Tukaj odpri terminal"
 
 msgid "Example for a custom action"
 msgstr "Primer prirejenega dejanja"
+
+msgid "Select _icon from:"
+msgstr "Izberi _ikono iz:"
+
+msgid "_Search icon:"
+msgstr "_Poii ikono:"
+
+msgid "Action Icons"
+msgstr "Ikone dejanj"
+
+msgid "Animations"
+msgstr "Animacije"
+
+msgid "Application Icons"
+msgstr "Ikone aplikacij"
+
+msgid "Menu Icons"
+msgstr "Ikone menija"
+
+msgid "Device Icons"
+msgstr "Ikone naprav"
+
+msgid "Emblems"
+msgstr "Simboli"
+
+msgid "Emoticons"
+msgstr "ustveni simboli"
+
+msgid "International Denominations"
+msgstr "Mednarodna poimenovanja"
+
+msgid "File Type Icons"
+msgstr "Ikone vrst datotek"
+
+msgid "Location Icons"
+msgstr "Ikone lokacij"
+
+msgid "Status Icons"
+msgstr "Ikone statusa"
+
+msgid "Uncategorized Icons"
+msgstr "Nerazvrene ikone"
+
+msgid "All Icons"
+msgstr "Vse ikone"

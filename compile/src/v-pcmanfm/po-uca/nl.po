@@ -282,3 +282,48 @@ msgstr "Open hier een terminal"
 
 msgid "Example for a custom action"
 msgstr "Voorbeeld van een aangepaste actie"
+
+msgid "Select _icon from:"
+msgstr "Kies p_ictogram vanuit:"
+
+msgid "_Search icon:"
+msgstr "_Zoek pictogram:"
+
+msgid "Action Icons"
+msgstr "Actiepictogrammen"
+
+msgid "Animations"
+msgstr "Animaties"
+
+msgid "Application Icons"
+msgstr "Toepassingspictogrammen"
+
+msgid "Menu Icons"
+msgstr "Menupictogrammen"
+
+msgid "Device Icons"
+msgstr "Apparaatpictogrammen"
+
+msgid "Emblems"
+msgstr "Emblemen"
+
+msgid "Emoticons"
+msgstr "Emotiepictogrammen"
+
+msgid "International Denominations"
+msgstr "Internationale aanduidingen"
+
+msgid "File Type Icons"
+msgstr "Bestandtype-pictogrammen"
+
+msgid "Location Icons"
+msgstr "Locatiepictogrammen"
+
+msgid "Status Icons"
+msgstr "Statuspictogrammen"
+
+msgid "Uncategorized Icons"
+msgstr "Ongecategoriseerde pictogrammen"
+
+msgid "All Icons"
+msgstr "Alle pictogrammen"

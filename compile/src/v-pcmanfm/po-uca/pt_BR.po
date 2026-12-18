@@ -279,3 +279,45 @@ msgstr "Abrir terminal aqui"
 
 msgid "Example for a custom action"
 msgstr "Exemplo de uma ação personalizada"
+
+msgid "Select _icon from:"
+msgstr "Selecionar í_cone de:"
+
+msgid "_Search icon:"
+msgstr "Ícone de pesqui_sa:"
+
+msgid "Action Icons"
+msgstr "Ícones de ação"
+
+msgid "Animations"
+msgstr "Animações"
+
+msgid "Application Icons"
+msgstr "Ícones de aplicativos"
+
+msgid "Menu Icons"
+msgstr "Ícones de menu"
+
+msgid "Device Icons"
+msgstr "Ícones de dispositivos"
+
+msgid "Emblems"
+msgstr "Emblemas"
+
+msgid "International Denominations"
+msgstr "Denominações internacionais"
+
+msgid "File Type Icons"
+msgstr "Ícones de tipos de arquivos"
+
+msgid "Location Icons"
+msgstr "Ícones de locais"
+
+msgid "Status Icons"
+msgstr "Ícones de status"
+
+msgid "Uncategorized Icons"
+msgstr "Ícones sem categoria"
+
+msgid "All Icons"
+msgstr "Todos os ícones"

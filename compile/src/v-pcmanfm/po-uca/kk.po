@@ -275,3 +275,48 @@ msgstr "Терминалды осында ашу"
 
 msgid "Example for a custom action"
 msgstr "Пайдаланушы әрекетінің мысалы"
+
+msgid "Select _icon from:"
+msgstr "Таңба_шаны қайдан алу:"
+
+msgid "_Search icon:"
+msgstr "_Таңбашаны іздеу:"
+
+msgid "Action Icons"
+msgstr "Әрекеттер таңбашалары"
+
+msgid "Animations"
+msgstr "Анимациялар"
+
+msgid "Application Icons"
+msgstr "Қолданбалар таңбашалары"
+
+msgid "Menu Icons"
+msgstr "Мәзір таңбашалары"
+
+msgid "Device Icons"
+msgstr "Құрылғылар таңбашалары"
+
+msgid "Emblems"
+msgstr "Эмблемалар"
+
+msgid "Emoticons"
+msgstr "Смайликтер"
+
+msgid "International Denominations"
+msgstr "Халықаралық өлшем бірліктер"
+
+msgid "File Type Icons"
+msgstr "Файл түрлердің таңбашалары"
+
+msgid "Location Icons"
+msgstr "Орналасудың таңбашалары"
+
+msgid "Status Icons"
+msgstr "Қалып-күй таңбашалары"
+
+msgid "Uncategorized Icons"
+msgstr "Санатсыз таңбашалар"
+
+msgid "All Icons"
+msgstr "Барлық таңбашалар"

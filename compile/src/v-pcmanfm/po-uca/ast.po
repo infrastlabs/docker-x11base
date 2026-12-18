@@ -280,3 +280,48 @@ msgstr "Abrir la terminal equí"
 
 msgid "Example for a custom action"
 msgstr "Exemplu d'una aición personalizada"
+
+msgid "Select _icon from:"
+msgstr "Esbillar _iconos de:"
+
+msgid "_Search icon:"
+msgstr "_Guetar iconu:"
+
+msgid "Action Icons"
+msgstr "Iconos d'aición"
+
+msgid "Animations"
+msgstr "Animaciones"
+
+msgid "Application Icons"
+msgstr "Iconos d'aplicación"
+
+msgid "Menu Icons"
+msgstr "Iconos de menú"
+
+msgid "Device Icons"
+msgstr "Iconos de preséu"
+
+msgid "Emblems"
+msgstr "Emblemes"
+
+msgid "Emoticons"
+msgstr "Fustaxes"
+
+msgid "International Denominations"
+msgstr "Denomaciones internacionales"
+
+msgid "File Type Icons"
+msgstr "Iconos de triba de ficheru"
+
+msgid "Location Icons"
+msgstr "Iconos de llugares"
+
+msgid "Status Icons"
+msgstr "Iconos d'estáu"
+
+msgid "Uncategorized Icons"
+msgstr "Iconos ensin clasificar"
+
+msgid "All Icons"
+msgstr "Tolos iconos"

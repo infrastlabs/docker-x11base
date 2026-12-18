@@ -279,3 +279,48 @@ msgstr "Dobrir un terminal aicí"
 
 msgid "Example for a custom action"
 msgstr "Exemple d'una accion personalizada"
+
+msgid "Select _icon from:"
+msgstr "Seleccionar l'_icòna a partir de :"
+
+msgid "_Search icon:"
+msgstr "_Icòna de recèrca :"
+
+msgid "Action Icons"
+msgstr "Icònas de las accions"
+
+msgid "Animations"
+msgstr "Animacions"
+
+msgid "Application Icons"
+msgstr "Icònas de las aplicacions"
+
+msgid "Menu Icons"
+msgstr "Icònas del menú"
+
+msgid "Device Icons"
+msgstr "Icònas dels periferics"
+
+msgid "Emblems"
+msgstr "Emblèmas"
+
+msgid "Emoticons"
+msgstr "Emoticònas"
+
+msgid "International Denominations"
+msgstr "Denominacions internacionalas"
+
+msgid "File Type Icons"
+msgstr "Icònas dels tipes de fichièrs"
+
+msgid "Location Icons"
+msgstr "Icònas dels emplaçaments"
+
+msgid "Status Icons"
+msgstr "Icònas d'estats"
+
+msgid "Uncategorized Icons"
+msgstr "Icònas sens categorias"
+
+msgid "All Icons"
+msgstr "Totas las icònas"

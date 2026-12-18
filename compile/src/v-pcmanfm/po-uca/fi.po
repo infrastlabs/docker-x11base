@@ -276,3 +276,48 @@ msgstr "Avaa pääte tässä kansiossa"
 
 msgid "Example for a custom action"
 msgstr "Esimerkki mukautetusta toiminnosta"
+
+msgid "Select _icon from:"
+msgstr "Valitse _kuvake kohteesta:"
+
+msgid "_Search icon:"
+msgstr "_Etsi kuvaketta:"
+
+msgid "Action Icons"
+msgstr "Toimintokuvakkeet"
+
+msgid "Animations"
+msgstr "Animaatiot"
+
+msgid "Application Icons"
+msgstr "Sovelluskuvakkeet"
+
+msgid "Menu Icons"
+msgstr "Valikkokuvakkeet"
+
+msgid "Device Icons"
+msgstr "Laitekuvakkeet"
+
+msgid "Emblems"
+msgstr "Tunnuskuvat"
+
+msgid "Emoticons"
+msgstr "Hymiöt"
+
+msgid "International Denominations"
+msgstr "Kansainväliset merkit"
+
+msgid "File Type Icons"
+msgstr "Tiedostotyyppikuvakkeet"
+
+msgid "Location Icons"
+msgstr "Sijaintikuvakkeet"
+
+msgid "Status Icons"
+msgstr "Tilakuvakkeet"
+
+msgid "Uncategorized Icons"
+msgstr "Luokittelemattomat kuvakkeet"
+
+msgid "All Icons"
+msgstr "Kaikki kuvakkeet"

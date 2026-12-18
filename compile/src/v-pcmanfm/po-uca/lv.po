@@ -265,3 +265,45 @@ msgstr "Atvērt šeit termināli"
 
 msgid "Example for a custom action"
 msgstr "Paraugs pielāgotai darbībai"
+
+msgid "Select _icon from:"
+msgstr "Izvēlēties _ikonu no:"
+
+msgid "Action Icons"
+msgstr "Darbību ikonas"
+
+msgid "Animations"
+msgstr "Animācijas"
+
+msgid "Application Icons"
+msgstr "Lietotņu ikonas"
+
+msgid "Menu Icons"
+msgstr "Izvēlņu ikonas"
+
+msgid "Device Icons"
+msgstr "Ierīču ikonas"
+
+msgid "Emblems"
+msgstr "Emblēmas"
+
+msgid "Emoticons"
+msgstr "Emocijzīmes"
+
+msgid "International Denominations"
+msgstr "Starptautiskais nosaukums"
+
+msgid "File Type Icons"
+msgstr "Faila tipa ikonas"
+
+msgid "Location Icons"
+msgstr "Vietu ikonas"
+
+msgid "Status Icons"
+msgstr "Statusa ikonas"
+
+msgid "Uncategorized Icons"
+msgstr "Negrupētās ikonas"
+
+msgid "All Icons"
+msgstr "Visas ikonas"

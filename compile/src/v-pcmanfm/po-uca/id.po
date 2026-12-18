@@ -276,3 +276,48 @@ msgstr "Buka Terminal Di sini"
 
 msgid "Example for a custom action"
 msgstr "Contoh untuk aksi suai"
+
+msgid "Select _icon from:"
+msgstr "Pilih _icon dari:"
+
+msgid "_Search icon:"
+msgstr "Ikon cari:"
+
+msgid "Action Icons"
+msgstr "Ikon Aksi"
+
+msgid "Animations"
+msgstr "Animasi"
+
+msgid "Application Icons"
+msgstr "Ikon Aplikasi"
+
+msgid "Menu Icons"
+msgstr "Ikon Menu"
+
+msgid "Device Icons"
+msgstr "Ikon Divais"
+
+msgid "Emblems"
+msgstr "Emblem"
+
+msgid "Emoticons"
+msgstr "Ikon Emosi"
+
+msgid "International Denominations"
+msgstr "Denominasi Internasional"
+
+msgid "File Type Icons"
+msgstr "Ikon Tipe Berkas"
+
+msgid "Location Icons"
+msgstr "Ikon Lokasi"
+
+msgid "Status Icons"
+msgstr "Ikon Status"
+
+msgid "Uncategorized Icons"
+msgstr "Ikon Tak Terkategorikan"
+
+msgid "All Icons"
+msgstr "Semua Ikon"

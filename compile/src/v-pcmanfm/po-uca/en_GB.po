@@ -277,3 +277,6 @@ msgstr "Open Terminal Here"
 
 msgid "Example for a custom action"
 msgstr "Example for a custom action"
+
+msgid "Uncategorized Icons"
+msgstr "Uncategorised Icons"

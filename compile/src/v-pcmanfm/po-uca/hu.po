@@ -273,3 +273,48 @@ msgstr "Terminál nyitása itt"
 
 msgid "Example for a custom action"
 msgstr "Példa egyéni műveletre"
+
+msgid "Select _icon from:"
+msgstr "_Ikon választása innen:"
+
+msgid "_Search icon:"
+msgstr "Ikon _keresése:"
+
+msgid "Action Icons"
+msgstr "Műveletikonok"
+
+msgid "Animations"
+msgstr "Animációk"
+
+msgid "Application Icons"
+msgstr "Alkalmazásikonok"
+
+msgid "Menu Icons"
+msgstr "Menüikonok"
+
+msgid "Device Icons"
+msgstr "Eszközikonok"
+
+msgid "Emblems"
+msgstr "Matricák"
+
+msgid "Emoticons"
+msgstr "Hangulatjelek"
+
+msgid "International Denominations"
+msgstr "Nemzetközi nevek"
+
+msgid "File Type Icons"
+msgstr "Fájltípus-ikonok"
+
+msgid "Location Icons"
+msgstr "Hely ikonok"
+
+msgid "Status Icons"
+msgstr "Állapotikonok"
+
+msgid "Uncategorized Icons"
+msgstr "Kategorizálatlan ikonok"
+
+msgid "All Icons"
+msgstr "Minden ikon"

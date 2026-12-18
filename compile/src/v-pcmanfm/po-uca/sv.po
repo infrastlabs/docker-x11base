@@ -278,3 +278,48 @@ msgstr "Öppna terminal här"
 
 msgid "Example for a custom action"
 msgstr "Exempel för en anpassad åtgärd"
+
+msgid "Select _icon from:"
+msgstr "Välj _ikon från:"
+
+msgid "_Search icon:"
+msgstr "_Sök efter ikon:"
+
+msgid "Action Icons"
+msgstr "Åtgärdsikoner"
+
+msgid "Animations"
+msgstr "Animeringar"
+
+msgid "Application Icons"
+msgstr "Programikoner"
+
+msgid "Menu Icons"
+msgstr "Menyikoner"
+
+msgid "Device Icons"
+msgstr "Enhetsikoner"
+
+msgid "Emblems"
+msgstr "Emblem"
+
+msgid "Emoticons"
+msgstr "Känsloikoner"
+
+msgid "International Denominations"
+msgstr "Internationella beteckningar"
+
+msgid "File Type Icons"
+msgstr "Filtypsikoner"
+
+msgid "Location Icons"
+msgstr "Platsikoner"
+
+msgid "Status Icons"
+msgstr "Statusikoner"
+
+msgid "Uncategorized Icons"
+msgstr "Okategoriserade ikoner"
+
+msgid "All Icons"
+msgstr "Alla ikoner"

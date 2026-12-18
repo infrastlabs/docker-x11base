@@ -259,3 +259,45 @@ msgstr "ٹرمنل یہیں کھولیں"
 
 msgid "Example for a custom action"
 msgstr "مخصوص حرکت کی مثال"
+
+msgid "Select _icon from:"
+msgstr "م_نتخب آئکن از:"
+
+msgid "Action Icons"
+msgstr "آئکن حرکت"
+
+msgid "Animations"
+msgstr "متحرکات"
+
+msgid "Application Icons"
+msgstr "اطلاقیہ آئکن"
+
+msgid "Menu Icons"
+msgstr "مینیو آئکن"
+
+msgid "Device Icons"
+msgstr "ڈوائس آئکن"
+
+msgid "Emblems"
+msgstr "علامات"
+
+msgid "Emoticons"
+msgstr "اموٹیکنز"
+
+msgid "International Denominations"
+msgstr "عالمی شناخت"
+
+msgid "File Type Icons"
+msgstr "فائل قسم آئکن"
+
+msgid "Location Icons"
+msgstr "مقام آئکن"
+
+msgid "Status Icons"
+msgstr "حالت آئکن"
+
+msgid "Uncategorized Icons"
+msgstr "بے زمرہ آئکن"
+
+msgid "All Icons"
+msgstr "تمام آئکن"

@@ -271,3 +271,48 @@ msgstr "Åbn terminal her"
 
 msgid "Example for a custom action"
 msgstr "Eksempel på en tilpasset handling"
+
+msgid "Select _icon from:"
+msgstr "Vælg _ikon fra:"
+
+msgid "_Search icon:"
+msgstr "_Søgeikon:"
+
+msgid "Action Icons"
+msgstr "Handlingsikoner"
+
+msgid "Animations"
+msgstr "Animationer"
+
+msgid "Application Icons"
+msgstr "Programikoner"
+
+msgid "Menu Icons"
+msgstr "Menuikoner"
+
+msgid "Device Icons"
+msgstr "Enhedsikoner"
+
+msgid "Emblems"
+msgstr "Emblemer"
+
+msgid "Emoticons"
+msgstr "Emoticons (smileyer)"
+
+msgid "International Denominations"
+msgstr "Internationale denominationer"
+
+msgid "File Type Icons"
+msgstr "Filtypeikoner"
+
+msgid "Location Icons"
+msgstr "Placeringsikoner"
+
+msgid "Status Icons"
+msgstr "Statusikoner"
+
+msgid "Uncategorized Icons"
+msgstr "Ikoner udenfor kategori"
+
+msgid "All Icons"
+msgstr "Alle ikoner"

@@ -246,3 +246,48 @@ msgstr "టెర్మినల్‌ను ఇక్కడ తెరువు"
 
 msgid "Example for a custom action"
 msgstr "ఒక అనురూపిత చర్యకు ఉదాహరణ"
+
+msgid "Select _icon from:"
+msgstr "దీని నుండి ప్రతీకను ఎంచు (_i):"
+
+msgid "_Search icon:"
+msgstr "ప్రతీకను వెతుకు (_S):"
+
+msgid "Action Icons"
+msgstr "చర్యా ప్రతీకాలు"
+
+msgid "Animations"
+msgstr "చిత్రచాలనాలు"
+
+msgid "Application Icons"
+msgstr "అనువర్తనాల ప్రతీకలు"
+
+msgid "Menu Icons"
+msgstr "మెనూ ప్రతీకలు"
+
+msgid "Device Icons"
+msgstr "పరికర ప్రతీకలు"
+
+msgid "Emblems"
+msgstr "జ్ఞాపికలు"
+
+msgid "Emoticons"
+msgstr "భావప్రతీకలు"
+
+msgid "International Denominations"
+msgstr "అంతర్జాతీయ డినామినేషన్స్"
+
+msgid "File Type Icons"
+msgstr "దస్త్ర రకపు ప్రతీకలు"
+
+msgid "Location Icons"
+msgstr "స్థానపు ప్రతీకలు"
+
+msgid "Status Icons"
+msgstr "స్థితి ప్రతీకలు"
+
+msgid "Uncategorized Icons"
+msgstr "వర్గీకరించని ప్రతీకలు"
+
+msgid "All Icons"
+msgstr "అన్ని ప్రతీకలు"

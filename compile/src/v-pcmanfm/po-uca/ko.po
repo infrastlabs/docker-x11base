@@ -258,3 +258,48 @@ msgstr "이 위치에서 터미널 열기"
 
 msgid "Example for a custom action"
 msgstr "사용자 정의 동작 에제"
+
+msgid "Select _icon from:"
+msgstr "다음으로 부터 아이콘 선택(_I):"
+
+msgid "_Search icon:"
+msgstr "아이콘 검색(_S):"
+
+msgid "Action Icons"
+msgstr "동작 아이콘"
+
+msgid "Animations"
+msgstr "애니메이션"
+
+msgid "Application Icons"
+msgstr "프로그램 아이콘"
+
+msgid "Menu Icons"
+msgstr "메뉴 아이콘"
+
+msgid "Device Icons"
+msgstr "장치 아이콘"
+
+msgid "Emblems"
+msgstr "엠블럼"
+
+msgid "Emoticons"
+msgstr "이모티콘"
+
+msgid "International Denominations"
+msgstr "국제적 이모티콘"
+
+msgid "File Type Icons"
+msgstr "파일 유형 아이콘"
+
+msgid "Location Icons"
+msgstr "위치 아이콘"
+
+msgid "Status Icons"
+msgstr "상태 아이콘"
+
+msgid "Uncategorized Icons"
+msgstr "미분류된 아이콘"
+
+msgid "All Icons"
+msgstr "전체 아이콘"

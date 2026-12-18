@@ -272,3 +272,48 @@ msgstr "Ava terminal siin"
 
 msgid "Example for a custom action"
 msgstr "Kohandatud tegevuse näidis"
+
+msgid "Select _icon from:"
+msgstr "Ikooni _asukoht:"
+
+msgid "_Search icon:"
+msgstr "Ikooni _otsing:"
+
+msgid "Action Icons"
+msgstr "Tegevuste ikoonid"
+
+msgid "Animations"
+msgstr "Animatsioonid"
+
+msgid "Application Icons"
+msgstr "Rakenduste ikoonid"
+
+msgid "Menu Icons"
+msgstr "Menüüde ikoonid"
+
+msgid "Device Icons"
+msgstr "Seadmete ikoonid"
+
+msgid "Emblems"
+msgstr "Embleemid"
+
+msgid "Emoticons"
+msgstr "Emotikonid"
+
+msgid "International Denominations"
+msgstr "Rahvusvahelised üldnimetused"
+
+msgid "File Type Icons"
+msgstr "Failitüüpide ikoonid"
+
+msgid "Location Icons"
+msgstr "Asukohtade ikoonid"
+
+msgid "Status Icons"
+msgstr "Olekute ikoonid"
+
+msgid "Uncategorized Icons"
+msgstr "Jaotamata ikoonid"
+
+msgid "All Icons"
+msgstr "Kõik ikoonid"

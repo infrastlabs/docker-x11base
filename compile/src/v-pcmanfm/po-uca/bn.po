@@ -267,3 +267,48 @@ msgstr "এখানে টার্মিনাল খুলুন"
 
 msgid "Example for a custom action"
 msgstr "পছন্দসই কাজের জন্য উদাহরণ"
+
+msgid "Select _icon from:"
+msgstr "থেকে আইকন নির্বাচন করা হবে: (_i)"
+
+msgid "_Search icon:"
+msgstr "আিকন অনুসন্ধান করা হবে: (_S)"
+
+msgid "Action Icons"
+msgstr "ক্রিয়াশীল আইকন"
+
+msgid "Animations"
+msgstr "অ্যানিমেশন"
+
+msgid "Application Icons"
+msgstr "অ্যাপ্লিকেশন আইকন"
+
+msgid "Menu Icons"
+msgstr "মেনু আইকন"
+
+msgid "Device Icons"
+msgstr "ডিভাইস আইকন"
+
+msgid "Emblems"
+msgstr "প্রতীক"
+
+msgid "Emoticons"
+msgstr "ইমোটিকন"
+
+msgid "International Denominations"
+msgstr "আন্তর্জাতিক সম্প্রদায়"
+
+msgid "File Type Icons"
+msgstr "ফাইল ধরণের আইকন"
+
+msgid "Location Icons"
+msgstr "অবস্থান আইকন"
+
+msgid "Status Icons"
+msgstr "অবস্থা আইকন"
+
+msgid "Uncategorized Icons"
+msgstr "শ্রেনীভুক্ত নয় এমন আইকন"
+
+msgid "All Icons"
+msgstr "সমস্ত আইকন"

@@ -274,3 +274,48 @@ msgstr "Otevřít terminál zde"
 
 msgid "Example for a custom action"
 msgstr "Příklad vlastní akce"
+
+msgid "Select _icon from:"
+msgstr "Vybrat _ikonu z:"
+
+msgid "_Search icon:"
+msgstr "_Najít ikonu:"
+
+msgid "Action Icons"
+msgstr "Ikony akcí"
+
+msgid "Animations"
+msgstr "Animace"
+
+msgid "Application Icons"
+msgstr "Ikony aplikací"
+
+msgid "Menu Icons"
+msgstr "Ikony nabídky"
+
+msgid "Device Icons"
+msgstr "Ikony zařízení"
+
+msgid "Emblems"
+msgstr "Emblémy"
+
+msgid "Emoticons"
+msgstr "Emotikony"
+
+msgid "International Denominations"
+msgstr "Mezinárodní pojmenování"
+
+msgid "File Type Icons"
+msgstr "Ikony typů souborů"
+
+msgid "Location Icons"
+msgstr "Ikony umístění"
+
+msgid "Status Icons"
+msgstr "Ikony stavů"
+
+msgid "Uncategorized Icons"
+msgstr "Nezařazené ikony"
+
+msgid "All Icons"
+msgstr "Všechny ikony"
