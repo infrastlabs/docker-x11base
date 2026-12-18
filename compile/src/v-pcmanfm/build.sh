@@ -383,7 +383,9 @@ full)
     doExec gdk-pixbuf || exit 1
     doExec gtk || exit 1 ##long-cost: 共历时766秒 (比首次手动长??)
     doExec libfm || exit 1
-    doExec libfm_tools || exit 1
+    # 2026-12-18 15:27: 停编 libfm-pref-apps / lxshortcut（功能鸡肋、实际用不到；两者各 ~14MB 静态 GTK2，打包白占 ~28MB）
+    # 仅注释编译入口、函数 libfm_tools 保留（需要时手动 bash build.sh libfm_tools 可恢复）。
+    # doExec libfm_tools || exit 1
     doExec pcmanfm || exit 1
     ;;
 b_deps)
@@ -399,7 +401,9 @@ b_deps)
     # wait
     # bash /src/v-pcmanfm/build.sh gtk
     doExec bash /src/v-pcmanfm/build.sh libfm || exit 1
-    doExec bash /src/v-pcmanfm/build.sh libfm_tools || exit 1 #tools: libfm-pref-apps/lxshortcut 静态
+    # 2026-12-18 15:27: 停编 libfm-pref-apps / lxshortcut（功能鸡肋、实际用不到；两者各 ~14MB 静态 GTK2，打包白占 ~28MB）
+    # 仅注释编译入口、函数 libfm_tools 保留（需要时手动 bash build.sh libfm_tools 可恢复）。
+    # doExec bash /src/v-pcmanfm/build.sh libfm_tools || exit 1 #tools: libfm-pref-apps/lxshortcut 静态
 
     # view x8; +libgdk
     # lost: Xrandr, atk, gtk
