@@ -48,6 +48,36 @@ fetch_thunar() {
   fi
 }
 
+fetch_libexif() {
+  # 261218: 干净 base（alpine-builder-gtk224-3）无 libexif（apk 只有 .so 无 .a）→ 源码自建静态
+  # 头 + /usr/local/lib/libexif.a（照 v-xfce4 libexif；有则跳过）。sbr date-renamer 需要 exif-data.h/-lexif。
+  local VER=0.6.23
+  local LSRC=$SRCROOT/xfce-build/libexif-$VER
+  if [ -f /usr/local/include/libexif/exif-data.h ] && \
+     { [ -f /usr/local/lib/libexif.a ] || [ -f /usr/lib/libexif.a ]; }; then
+    log "libexif static present, skip"
+    return
+  fi
+  if test -d $LSRC; then
+    log "libexif source present, skip download"
+  else
+    mkdir -p $SRCROOT/xfce-build
+    local TARBALL=$TARGETPATH/../.cache/libexif-$VER.tar.bz2
+    mkdir -p $(dirname "$TARBALL")
+    test -s $TARBALL || down_catfile "https://github.com/libexif/libexif/releases/download/v$VER/libexif-$VER.tar.bz2" > $TARBALL
+    tar xjf $TARBALL -C $SRCROOT/xfce-build || { log "LIBEXIF TARBALL EXTRACT FAILED"; exit 1; }
+  fi
+  log "Build libexif static (headers + libexif.a -> /usr/local)..."
+  cd $LSRC
+  CC=xx-clang CFLAGS="$CFLAGS" ./configure --prefix=/usr/local --enable-static --disable-shared --disable-nls \
+    || { log "LIBEXIF CONFIGURE FAILED"; exit 1; }
+  make 2>&1 || { log "LIBEXIF BUILD FAILED"; exit 1; }
+  make install 2>&1 || { log "LIBEXIF INSTALL FAILED"; exit 1; }
+  test -f /usr/local/include/libexif/exif-data.h && test -f /usr/local/lib/libexif.a \
+    || { log "LIBEXIF install incomplete"; exit 1; }
+  log "libexif static installed"
+}
+
 # 先应用 v-xfce4 的 thunar 补丁（用户拍板：复用已有改造，再拆分）
 apply_xfce4_patches() {
   local P=$PATCH_DIR/../v-xfce4
@@ -73,6 +103,7 @@ apply_standalone_patch() {
 }
 
 function bulkrename(){
+  fetch_libexif
   fetch_thunar
   apply_xfce4_patches
   apply_standalone_patch
