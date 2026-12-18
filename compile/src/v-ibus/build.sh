@@ -7,8 +7,9 @@ source /src/common.sh
 # 产物（全静态，xx-clang，musl）:
 #   librime 1.9.0        -> /usr/local/static/deps/lib/librime.a + share/rime-data
 #   ibus 1.5.35          -> /usr/local/static/ibus/{bin,libexec,lib,include,share}
-#                           (bin/ibus-daemon ibus-setup; libexec/ibus-x11 ibus-engine-simple;
-#                            lib/libibus-1.0.a; client/gtk2/.libs/im_ibus_la-*.o 供 u-gtk A2 合并)
+#                           (bin/ibus-daemon ibus-setup; libexec/ibus-x11 ibus-memconf;
+#                            lib/libibus-1.0.a; client/gtk2/im_ibus_la-*.o 供 u-gtk A2 合并)
+#                           注: engine-simple/vala 绑定/gtk3 portal 需 GIR(--disable-introspection 下不可建)，已裁剪
 #   panel (方案 B, 自定义) -> /usr/local/static/ibus/libexec/ibus-panel
 #   ibus-rime 1.6.1      -> /usr/local/static/ibus-rime/libexec/ibus-rime/ibus-engine-rime
 # 依赖: x-dbus(静态 dbus/dbus-glib), u-gtk 基座 libgtk(供 panel 链), librime 数据。
@@ -31,6 +32,15 @@ if [ -n "$XX_CROSS_FILE" ]; then
   export PKG_CONFIG_SYSROOT_DIR="$XX_SYSROOT"
   unset PKG_CONFIG_PATH
   log "v-ibus: CROSS ($XX_TRIPLE, sysroot=$XX_SYSROOT)"
+fi
+
+# 2026-12-18: libtool 的 postdeps 会显式注入 -lgcc_s(autoconf 探测 gcc 默认库时捕获)，
+#   而 Alpine 的 gcc 运行时只有 libgcc_s.so(动态)、无 libgcc_s.a → 静态链报 "cannot find -lgcc_s"。
+#   静态 unwinder 符号在 libgcc_eh.a 里，复制为 libgcc_s.a 放 gcc 库目录(编译器默认搜索路径)即可。
+#   native/cross 通用(手工直链 daemon/memconf 的 -lgcc_s 也依赖它)。
+_GCCDIR=$(dirname "$(xx-clang -print-file-name=libgcc_eh.a 2>/dev/null)")
+if [ -n "$_GCCDIR" ] && [ -f "$_GCCDIR/libgcc_eh.a" ] && [ ! -f "$_GCCDIR/libgcc_s.a" ]; then
+  cp -f "$_GCCDIR/libgcc_eh.a" "$_GCCDIR/libgcc_s.a" && log "补 libgcc_s.a(=$_GCCDIR/libgcc_eh.a 复制，静态 -lgcc_s 用)"
 fi
 
 # ---- librime 依赖（源码构建到 /usr/local/static/deps）----
@@ -219,12 +229,14 @@ function ibus(){
   fi
   log "Configuring ibus (gtk2 开, 其余关)..."
   # gtk2 必须开(client/gtk2 出 A2 用 im_ibus_la-*.o); gtk3/4/wayland/emoji-dict/unicode-dict 关。
+  # --disable-dconf 时配置服务只能由 memconf(内存后端)提供 → --enable-memconf，否则 daemon 无 IBusConfigService。
   export PKG_CONFIG_PATH="$ROOT/usr/local/static/dbus/lib/pkgconfig:$ROOT/usr/local/lib/pkgconfig"
   # autogen.sh 默认会跑一次 ./configure --enable-gtk-doc（无 --disable-gtk3），须 NOCONFIGURE 跳过
   NOCONFIGURE=1 ./autogen.sh
   ./configure --enable-gtk2 \
     --disable-gtk3 --disable-gtk4 --disable-libnotify --disable-introspection \
     --disable-vala --disable-appindicator --disable-systemd-services --disable-dconf \
+    --enable-memconf \
     --disable-wayland --disable-emoji-dict --disable-unicode-dict --enable-xim \
     --enable-static --disable-shared --disable-tests \
     --prefix=/usr/local/static/ibus $CROSS_HOST
@@ -236,7 +248,7 @@ function ibus(){
   # 会漏静态闭包。故用与 panel 相同的已验证静态 GTK2 全链路（start-group 处理循环依赖）+ xcb 注入 LIBS。
   # ⚠️已知限制: libtool 会吞 --start-group 且静态依赖闭包不全，导致 ibus-x11 的静态链不能由 make
   #   复现（此前误判为 libgdk 缺 gdk_drag_context_*；实测 libgdk 含全部拖拽符号）。
-  #   daemon/engine-simple 可链；ibus-x11 需手工直链（见下方 x11() 函数）。
+  #   daemon/memconf 的静态链同样受 libtool 吞 group 影响 → 手工直链补齐；ibus-x11 见下方 x11() 函数。
   # cross: 补 sysroot 库搜索路径（librsvg/croco 等装在 sysroot/usr/local/lib，子目录 make 链接需 -L 才找得到）
   IBUS_LIBS="-L$ROOT/usr/local/lib -L$ROOT/usr/lib -Wl,--start-group -lXinerama -lXfixes -lXrandr -lgdk-x11-2.0 -lgtk-x11-2.0 -latk-1.0 -lgdk_pixbuf-2.0 -lrsvg-2 -lcroco-0.6 -lpangocairo-1.0 -lpangoft2-1.0 -lpango-1.0 -lfontconfig -lX11 -lxcb -lXdmcp -lXau -lXext -lXft -lfreetype -lpng -lXrender -lXcursor -lexpat -lxml2 -lz -lbz2 -llzma -lbrotlidec -lbrotlicommon -lintl -lfribidi -lharfbuzz -lgio-2.0 -lgobject-2.0 -lglib-2.0 -lpcre -lgraphite2 -lffi -lgmodule-2.0 -lgpg-error -lpixman-1 -ljpeg -luuid -lmount -lblkid -lXcomposite -lcairo -lXdamage -Wl,--end-group"
   # 2026-12-18: gen-internal-compose-table 等 noinst_PROGRAMS 是「构建期宿主工具」（生成 C 源码，非产品），
@@ -261,12 +273,34 @@ function ibus(){
   #   也静态化→缺 glib 传递闭包失败。export 让 host tool 仍走空 LDFLAGS_FOR_BUILD(动态 host gcc)、
   #   主库对象走静态 LDFLAGS。native/cross 通用。
   export LDFLAGS="${LDFLAGS//--as-needed /}"
-  make -j$(nproc) LIBS="$IBUS_LIBS"
+  # 2026-12-18: Vala 侧(engine-simple 引擎 / bindings/vala 绑定 / tools 的 Vala CLI)与 gtk3 门户模块
+  #   (portal)在 --disable-introspection 下必然失败(valac 找不到 ibus-1.0.vapi / ibus-immodule-1.0.vapi)；
+  #   ibus-x11 由 x11() 手工直链、不依赖 client/x11 的 make。摘出 SUBDIRS，避免无关目标中断构建。
+  sed -i '/^[[:space:]]*bindings[[:space:]]*\\$/d; /^[[:space:]]*portal[[:space:]]*\\$/d; /^[[:space:]]*tools[[:space:]]*\\$/d' Makefile
+  sed -i 's|^ENGINE_DIR = .*|ENGINE_DIR =|' Makefile
+  sed -i 's|^X11 = .*|X11 =|' client/Makefile
+  # 静态闭包: libtool 会剥离 --start-group，bus/ibus-daemon 与 conf/memconf/ibus-memconf 的静态链
+  #   (gmodule↔glib↔pcre↔intl 循环) 无法由 make 复现 → make -k 只建对象，随后手工直链这两个程序。
+  make -k -j$(nproc) LIBS="$IBUS_LIBS" || log "ibus: make -k 有目标链接失败(预期: daemon/memconf 由手工直链补齐)"
+  log "Direct-linking ibus-daemon / ibus-memconf (single --start-group)..."
+  IBUS_DL_LIBS="-L$ROOT/usr/local/static/dbus/lib $IBUS_LIBS -ldbus-1 -lgcc_s -lgcc"
+  xx-clang $LDFLAGS -o bus/ibus-daemon bus/*.o \
+    -Wl,--start-group src/.libs/libibus-1.0.a $IBUS_DL_LIBS -Wl,--end-group \
+    || { log "IBUS-DAEMON link FAILED"; exit 1; }
+  xx-clang $LDFLAGS -o conf/memconf/ibus-memconf conf/memconf/*.o \
+    -Wl,--start-group src/.libs/libibus-1.0.a $IBUS_DL_LIBS -Wl,--end-group \
+    || { log "IBUS-MEMCONF link FAILED"; exit 1; }
   log "Installing ibus..."
-  make install $XX_DESTDIR
+  # 手工直链产物已就位(时间戳新于 .o)，make install 不会再触发 libtool 重链
+  make -k install $XX_DESTDIR || log "ibus: make -k install 有目标失败(已由手工直链产物补齐)"
   [ -f $ROOT/usr/local/static/ibus/lib/libibus-1.0.a ] || { log "libibus-1.0.a MISSING"; exit 1; }
-  [ -f $SRCROOT/ibus/client/gtk2/.libs/im_ibus_la-ibusim.o ] || { log "ibus gtk2 im module MISSING"; exit 1; }
-  log "ibus done (libibus + daemon + gtk2 im module objects)"
+  [ -x $ROOT/usr/local/static/ibus/bin/ibus-daemon ] || { log "ibus-daemon MISSING"; exit 1; }
+  [ -x $ROOT/usr/local/static/ibus/libexec/ibus-memconf ] || { log "ibus-memconf MISSING"; exit 1; }
+  # gtk2 im 模块对象: --enable-static --disable-shared 时 libtool 把 .o 放 build 目录(非 .libs/)；
+  #   .libs/ 只剩合并的 im-ibus.a。两处都认，供 u-gtk A2 合并。
+  [ -f $SRCROOT/ibus/client/gtk2/im_ibus_la-ibusim.o ] || [ -f $SRCROOT/ibus/client/gtk2/.libs/im_ibus_la-ibusim.o ] \
+    || { log "ibus gtk2 im module MISSING"; exit 1; }
+  log "ibus done (libibus + daemon + memconf + gtk2 im module objects; engine-simple/vala/portal 按需裁剪)"
 }
 
 # ---- ibus-x11（XIM 模块，全静态直链：libtool 吞 --start-group 故绕开 make 手工链）----
