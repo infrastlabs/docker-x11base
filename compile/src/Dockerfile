@@ -451,9 +451,10 @@ FROM --platform=$BUILDPLATFORM base AS bulkrename
 ARG TARGETPLATFORM
 ARG COMPILE_BULKRENAME="yes"
 ENV \
-  TARGETPATH=/usr/local/static/bulk-rename
+  TARGETPATH=/usr/local/static/bulkrename
 RUN mkdir -p $TARGETPATH; \
   test "yes" != "$COMPILE_BULKRENAME" && exit 0 || echo doMake; \
+  sh /src/v-bulkrename/build.sh b_deps; \
   sh /src/v-bulkrename/build.sh bulkrename; \
   # test -x $TARGETPATH/bin/bulk-rename || { echo "BULKRENAME FAIL: bin/bulk-rename missing"; exit 1; }; \
   # test -f $TARGETPATH/share/locale/zh_CN/LC_MESSAGES/Thunar.mo || { echo "BULKRENAME FAIL: zh_CN locale missing"; exit 1; }; \
