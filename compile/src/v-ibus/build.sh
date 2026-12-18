@@ -61,6 +61,13 @@ function deps_leveldb(){
     gitclone $GITHUB/google/leveldb $SRCROOT/leveldb-1.20 --branch=v1.20
   fi
   cd $SRCROOT/leveldb-1.20
+  # 2026-12-18 cross: build_detect_platform 的 SSE 探测用 `int main(){}` + -msse4.2，aarch64 的 xx-clang
+  #   对 -msse4.2 只警告不报错(rc=0) → 误判支持 SSE → 编 port_posix_sse.cc 用 x86 intrinsic 失败。
+  #   改探测为真实 SSE intrinsic（aarch64 编译必失败→不启用 SSE；native x86 仍成功→行为不变）。幂等。
+  if ! grep -q "_mm_crc32_u8(0,0)" build_detect_platform 2>/dev/null; then
+    sed -i 's|^      int main() {}$|      #include <nmmintrin.h>\n      int main(){return _mm_crc32_u8(0,0);}|' build_detect_platform
+    rm -f build_config.mk
+  fi
   log "Make leveldb (static archive, xx-clang++)..."
   # 仅构建静态归档 out-static/libleveldb.a；默认 all 会链共享库+db_bench，被容器全局 -static LDFLAGS 打断
   make out-static/libleveldb.a CC=xx-clang CXX=xx-clang++ OPT="-O2 -DNDEBUG"
@@ -110,10 +117,18 @@ function deps_opencc(){
   cd $SRCROOT/OpenCC-ver.1.1.9
   log "CMake OpenCC (static, 内含 marisa)..."
   mkdir -p build && cd build
+  # 2026-12-18 cross: OpenCC 构建期要运行 opencc_dict(aarch64 二进制)生成 .ocd2 词典，x64 宿主跑不了
+  #   (Error 127)。cross 时加 CMAKE_CROSSCOMPILING_EMULATOR=qemu-aarch64 -L <sysroot> 让其经 qemu 执行。
+  #   qemu-aarch64 由 deps() 里 native apk 装(宿主工具)。native 时不设 emulator(CMake 直接跑本机二进制)。
+  local OPENCC_EMU=""
+  if [ -n "$XX_CROSS_FILE" ]; then
+    OPENCC_EMU="-DCMAKE_CROSSCOMPILING_EMULATOR=/usr/bin/qemu-${XX_MARCH};-L;$XX_SYSROOT"
+  fi
   cmake -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX=/usr/local/static/deps \
     -DBUILD_DOCUMENTATION=OFF -DBUILD_SHARED_LIBS=OFF \
     -DCMAKE_CXX_COMPILER=xx-clang++ \
+    "$OPENCC_EMU" \
     $CMAKE_CROSS ..
   make -j$(nproc)
   make install $XX_DESTDIR
@@ -124,8 +139,18 @@ function deps(){
   # Boost 静态库为 librime 所需（filesystem/regex/system），apk boost1.77-static 已装
   # boost1.77-static(librime 需要) + iso-codes/-dev(ibus configure 无条件必需, ibusA L230)。
   # xx-apk 同一行兼容 native(root=/)与 cross(root=sysroot)。
+  # boost: boost1.77-static 提供 .a(filesystem/regex/system)；boost-dev 提供头文件(Boost_INCLUDE_DIR,
+  #   librime cmake find_package(Boost) 需要, ibusA L282「头文件需装 boost-dev」)。缺一 cmake 即报
+  #   "Could NOT find Boost (missing: Boost_INCLUDE_DIR ...)"。
   xx-apk info -e boost1.77-static >/dev/null 2>&1 || xx-apk add boost1.77-static
+  xx-apk info -e boost-dev >/dev/null 2>&1 || xx-apk add boost-dev
   xx-apk info -e iso-codes-dev >/dev/null 2>&1 || xx-apk add iso-codes iso-codes-dev
+  # cross: OpenCC 构建期要运行 aarch64 opencc_dict 生成词典 → 装 qemu-user 在 x64 宿主模拟执行。
+  #   qemu 是「宿主工具」(要跑在 build 机 x64 上)，必须用 native apk(装根文件系统)，不能用 xx-apk
+  #   (xx-apk cross 会把包装进 sysroot=aarch64 版，x64 宿主无法执行)。
+  if [ -n "$XX_CROSS_FILE" ]; then
+    apk info -e qemu-${XX_MARCH} >/dev/null 2>&1 || apk add qemu-${XX_MARCH}
+  fi
   deps_glog
   deps_leveldb
   deps_yaml
@@ -135,6 +160,14 @@ function deps(){
 
 # ---- librime 1.9.0（rime 引擎核心，C++；含 rime-data）----
 function librime(){
+  # 2026-12-18 cross: cmake find_package(Boost) 在 cross 下不搜 sysroot → 需 CMAKE_FIND_ROOT_PATH=sysroot
+  #   + BOOST_ROOT(syroot/usr) + Boost_NO_SYSTEM_PATHS。native 留空(直接找根文件系统 /usr)。
+  local CMAKE_LIBRIME_EXTRA=""
+  if [ -n "$XX_CROSS_FILE" ]; then
+    # CMAKE_FIND_ROOT_PATH 会让 cmake 在 sysroot 找到 aarch64 的 ar/ranlib（x64 宿主无法执行 →
+    #   "Exec format error"），须显式指定宿主 x64 的 ar/ranlib。
+    CMAKE_LIBRIME_EXTRA="-DCMAKE_FIND_ROOT_PATH=$XX_SYSROOT -DBOOST_ROOT=$XX_SYSROOT/usr -DBoost_NO_SYSTEM_PATHS=ON -DCMAKE_AR=/usr/bin/ar -DCMAKE_RANLIB=/usr/bin/ranlib"
+  fi
   log "Downloading librime 1.9.0..."
   if [ ! -d $SRCROOT/librime-1.9.0 ]; then
     gitclone $GITHUB/rime/librime $SRCROOT/librime-1.9.0 --branch=1.9.0
@@ -150,6 +183,7 @@ function librime(){
     -DBUILD_STATIC=ON -DBUILD_SHARED_LIBS=OFF \
     -DCMAKE_PREFIX_PATH=$ROOT/usr/local/static/deps \
     -DCMAKE_C_COMPILER=xx-clang -DCMAKE_CXX_COMPILER=xx-clang++ \
+    $CMAKE_LIBRIME_EXTRA \
     $CMAKE_CROSS ..
   make -j$(nproc)
   make install $XX_DESTDIR
@@ -192,6 +226,7 @@ function ibus(){
     --disable-gtk3 --disable-gtk4 --disable-libnotify --disable-introspection \
     --disable-vala --disable-appindicator --disable-systemd-services --disable-dconf \
     --disable-wayland --disable-emoji-dict --disable-unicode-dict --enable-xim \
+    --enable-static --disable-shared --disable-tests \
     --prefix=/usr/local/static/ibus $CROSS_HOST
   log "Compiling ibus..."
   # emoji/unicode-dict 关闭时 Makefile 仍引用 ibusemojigen.h/ibusunicodegen.h（生成规则被注释），建空占位
@@ -202,7 +237,30 @@ function ibus(){
   # ⚠️已知限制: libtool 会吞 --start-group 且静态依赖闭包不全，导致 ibus-x11 的静态链不能由 make
   #   复现（此前误判为 libgdk 缺 gdk_drag_context_*；实测 libgdk 含全部拖拽符号）。
   #   daemon/engine-simple 可链；ibus-x11 需手工直链（见下方 x11() 函数）。
-  IBUS_LIBS="-Wl,--start-group -lXinerama -lXfixes -lXrandr -lgdk-x11-2.0 -lgtk-x11-2.0 -latk-1.0 -lgdk_pixbuf-2.0 -lrsvg-2 -lcroco-0.6 -lpangocairo-1.0 -lpangoft2-1.0 -lpango-1.0 -lfontconfig -lX11 -lxcb -lXdmcp -lXau -lXext -lXft -lfreetype -lpng -lXrender -lXcursor -lexpat -lxml2 -lz -lbz2 -llzma -lbrotlidec -lbrotlicommon -lintl -lfribidi -lharfbuzz -lgio-2.0 -lgobject-2.0 -lglib-2.0 -lpcre -lgraphite2 -lffi -lgmodule-2.0 -lgpg-error -lpixman-1 -ljpeg -luuid -lmount -lblkid -lXcomposite -lcairo -lXdamage -Wl,--end-group"
+  # cross: 补 sysroot 库搜索路径（librsvg/croco 等装在 sysroot/usr/local/lib，子目录 make 链接需 -L 才找得到）
+  IBUS_LIBS="-L$ROOT/usr/local/lib -L$ROOT/usr/lib -Wl,--start-group -lXinerama -lXfixes -lXrandr -lgdk-x11-2.0 -lgtk-x11-2.0 -latk-1.0 -lgdk_pixbuf-2.0 -lrsvg-2 -lcroco-0.6 -lpangocairo-1.0 -lpangoft2-1.0 -lpango-1.0 -lfontconfig -lX11 -lxcb -lXdmcp -lXau -lXext -lXft -lfreetype -lpng -lXrender -lXcursor -lexpat -lxml2 -lz -lbz2 -llzma -lbrotlidec -lbrotlicommon -lintl -lfribidi -lharfbuzz -lgio-2.0 -lgobject-2.0 -lglib-2.0 -lpcre -lgraphite2 -lffi -lgmodule-2.0 -lgpg-error -lpixman-1 -ljpeg -luuid -lmount -lblkid -lXcomposite -lcairo -lXdamage -Wl,--end-group"
+  # 2026-12-18: gen-internal-compose-table 等 noinst_PROGRAMS 是「构建期宿主工具」（生成 C 源码，非产品），
+  #   被容器全局 -static LDFLAGS 波及 → 静态链缺 glib 传递闭包(g_scanner/libintl/inflate)。改走动态 gcc
+  #   （Makefile 内建 CC_FOR_BUILD 机制，原被注释）。native/cross 通用：host tool 永远跑在 build 机。
+  sed -i 's|^#\$(noinst_PROGRAMS): CC=\$(CC_FOR_BUILD)|$(noinst_PROGRAMS): CC=$(CC_FOR_BUILD)|; s|^#\$(noinst_PROGRAMS): CCLD=\$(CC_FOR_BUILD)|$(noinst_PROGRAMS): CCLD=$(CC_FOR_BUILD)|; s|^#\$(noinst_PROGRAMS): CFLAGS=\$(CFLAGS_FOR_BUILD)|$(noinst_PROGRAMS): CFLAGS=$(CFLAGS_FOR_BUILD)|; s|^#\$(noinst_PROGRAMS): CPPFLAGS=\$(CPPFLAGS_FOR_BUILD)|$(noinst_PROGRAMS): CPPFLAGS=$(CPPFLAGS_FOR_BUILD)|; s|^#\$(noinst_PROGRAMS): LDFLAGS=\$(LDFLAGS_FOR_BUILD)|$(noinst_PROGRAMS): LDFLAGS=$(LDFLAGS_FOR_BUILD)|' src/Makefile
+  # 2026-12-18 cross: glib 构建期工具(glib-compile-resources/genmarshal/mkenums)在 sysroot 里是 target(aarch64)
+  #   版，x64 宿主无法执行 → 指宿主 /usr/bin 版(生成 C 源码的工具永远跑在 build 机)。native 用本机版，无需处理。
+  #   同时 _FOR_BUILD 库路径去掉 sysroot -L(host gcc 要链宿主 glib，不能链 target 库)。
+  if [ -n "$XX_CROSS_FILE" ]; then
+    local _SR="${XX_SYSROOT%/}"   # 去尾斜杠，否则 -L 模式双斜杠不匹配 Makefile 单斜杠
+    sed -i \
+      -e 's|^GLIB_COMPILE_RESOURCES = .*|GLIB_COMPILE_RESOURCES = /usr/bin/glib-compile-resources|' \
+      -e 's|^GLIB_GENMARSHAL = .*|GLIB_GENMARSHAL = /usr/bin/glib-genmarshal|' \
+      -e 's|^GLIB_MKENUMS = .*|GLIB_MKENUMS = /usr/bin/glib-mkenums|' \
+      -e "s|-L${_SR}/usr/lib ||g" -e "s|-L${_SR}/usr/local/lib ||g" \
+      src/Makefile
+  fi
+  # 去 LDFLAGS 里的 --as-needed（与 --start-group 冲突，会丢弃 -lz/-lintl/-lffi 等传递静态依赖，ibusA L242）。
+  # ⚠️用 export 而非 `make LDFLAGS=...`：命令行变量会覆盖 target-specific 的
+  #   `$(noinst_PROGRAMS): LDFLAGS=$(LDFLAGS_FOR_BUILD)`，把构建期宿主工具(gen-internal-compose-table)
+  #   也静态化→缺 glib 传递闭包失败。export 让 host tool 仍走空 LDFLAGS_FOR_BUILD(动态 host gcc)、
+  #   主库对象走静态 LDFLAGS。native/cross 通用。
+  export LDFLAGS="${LDFLAGS//--as-needed /}"
   make -j$(nproc) LIBS="$IBUS_LIBS"
   log "Installing ibus..."
   make install $XX_DESTDIR
