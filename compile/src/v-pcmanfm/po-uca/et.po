@@ -1,0 +1,319 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Xfce Bot <transifex@xfce.org>, 2018
+# Nick Schermer <nick@xfce.org>, 2018
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: Nick Schermer <nick@xfce.org>, 2018\n"
+"Language-Team: Estonian (https://www.transifex.com/xfce/teams/16840/et/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: et\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Select an Application"
+msgstr "Rakenduse valimine"
+
+msgid "All Files"
+msgstr "Kõik failid"
+
+msgid "Executable Files"
+msgstr "Käivitatavad failid"
+
+msgid "Perl Scripts"
+msgstr "Perli skriptid"
+
+msgid "Python Scripts"
+msgstr "Pythoni skriptid"
+
+msgid "Ruby Scripts"
+msgstr "Ruby skriptid"
+
+msgid "Shell Scripts"
+msgstr "Käsurea skriptid"
+
+msgid "Unknown"
+msgstr "Tundmatu"
+
+msgid "_Name:"
+msgstr "_Nimi:"
+
+msgid "Select an Icon for \"%s\""
+msgstr "„%s” jaoks ikooni valimine"
+
+msgid "Custom Actions"
+msgstr "Kohandatud tegevused"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+"Failihalduri kontekstimenüüdesse on võimalik lisada\n"
+"kohandatud tegevusi, mis ilmuvad ainult kindlat liiki failidega."
+
+msgid "Add a new custom action."
+msgstr "Uue kohandatud tegevuse lisamine."
+
+msgid "Edit the currently selected action."
+msgstr "Hetkel märgitud tegevuse muutmine."
+
+msgid "Delete the currently selected action."
+msgstr "Hetkel märgitud tegevuse kustutamine."
+
+msgid "Move the currently selected action up by one row."
+msgstr "Hetkel märgitud tegevuse liigutamine rea võrra üles."
+
+msgid "Move the currently selected action down by one row."
+msgstr "Hetkel märgitud tegevuse liigutamine rea võrra alla."
+
+msgid "Edit Action"
+msgstr "Tegevuse muutmine"
+
+msgid "Create Action"
+msgstr "Tegevuse loomine"
+
+msgid "Failed to save actions to disk."
+msgstr "Tegevuste salvestamine kettale ebaõnnestus."
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr ""
+"Kas sa tahad kindlasti kustutada\n"
+"tegevuse \"%s\"?"
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr "Kui sa kustutada kohandatud tegevuse, kaob see jäädavalt."
+
+msgid "Basic"
+msgstr "Algeline"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr "Tegevuse nimi, mida näidatakse kontekstimenüüs."
+
+msgid "_Description:"
+msgstr "_Kirjeldus:"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr ""
+"Tegevuse kirjeldus, mida näidatakse olekuribal vahendivihjena, kui "
+"kontekstimenüüs märgitakse ese."
+
+msgid "_Command:"
+msgstr "_Käsk:"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+"Käsk (ja vajalikud parameetrid) tegevuse sooritamiseks. Toetatud "
+"parameetrite muutujad, mida käsu käivitamisel muudetakse, leiate allpool "
+"asuvast käsuparameetrite selgitusest. Kui kasutatakse suurtähti (nt. %F, %D,"
+" %N), siis on tegevus rakendatav isegi siis, kui märgistatud on enam kui üks"
+" ese. Vastasel juhul on tegevus rakendatav ainult siis, kui valitud on "
+"täpselt üks ese."
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr "Failisüsteemi lehitsemine, et tegevuse jaoks rakendus leida."
+
+msgid "Use Startup Notification"
+msgstr "Käivitusteate näitamine"
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr ""
+"Selle valiku puhul näidatakse rakenduse käivitamise ajal ootamise kursorit. "
+"See on soovitatav, kui su aknahaldur püüab fookuse varastamist vältida."
+
+msgid "_Icon:"
+msgstr "_Ikoon:"
+
+msgid "No icon"
+msgstr "Ikoonita"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr ""
+"Klõpsa sellel nupul, et märgistada ikoonifail, mida näidatakse "
+"kontekstimenüüs lisaks ülalvalitud tegevuse nimetusele."
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr ""
+"Järgnevad käsu parameetrid asendatakse\n"
+"tegevuse käivitamisel:"
+
+msgid "the path to the first selected file"
+msgstr "esimese valitud faili asukoht"
+
+msgid "the paths to all selected files"
+msgstr "kõikide valitud failide asukohad"
+
+msgid "directory containing the file that is passed in %f"
+msgstr "%f-iga määratud faili kataloog"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "%F-iga määratud failide kataloogid"
+
+msgid "the first selected filename (without path)"
+msgstr "esimene valitud failinimi (asukohata)"
+
+msgid "the selected filenames (without paths)"
+msgstr "valitud failide nimed (asukohtadeta)"
+
+msgid "Appearance Conditions"
+msgstr "Esinemise tingimused"
+
+msgid "_File Pattern:"
+msgstr "_Faili muster:"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr ""
+"Sisestage loend mustritest; nendega leitakse, kas tegevust märgitud faili "
+"avamisel pakkuda. Täpsustades enam kui ühe mustri, tuleb esemed eraldada "
+"semikoolonitega (nt. *.txt; *.doc)."
+
+msgid "Appears if selection contains:"
+msgstr "Ilmub, kui märgistuses sisalduvad:"
+
+msgid "_Directories"
+msgstr "Kataloogi_d"
+
+msgid "_Audio Files"
+msgstr "Helif_ailid"
+
+msgid "_Image Files"
+msgstr "P_ildifailid"
+
+msgid "_Text Files"
+msgstr "_Tekstifailid"
+
+msgid "_Video Files"
+msgstr "_Videofailid"
+
+msgid "_Other Files"
+msgstr "_Teised failid"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+"Sellel leheküljel on loetletud kõik tingimused,\n"
+"mille täitmisel ilmub tegevus failihalduri konteksti-\n"
+"menüüdes. Failimustrid eraldatakse semikoolonitega\n"
+"(nt *.txt;*.doc). Et tegevus ilmuks kontekstimenüüs,\n"
+"peab vähemalt üks mustritest vastama failile või\n"
+"kaustale. Lisaks võid määrata, et tegevust näidatakse\n"
+"ainult teatud tüüpi failidele."
+
+msgid "Unknown element <%s>"
+msgstr "Tundmatu element <%s>"
+
+msgid "End element handler called while in root context"
+msgstr "Elemendi toiming kutsuti juure kontekstis olles"
+
+msgid "Unknown closing element <%s>"
+msgstr "Tundmatu sulgev element <%s>"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr "Faili „uca.xml” salvestuskoha tuvastamine ebaõnnestus"
+
+msgid "Command not configured"
+msgstr "Käsk pole seadistatud"
+
+msgid "Configure c_ustom actions..."
+msgstr "Kohandat_ud tegevused..."
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr ""
+"Kohandatud tegevuste seadistamine, mis ilmuvad failihalduri "
+"kontekstimenüüdesse"
+
+msgid "Failed to launch action \"%s\"."
+msgstr "Tegevuse „%s” käivitamine ebaõnnestus."
+
+msgid "Open Terminal Here"
+msgstr "Ava terminal siin"
+
+msgid "Example for a custom action"
+msgstr "Kohandatud tegevuse näidis"
+
+msgid "Select _icon from:"
+msgstr "Ikooni _asukoht:"
+
+msgid "_Search icon:"
+msgstr "Ikooni _otsing:"
+
+msgid "Action Icons"
+msgstr "Tegevuste ikoonid"
+
+msgid "Animations"
+msgstr "Animatsioonid"
+
+msgid "Application Icons"
+msgstr "Rakenduste ikoonid"
+
+msgid "Menu Icons"
+msgstr "Menüüde ikoonid"
+
+msgid "Device Icons"
+msgstr "Seadmete ikoonid"
+
+msgid "Emblems"
+msgstr "Embleemid"
+
+msgid "Emoticons"
+msgstr "Emotikonid"
+
+msgid "International Denominations"
+msgstr "Rahvusvahelised üldnimetused"
+
+msgid "File Type Icons"
+msgstr "Failitüüpide ikoonid"
+
+msgid "Location Icons"
+msgstr "Asukohtade ikoonid"
+
+msgid "Status Icons"
+msgstr "Olekute ikoonid"
+
+msgid "Uncategorized Icons"
+msgstr "Jaotamata ikoonid"
+
+msgid "All Icons"
+msgstr "Kõik ikoonid"

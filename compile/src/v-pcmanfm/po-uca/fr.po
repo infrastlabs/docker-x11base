@@ -1,0 +1,325 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Xfce Bot <transifex@xfce.org>, 2017
+# Charles Monzat <c.monzat@laposte.net>, 2017
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: Charles Monzat <c.monzat@laposte.net>, 2017\n"
+"Language-Team: French (https://www.transifex.com/xfce/teams/16840/fr/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: fr\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Select an Application"
+msgstr "Sélectionner une application"
+
+msgid "All Files"
+msgstr "Tous les fichiers"
+
+msgid "Executable Files"
+msgstr "Fichiers exécutables"
+
+msgid "Perl Scripts"
+msgstr "Scripts Perl"
+
+msgid "Python Scripts"
+msgstr "Scripts Python"
+
+msgid "Ruby Scripts"
+msgstr "Scripts Ruby"
+
+msgid "Shell Scripts"
+msgstr "Scripts Shell"
+
+msgid "Unknown"
+msgstr "Inconnu"
+
+msgid "_Name:"
+msgstr "_Nom :"
+
+msgid "Select an Icon for \"%s\""
+msgstr "Sélectionner une icône pour « %s »"
+
+msgid "Custom Actions"
+msgstr "Actions personnalisées"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+"Vous pouvez configurer les actions personnalisées qui apparaissent\n"
+"dans les menus contextuels de certains types de fichiers."
+
+msgid "Add a new custom action."
+msgstr "Ajouter une nouvelle action personnalisée."
+
+msgid "Edit the currently selected action."
+msgstr "Éditer l'action actuellement sélectionnée."
+
+msgid "Delete the currently selected action."
+msgstr "Supprimer l'action actuellement sélectionnée."
+
+msgid "Move the currently selected action up by one row."
+msgstr "Monter d'une ligne l'action actuellement sélectionnée."
+
+msgid "Move the currently selected action down by one row."
+msgstr "Descendre d'une ligne l'action actuellement sélectionnée."
+
+msgid "Edit Action"
+msgstr "Éditer l'action"
+
+msgid "Create Action"
+msgstr "Créer une action"
+
+msgid "Failed to save actions to disk."
+msgstr "Impossible d'enregistrer des actions sur le disque."
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr ""
+"Êtes-vous certain de vouloir supprimer\n"
+"l'action « %s » ?"
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr ""
+"Si vous supprimez une action personnalisée, elle est définitivement perdue."
+
+msgid "Basic"
+msgstr "Base"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr "Le nom de l'action qui apparaîtra dans le menu contextuel."
+
+msgid "_Description:"
+msgstr "_Description :"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr ""
+"La description de l'action qui apparaîtra comme infobulle dans la barre "
+"d'état lorsque l'élément est sélectionné à partir du menu contextuel."
+
+msgid "_Command:"
+msgstr "_Commande :"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+"La commande (incluant les paramètres nécessaires) pour exécuter cette "
+"action. Se reporter à la légende des paramètres de commande ci-dessous pour "
+"une liste des variables prises en charge, qui seront remplacées au lancement"
+" de la commande. Quand une lettre majuscule (i.e. %F, %D, %N) est utilisée, "
+"l’action est applicable même si plus d’un élément est sélectionné. Dans le "
+"cas contraire l’action est uniquement applicable si un seul élément est "
+"sélectionné."
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr ""
+"Parcourir le système de fichiers pour sélectionner une application à "
+"utiliser pour cette action."
+
+msgid "Use Startup Notification"
+msgstr "Utiliser la notification de démarrage"
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr ""
+"Activez cette option pour afficher un sablier au lancement de l'action. "
+"Cette option est recommandée si vous avez activé la prévention du vol du "
+"focus dans votre gestionnaire de fenêtres."
+
+msgid "_Icon:"
+msgstr "_Icône :"
+
+msgid "No icon"
+msgstr "Pas d'icône"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr ""
+"Cliquez sur ce bouton pour sélectionner l'icône qui apparaîtra dans le menu "
+"contextuel en plus du nom de l'action choisi au-dessus."
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr ""
+"Les paramètres de commande suivant seront\n"
+"remplacés lors du lancement de l'action :"
+
+msgid "the path to the first selected file"
+msgstr "le chemin vers le premier fichier sélectionné"
+
+msgid "the paths to all selected files"
+msgstr "les chemins vers tous les fichiers sélectionnés"
+
+msgid "directory containing the file that is passed in %f"
+msgstr "répertoire contenant le fichier qui est passé dans %f"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "répertoires contenant les fichiers qui sont passés dans %F"
+
+msgid "the first selected filename (without path)"
+msgstr "le premier nom de fichier sélectionné (sans le chemin)"
+
+msgid "the selected filenames (without paths)"
+msgstr "les noms des fichiers sélectionnés (sans les chemins)"
+
+msgid "Appearance Conditions"
+msgstr "Conditions d'apparition"
+
+msgid "_File Pattern:"
+msgstr "Motif de _fichier :"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr ""
+"Entrez une liste de motifs qui seront utilisés pour déterminer si cette "
+"action doit être affichée pour un fichier sélectionné. Si vous spécifiez "
+"plus d’un motif ici, les éléments de la liste devront être séparés par des "
+"points-virgules (par exemple *.txt;*.doc)."
+
+msgid "Appears if selection contains:"
+msgstr "Apparaît si la sélection contient :"
+
+msgid "_Directories"
+msgstr "_Répertoires"
+
+msgid "_Audio Files"
+msgstr "Fichiers _audio"
+
+msgid "_Image Files"
+msgstr "Fichiers _image"
+
+msgid "_Text Files"
+msgstr "Fichiers _texte"
+
+msgid "_Video Files"
+msgstr "Fichiers _vidéo"
+
+msgid "_Other Files"
+msgstr "Autres _fichiers"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+"Cette page liste les conditions sous lesquelles\n"
+"l’action apparait dans les menus contextuels du\n"
+"gestionnaire de fichiers. Les motifs de fichiers sont\n"
+"représentés par une liste de motifs simples séparés par\n"
+"des points-virgules (par exemple *.txt;*.doc).\n"
+"Pour qu’une action apparaisse dans le menu contextuel \n"
+"d’un fichier ou d’un dossier, au moins un de ces motifs \n"
+"doit correspondre au nom du fichier ou du dossier. \n"
+"De plus, vous pouvez ne faire apparaitre cette action\n"
+"que pour certains types de fichiers."
+
+msgid "Unknown element <%s>"
+msgstr "Élément <%s> inconnu"
+
+msgid "End element handler called while in root context"
+msgstr "Gestionnaire d'élément de fin appelé durant un contexte root"
+
+msgid "Unknown closing element <%s>"
+msgstr "Élément de fermeture <%s> inconnu"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr "Impossible de déterminer l'emplacement d'enregistrement de uca.xml"
+
+msgid "Command not configured"
+msgstr "Commande non configurée"
+
+msgid "Configure c_ustom actions..."
+msgstr "Configurer les actions pers_onnalisées..."
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr ""
+"Configurer les actions personnalisées qui apparaissent dans les menus "
+"contextuels du gestionnaire de fichiers"
+
+msgid "Failed to launch action \"%s\"."
+msgstr "Impossible de lancer l'action « %s »."
+
+msgid "Open Terminal Here"
+msgstr "Ouvrir un terminal ici"
+
+msgid "Example for a custom action"
+msgstr "Exemple d'une action personnalisée"
+
+msgid "Select _icon from:"
+msgstr "Sélectionner l'_icône à partir de :"
+
+msgid "_Search icon:"
+msgstr "_Icône de recherche :"
+
+msgid "Action Icons"
+msgstr "Icônes des actions"
+
+msgid "Application Icons"
+msgstr "Icônes des applications"
+
+msgid "Menu Icons"
+msgstr "Icônes du menu"
+
+msgid "Device Icons"
+msgstr "Icônes des périphériques"
+
+msgid "Emblems"
+msgstr "Emblèmes"
+
+msgid "Emoticons"
+msgstr "Émoticônes"
+
+msgid "International Denominations"
+msgstr "Dénominations internationales"
+
+msgid "File Type Icons"
+msgstr "Icônes des types de fichiers"
+
+msgid "Location Icons"
+msgstr "Icônes des emplacements"
+
+msgid "Status Icons"
+msgstr "Icônes d'états"
+
+msgid "Uncategorized Icons"
+msgstr "Icônes sans catégories"
+
+msgid "All Icons"
+msgstr "Toutes les icônes"

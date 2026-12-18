@@ -1,0 +1,329 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Xfce Bot <transifex@xfce.org>, 2017
+# Pjotr <pjotrvertaalt@gmail.com>, 2017
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: Pjotr <pjotrvertaalt@gmail.com>, 2017\n"
+"Language-Team: Dutch (https://www.transifex.com/xfce/teams/16840/nl/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: nl\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Select an Application"
+msgstr "Kies een toepassing"
+
+msgid "All Files"
+msgstr "Alle bestanden"
+
+msgid "Executable Files"
+msgstr "Uitvoerbare bestanden"
+
+msgid "Perl Scripts"
+msgstr "Perl-scripts"
+
+msgid "Python Scripts"
+msgstr "Python-scripts"
+
+msgid "Ruby Scripts"
+msgstr "Ruby-scripts"
+
+msgid "Shell Scripts"
+msgstr "Shell-scripts"
+
+msgid "Unknown"
+msgstr "Onbekend"
+
+msgid "_Name:"
+msgstr "_Naam:"
+
+msgid "Select an Icon for \"%s\""
+msgstr "Kies een pictogram voor '%s'"
+
+msgid "Custom Actions"
+msgstr "Aangepaste acties"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+"U kunt aangepaste acties instellen die in het contextmenu\n"
+"van de bestandbeheerder zullen verschijnen voor \n"
+"bepaalde bestandtypen."
+
+msgid "Add a new custom action."
+msgstr "Voeg een nieuwe aangepaste actie toe."
+
+msgid "Edit the currently selected action."
+msgstr "Bewerk de thans geselecteerde actie."
+
+msgid "Delete the currently selected action."
+msgstr "Verwijder de thans geselecteerde actie."
+
+msgid "Move the currently selected action up by one row."
+msgstr "Verplaats de thans geselecteerde actie een rij hoger."
+
+msgid "Move the currently selected action down by one row."
+msgstr "Verplaats de geselecteerde actie een rij lager."
+
+msgid "Edit Action"
+msgstr "Bewerk actie"
+
+msgid "Create Action"
+msgstr "Maak nieuwe actie"
+
+msgid "Failed to save actions to disk."
+msgstr "Kon de acties niet op schijf opslaan."
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr ""
+"Weet u zeker dat u actie '%s' wilt\n"
+"verwijderen?"
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr "Als u een aangepaste actie verwijdert, dan is die voorgoed verloren."
+
+msgid "Basic"
+msgstr "Eenvoudig"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr "Naam van de actie die in het contextmenu zal worden weergegeven."
+
+msgid "_Description:"
+msgstr "_Omschrijving:"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr ""
+"De omschrijving van de actie die in de statusbalk als zweeftip zal worden "
+"weergegeven, wanneer het element vanuit het contextmenu wordt geselecteerd."
+
+msgid "_Command:"
+msgstr "_Opdracht:"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+"De opdracht (met de noodzakelijke variabelen) om de actie uit te voeren. "
+"Bekijk de legenda hieronder voor een lijst van ondersteunde variabelen, die "
+"worden vervangen bij het starten van de opdracht. Als u hoofdletters "
+"(bijvoorbeeld %F, %D, %N) gebruikt, dan is de actie ook toepasbaar als er "
+"meer dan één element geselecteerd is. Anders zal de actie alleen toepasbaar "
+"zijn als er slechts één element geselecteerd is."
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr ""
+"Blader door het bestandssysteem om een toepassing voor deze actie te "
+"selecteren."
+
+msgid "Use Startup Notification"
+msgstr "Gebruik opstartmelding"
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr ""
+"Activeer deze optie als u wilt dat er een wachtende aanwijzer wordt getoond "
+"terwijl de actie wordt opgestart. Dit wordt ook ten zeerste aanbevolen als u"
+" in uw vensterbeheerder hebt ingesteld dat focus-stelen wordt voorkomen."
+
+msgid "_Icon:"
+msgstr "_Pictogram:"
+
+msgid "No icon"
+msgstr "Geen pictogram"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr ""
+"Klik op deze knop om een pictogram te selecteren dat in het contextmenu "
+"naast de hierboven gekozen actienaam moet worden weergegeven."
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr ""
+"De volgende opdrachtvariabelen zullen\n"
+"vervangen worden wanneer de actie wordt gestart:"
+
+msgid "the path to the first selected file"
+msgstr "het pad naar het eerst gekozen bestand"
+
+msgid "the paths to all selected files"
+msgstr "de paden naar alle gekozen bestanden"
+
+msgid "directory containing the file that is passed in %f"
+msgstr "map die het bestand bevat dat wordt doorgegeven in %f"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "mappen die de bestanden bevatten die worden doorgegeven in %F"
+
+msgid "the first selected filename (without path)"
+msgstr "de eerste gekozen bestandnaam (zonder pad)"
+
+msgid "the selected filenames (without paths)"
+msgstr "de gekozen bestandnamen (zonder paden)"
+
+msgid "Appearance Conditions"
+msgstr "Uiterlijkvoorwaarden"
+
+msgid "_File Pattern:"
+msgstr "_Bestandpatroon:"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr ""
+"Voer een lijst met patronen in die gebruikt zullen worden om vast te stellen"
+" of deze actie moet worden weergegeven voor een geselecteerd bestand. Als u "
+"hier meer dan een patroon invoert, moeten de verschillende elementen "
+"gescheiden worden door een puntkomma (bijvoorbeeld *.txt; *.odt)."
+
+msgid "Appears if selection contains:"
+msgstr "Verschijnt wanneer de selectie het volgende bevat:"
+
+msgid "_Directories"
+msgstr "_Mappen"
+
+msgid "_Audio Files"
+msgstr "_Geluidbestanden"
+
+msgid "_Image Files"
+msgstr "A_fbeeldingbestanden"
+
+msgid "_Text Files"
+msgstr "_Tekstbestanden"
+
+msgid "_Video Files"
+msgstr "_Videobestanden"
+
+msgid "_Other Files"
+msgstr "_Overige bestanden"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+"Deze pagina geeft de voorwaarden weer waaronder\n"
+"de actie in het contextmenu van de\n"
+"bestandbeheerder zal verschijnen. Het \n"
+"bestandpatroon wordt opgegeven als een lijst\n"
+"van eenvoudige bestandpatronen, gescheiden\n"
+"door een puntkomma (bijvoorbeeld *.txt, *.odt).\n"
+"Om een actie in het contextmenu van een bestand of\n"
+"map te laten verschijnen, moet in elk geval één\n"
+"van deze patronen met de bestand- of mapnaam\n"
+"overeenkomen. Daarbij kunt u ook nog aangeven\n"
+"dat de actie alleen moet worden weergeven bij\n"
+"bepaalde bestandtypen."
+
+msgid "Unknown element <%s>"
+msgstr "Onbekend element <%s>"
+
+msgid "End element handler called while in root context"
+msgstr "Einde element handler aangeroepen in beheerderscontext"
+
+msgid "Unknown closing element <%s>"
+msgstr "Onbekend afsluitend element <%s>"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr "Kan opslaglocatie voor uca.xml niet bepalen"
+
+msgid "Command not configured"
+msgstr "Opdracht niet ingesteld"
+
+msgid "Configure c_ustom actions..."
+msgstr "Stel _aangepaste acties in..."
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr ""
+"Stel aangepaste acties in die zullen verschijnen in de contextmenu's van de "
+"bestandbeheerder"
+
+msgid "Failed to launch action \"%s\"."
+msgstr "Kon actie '%s' niet starten."
+
+msgid "Open Terminal Here"
+msgstr "Open hier een terminal"
+
+msgid "Example for a custom action"
+msgstr "Voorbeeld van een aangepaste actie"
+
+msgid "Select _icon from:"
+msgstr "Kies p_ictogram vanuit:"
+
+msgid "_Search icon:"
+msgstr "_Zoek pictogram:"
+
+msgid "Action Icons"
+msgstr "Actiepictogrammen"
+
+msgid "Animations"
+msgstr "Animaties"
+
+msgid "Application Icons"
+msgstr "Toepassingspictogrammen"
+
+msgid "Menu Icons"
+msgstr "Menupictogrammen"
+
+msgid "Device Icons"
+msgstr "Apparaatpictogrammen"
+
+msgid "Emblems"
+msgstr "Emblemen"
+
+msgid "Emoticons"
+msgstr "Emotiepictogrammen"
+
+msgid "International Denominations"
+msgstr "Internationale aanduidingen"
+
+msgid "File Type Icons"
+msgstr "Bestandtype-pictogrammen"
+
+msgid "Location Icons"
+msgstr "Locatiepictogrammen"
+
+msgid "Status Icons"
+msgstr "Statuspictogrammen"
+
+msgid "Uncategorized Icons"
+msgstr "Ongecategoriseerde pictogrammen"
+
+msgid "All Icons"
+msgstr "Alle pictogrammen"

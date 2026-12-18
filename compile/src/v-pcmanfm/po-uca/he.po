@@ -1,0 +1,314 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Elishai Eliyahu <e1907@mm.st>, 2017
+# Xfce Bot <transifex@xfce.org>, 2018
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: Xfce Bot <transifex@xfce.org>, 2018\n"
+"Language-Team: Hebrew (https://www.transifex.com/xfce/teams/16840/he/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: he\n"
+"Plural-Forms: nplurals=4; plural=(n == 1 && n % 1 == 0) ? 0 : (n == 2 && n % 1 == 0) ? 1: (n % 10 == 0 && n % 1 == 0 && n > 10) ? 2 : 3;\n"
+
+msgid "Select an Application"
+msgstr "בחר יישום"
+
+msgid "All Files"
+msgstr "כל הקבצים"
+
+msgid "Executable Files"
+msgstr "קבצים ברי ביצוע"
+
+msgid "Perl Scripts"
+msgstr "תסריטי Perl"
+
+msgid "Python Scripts"
+msgstr "תסריטי Python"
+
+msgid "Ruby Scripts"
+msgstr "תסריטי Ruby"
+
+msgid "Shell Scripts"
+msgstr "תסריטי Shell"
+
+msgid "Unknown"
+msgstr "לא ידוע"
+
+msgid "_Name:"
+msgstr "_שם:"
+
+msgid "Select an Icon for \"%s\""
+msgstr "בחר איקון עבור \"%s\""
+
+msgid "Custom Actions"
+msgstr "פעולות מותאמות אישית"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+"באפשרותך להגדיר פעולות מותאמות אישית אשר יופיעו\n"
+"בתפריטי הקשר של מנהלי הקבצים עבור סוגי קבצים מסוימים."
+
+msgid "Add a new custom action."
+msgstr "הוסף פעולה מותאמת אישית חדשה."
+
+msgid "Edit the currently selected action."
+msgstr "ערוך את הפעולה הנבחרת הנוכחית."
+
+msgid "Delete the currently selected action."
+msgstr "מחק את הפעולה הנבחרת הנוכחית."
+
+msgid "Move the currently selected action up by one row."
+msgstr "הזז את הפעולה הנבחרת הנוכחית שורה אחת למעלה."
+
+msgid "Move the currently selected action down by one row."
+msgstr "הזז את הפעולה הנבחרת הנוכחית שורה אחת למטה."
+
+msgid "Edit Action"
+msgstr "עריכת פעולה"
+
+msgid "Create Action"
+msgstr "יצירת פעולה"
+
+msgid "Failed to save actions to disk."
+msgstr "נכשל לשמור פעולות לכונן."
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr ""
+"האם אתה בטוח כי ברצונך למחוק את\n"
+"פעולה \"%s\"?"
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr "אם אתה מוחק פעולה מותאמת אישית, היא אובדת באופן קבוע."
+
+msgid "Basic"
+msgstr "בסיסי"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr "שם הפעולה שיוצג בתפריט ההקשר."
+
+msgid "_Description:"
+msgstr "_תיאור:"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr "תיאור הפעולה שיוצג כרמז צץ בשורת המצב בעת בחירת הפריט מתפריט ההקשר."
+
+msgid "_Command:"
+msgstr "_פקודה:"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+"הפקודה (לרבות הפרמטרים הנדרשים) לביצוע הפעולה. ניתן לעיין במקרא הפרמטרים של "
+"הפקודה להלן כדי לראות את רשימת משתני הפרמטרים הזמינים שיוחלפו בעת טעינת "
+"הפקודה. כאשר נעשה שימוש באותיות גדולות (לדוגמה ‎%F, %D, %N), הפעולה תחול "
+"אפילו אם נבחר פריט אחד. אחרת היא תחול רק אם נבחר בדיוק פריט אחד."
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr "סייר במערכת הקבצים כדי לבחור יישום לשימוש בפעולה זו."
+
+msgid "Use Startup Notification"
+msgstr "השתמש בהודעת הפעלה"
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr ""
+"יש להפעיל אפשרות זו אם ברצונך שיופיע סמן המתנה בזמן שמתבצעת פעולה. מצב זה "
+"מומלץ במיוחד אם מניעת גניבת פוקוס מאופשרת במנהל החלונות שלך."
+
+msgid "_Icon:"
+msgstr "_איקון:"
+
+msgid "No icon"
+msgstr "אין איקון"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr ""
+"הקלק על כפתור זה כדי לבחור קובץ איקון שיוצג בתפריט ההקשר בנוסף על שם הפעולה "
+"שנבחר למעלה."
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr ""
+"פרמטרי הפקודה הבאים יוחלפו\n"
+"כאשר מבצעים את הפעולה:"
+
+msgid "the path to the first selected file"
+msgstr "הנתיב לקובץ הראשון שנבחר"
+
+msgid "the paths to all selected files"
+msgstr "הנתיבים לכל הקבצים הנבחרים"
+
+msgid "directory containing the file that is passed in %f"
+msgstr "ספריה המכילה את הקובץ שהועבר תחת %f"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "ספריות המכילות את הקבצים שמועברים תחת %F"
+
+msgid "the first selected filename (without path)"
+msgstr "שם הקובץ הראשון שנבחר (בלי נתיב)"
+
+msgid "the selected filenames (without paths)"
+msgstr "שמות הקבצים הנבחרים (בלי נתיבים)"
+
+msgid "Appearance Conditions"
+msgstr "תנאי מראה"
+
+msgid "_File Pattern:"
+msgstr "דפוס _קובץ:"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr ""
+"הזן רשימה של תבניות אשר ישמשו כדי לקבוע אם על פעולה זו להיות מוצגת עבור קובץ"
+" נבחר. אם תציין כאן יותר מתבנית אחת, על קשימת הפריטים להיות מופרדת בעזרת "
+"נקודה פסיק (למשל ‎*.txt;*.doc)."
+
+msgid "Appears if selection contains:"
+msgstr "מופיע כאשר בחירה כוללת:"
+
+msgid "_Directories"
+msgstr "_ספריות"
+
+msgid "_Audio Files"
+msgstr "קבצי _אודיו"
+
+msgid "_Image Files"
+msgstr "_קבצי תמונה"
+
+msgid "_Text Files"
+msgstr "קבצי _טקסט"
+
+msgid "_Video Files"
+msgstr "קבצי _וידאו"
+
+msgid "_Other Files"
+msgstr "קבצים _אחרים"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+"עמוד זה מונה את התנאים תחתם הפעולה תופיע\n"
+"בתפריטי הקשר של הסייר קבצים. תבניות הקובץ\n"
+"מצויינות בתור רשימה של תבניות קובץ פשוטות על\n"
+"ידי נקודה פסיק (למשל ‎*.txt;*.doc). כדי שפעולה\n"
+"תופיע בתוך תפריט הקשר של קובץ או תיקייה, על\n"
+"לפחות אחת מן תבניות אלה להתאים את השם של\n"
+"הקובץ או התיקיה. בנוסף, באפשרותך לציין כי על\n"
+"הפעולה להופיע רק עבור סוגי קובץ מסוימים."
+
+msgid "Unknown element <%s>"
+msgstr "אלמנט לא ידוע <%s>"
+
+msgid "End element handler called while in root context"
+msgstr "המטפל באלמנטי קצה נקרא בזמן הפעלה כמשתמש על"
+
+msgid "Unknown closing element <%s>"
+msgstr "אלמנט הסגירה אינו ידוע <%s>"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr "אירע כשל בקביעת המיקום לשמירת uca.xml"
+
+msgid "Command not configured"
+msgstr "פקודה לא מוגדרת"
+
+msgid "Configure c_ustom actions..."
+msgstr "הגדר פעו_לות מותאמות אישית..."
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr "כוונן פעולות מותאמות אישית אשר יופיעו בתפריטי ההקשר של מנהלי הקבצים"
+
+msgid "Failed to launch action \"%s\"."
+msgstr "נכשל לבצע פעולה \"%s\"."
+
+msgid "Open Terminal Here"
+msgstr "פתח מסוף כאן"
+
+msgid "Example for a custom action"
+msgstr "דוגמה של פעולה מותאמת אישית"
+
+msgid "Select _icon from:"
+msgstr "_בחירת סמל מתוך:"
+
+msgid "_Search icon:"
+msgstr ":סמל ה_חיפוש"
+
+msgid "Action Icons"
+msgstr "סמלי פעולה"
+
+msgid "Animations"
+msgstr "אנימציות"
+
+msgid "Application Icons"
+msgstr "סמלי יישומים"
+
+msgid "Menu Icons"
+msgstr "סמלי תפריט"
+
+msgid "Device Icons"
+msgstr "סמלי התקנים"
+
+msgid "Emblems"
+msgstr "סמלונים"
+
+msgid "Emoticons"
+msgstr "רגשונים"
+
+msgid "International Denominations"
+msgstr "יחידות בינלאומיות"
+
+msgid "File Type Icons"
+msgstr "סמלי סוגי קבצים"
+
+msgid "Location Icons"
+msgstr "סמלי מיקום"
+
+msgid "Status Icons"
+msgstr "סמלי מצב"
+
+msgid "Uncategorized Icons"
+msgstr "סמלים לא מזוהים"
+
+msgid "All Icons"
+msgstr "כל הסמלים"

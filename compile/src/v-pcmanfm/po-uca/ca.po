@@ -1,0 +1,333 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Xfce Bot <transifex@xfce.org>, 2017
+# Davidmp <medipas@gmail.com>, 2017
+# Robert Antoni Buj Gelonch <rbuj@fedoraproject.org>, 2019
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: Robert Antoni Buj Gelonch <rbuj@fedoraproject.org>, 2019\n"
+"Language-Team: Catalan (https://www.transifex.com/xfce/teams/16840/ca/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: ca\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Select an Application"
+msgstr "Seleccioneu una aplicació"
+
+msgid "All Files"
+msgstr "Tots els fitxers"
+
+msgid "Executable Files"
+msgstr "Fitxers executables"
+
+msgid "Perl Scripts"
+msgstr "Scripts Perl"
+
+msgid "Python Scripts"
+msgstr "Scripts Python"
+
+msgid "Ruby Scripts"
+msgstr "Scripts Ruby"
+
+msgid "Shell Scripts"
+msgstr "Scripts Shell"
+
+msgid "Unknown"
+msgstr "Desconegut"
+
+msgid "_Name:"
+msgstr "_Nom:"
+
+msgid "Select an Icon for \"%s\""
+msgstr "Seleccioneu una icona per «%s»"
+
+msgid "Custom Actions"
+msgstr "Accions personalitzades"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+"Podeu configurar les accions personalitzades de tal manera que\n"
+"el gestor distingeixi els menús contextuals segons els tipus dels fitxers."
+
+msgid "Add a new custom action."
+msgstr "Afegeix una nova acció personalitzada."
+
+msgid "Edit the currently selected action."
+msgstr "Edita l'acció seleccionada."
+
+msgid "Delete the currently selected action."
+msgstr "Suprimeix l'acció seleccionada."
+
+msgid "Move the currently selected action up by one row."
+msgstr "Mou l'acció seleccionada una fila amunt."
+
+msgid "Move the currently selected action down by one row."
+msgstr "Mou l'acció seleccionada una fila avall."
+
+msgid "Edit Action"
+msgstr "Edició de l'acció"
+
+msgid "Create Action"
+msgstr "Crea acció"
+
+msgid "Failed to save actions to disk."
+msgstr "Ha fallat el desament de les accions al disc."
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr ""
+"Voleu suprimir l'acció\n"
+"«%s»?"
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr ""
+"Si suprimiu una acció personalitzada, aquesta es perdrà permanentment."
+
+msgid "Basic"
+msgstr "Bàsic"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr "El nom de l'acció que es mostrarà al menú contextual."
+
+msgid "_Description:"
+msgstr "_Descripció:"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr ""
+"La descripció de l'acció que es mostrarà com a indicador de funció a la "
+"barra d'estat quan seleccioneu l'element des del menú contextual."
+
+msgid "_Command:"
+msgstr "_Ordre:"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+"Les ordres (incloent-hi els seus paràmetres necessaris) per dur a terme "
+"l'acció. Vegeu llistat dels paràmetres de l'ordre i un llistat de les "
+"variables vàlides. Les variables seran substituïdes en llançar l'ordre. Si "
+"s'utilitzen variables en majúscules (com per exemple %F, %D, %N) l'acció "
+"s'aplicarà encara que s'hagi seleccionat més d'un element. En cas contrari, "
+"és a dir amb minúscules, l'acció únicament es durà a terme si s'ha "
+"seleccionat exactament un element."
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr ""
+"Navegueu pel sistema de fitxers i trieu una aplicació amb la qual dur a "
+"terme aquesta acció."
+
+msgid "Use Startup Notification"
+msgstr "Utilitza la notificació d'inicialització"
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr ""
+"Habiliteu aquesta opció si voleu que es mostri un cursor d'espera mentre es "
+"llança una aplicació. Això és molt recomanable si teniu habilitada l'opció "
+"per evitar el furt d'enfocament en el vostre gestor de finestres."
+
+msgid "_Icon:"
+msgstr "_Icona:"
+
+msgid "No icon"
+msgstr "Sense icona"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr ""
+"Premeu aquest botó per seleccionar un fitxer d'icona que es mostrarà al menú"
+" contextual a més de l'acció seleccionada anteriorment."
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr ""
+"Els paràmetres de l'ordre següent se substituiran\n"
+"quan llanceu l'acció:"
+
+msgid "the path to the first selected file"
+msgstr "el camí al primer fitxer seleccionat"
+
+msgid "the paths to all selected files"
+msgstr "els camins a tots els fitxers seleccionats"
+
+msgid "directory containing the file that is passed in %f"
+msgstr "el directori que conté el fitxer que es passa mitjançant %f"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "els directoris que contenen els fitxers que es passen mitjançant %F"
+
+msgid "the first selected filename (without path)"
+msgstr "el primer fitxer seleccionat (sense camí)"
+
+msgid "the selected filenames (without paths)"
+msgstr "els fitxers seleccionats (sense camins)"
+
+msgid "Appearance Conditions"
+msgstr "Condicions de l'aparició"
+
+msgid "_File Pattern:"
+msgstr "Patró del _fitxer:"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr ""
+"Introduïu una llista dels patrons que s'utilitzaran per determinar si "
+"aquesta acció s'hauria de mostrar per a un fitxer seleccionat. Si "
+"especifiqueu més d'un patró, la llista s'hauria de separar amb punts i comes"
+" (per exemple: *.txt; *.doc)."
+
+msgid "Appears if selection contains:"
+msgstr "Apareix si el contingut conté:"
+
+msgid "_Directories"
+msgstr "_Directoris"
+
+msgid "_Audio Files"
+msgstr "Fitxers d'_àudio"
+
+msgid "_Image Files"
+msgstr "Fitxers d'_imatge"
+
+msgid "_Text Files"
+msgstr "Fitxers de _text"
+
+msgid "_Video Files"
+msgstr "Fitxers de _vídeo"
+
+msgid "_Other Files"
+msgstr "Altres _fitxers"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+"Aquesta pàgina llista les condicions amb les\n"
+"quals les accions apareixeran als menús\n"
+"contextuals del gestor de fitxers. Els patrons\n"
+"dels fitxers s'especifiquen mitjançant un llistat\n"
+"per punts i comes, (per exemple *.txt; *.doc).\n"
+"Perquè una acció aparegui al menú contextual\n"
+"d'un fitxer o un directori, com a mínim un\n"
+"d'aquests patrons ha de coincidir amb el nom\n"
+"del fitxer o del directori. A més a més, podeu\n"
+"especificar que l'acció només aparegui\n"
+"segons el tipus de fitxer."
+
+msgid "Unknown element <%s>"
+msgstr "Element desconegut <%s>"
+
+msgid "End element handler called while in root context"
+msgstr ""
+"Final de l'element identificador del fitxer mentre estava dins el context "
+"arrel"
+
+msgid "Unknown closing element <%s>"
+msgstr "Element de tancament desconegut <%s>"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr ""
+"Ha fallat la determinació de la ubicació de desament per al fitxer uca.xml"
+
+msgid "Command not configured"
+msgstr "Ordre no configurat"
+
+msgid "Configure c_ustom actions..."
+msgstr "Config_ura les accions personalitzades..."
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr ""
+"Configura les accions personalitzades que apareixeran als menús contextuals "
+"del gestor de fitxers"
+
+msgid "Failed to launch action \"%s\"."
+msgstr "Ha fallat el llançament de l'acció «%s»."
+
+msgid "Open Terminal Here"
+msgstr "Obre un terminal aquí"
+
+msgid "Example for a custom action"
+msgstr "Exemple d'acció personalitzada"
+
+msgid "Select _icon from:"
+msgstr "Tria l'_icona de:"
+
+msgid "_Search icon:"
+msgstr "_Cerca una icona:"
+
+msgid "Action Icons"
+msgstr "Icones d'accions"
+
+msgid "Animations"
+msgstr "Animacions"
+
+msgid "Application Icons"
+msgstr "Icones d'aplicacions"
+
+msgid "Menu Icons"
+msgstr "Icones de menú"
+
+msgid "Device Icons"
+msgstr "Icones de dispositiu"
+
+msgid "Emblems"
+msgstr "Distintius"
+
+msgid "Emoticons"
+msgstr "Emoticones"
+
+msgid "International Denominations"
+msgstr "Denominacions internacionals"
+
+msgid "File Type Icons"
+msgstr "Icones de tipus de fitxer"
+
+msgid "Location Icons"
+msgstr "Icones de llocs"
+
+msgid "Status Icons"
+msgstr "Icones d'estat"
+
+msgid "Uncategorized Icons"
+msgstr "Icones sense categoria"
+
+msgid "All Icons"
+msgstr "Totes les icones"

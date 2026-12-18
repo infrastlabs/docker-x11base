@@ -1,0 +1,282 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Xfce Bot <transifex@xfce.org>, 2017
+# Andre Miranda <andre42m@gmail.com>, 2018
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: Andre Miranda <andre42m@gmail.com>, 2018\n"
+"Language-Team: English (United Kingdom) (https://www.transifex.com/xfce/teams/16840/en_GB/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: en_GB\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Select an Application"
+msgstr "Select an Application"
+
+msgid "All Files"
+msgstr "All Files"
+
+msgid "Executable Files"
+msgstr "Executable Files"
+
+msgid "Perl Scripts"
+msgstr "Perl Scripts"
+
+msgid "Python Scripts"
+msgstr "Python Scripts"
+
+msgid "Ruby Scripts"
+msgstr "Ruby Scripts"
+
+msgid "Shell Scripts"
+msgstr "Shell Scripts"
+
+msgid "Unknown"
+msgstr "Unknown"
+
+msgid "_Name:"
+msgstr "_Name:"
+
+msgid "Select an Icon for \"%s\""
+msgstr "Select an Icon for \"%s\""
+
+msgid "Custom Actions"
+msgstr "Custom Actions"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+
+msgid "Add a new custom action."
+msgstr "Add a new custom action."
+
+msgid "Edit the currently selected action."
+msgstr "Edit the currently selected action."
+
+msgid "Delete the currently selected action."
+msgstr "Delete the currently selected action."
+
+msgid "Move the currently selected action up by one row."
+msgstr "Move the currently selected action up by one row."
+
+msgid "Move the currently selected action down by one row."
+msgstr "Move the currently selected action down by one row."
+
+msgid "Edit Action"
+msgstr "Edit Action"
+
+msgid "Create Action"
+msgstr "Create Action"
+
+msgid "Failed to save actions to disk."
+msgstr "Failed to save actions to disk."
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr "If you delete a custom action, it is permanently lost."
+
+msgid "Basic"
+msgstr "Basic"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr "The name of the action that will be displayed in the context menu."
+
+msgid "_Description:"
+msgstr "_Description:"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+
+msgid "_Command:"
+msgstr "_Command:"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr ""
+"Browse the file system to select an application to use for this action."
+
+msgid "Use Startup Notification"
+msgstr "Use Startup Notification"
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+
+msgid "_Icon:"
+msgstr "_Icon:"
+
+msgid "No icon"
+msgstr "No icon"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+
+msgid "the path to the first selected file"
+msgstr "the path to the first selected file"
+
+msgid "the paths to all selected files"
+msgstr "the paths to all selected files"
+
+msgid "directory containing the file that is passed in %f"
+msgstr "directory containing the file that is passed in %f"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "directories containing the files that are passed in %F"
+
+msgid "the first selected filename (without path)"
+msgstr "the first selected filename (without path)"
+
+msgid "the selected filenames (without paths)"
+msgstr "the selected filenames (without paths)"
+
+msgid "Appearance Conditions"
+msgstr "Appearance Conditions"
+
+msgid "_File Pattern:"
+msgstr "_File Pattern:"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+
+msgid "Appears if selection contains:"
+msgstr "Appears if selection contains:"
+
+msgid "_Directories"
+msgstr "_Directories"
+
+msgid "_Audio Files"
+msgstr "_Audio Files"
+
+msgid "_Image Files"
+msgstr "_Image Files"
+
+msgid "_Text Files"
+msgstr "_Text Files"
+
+msgid "_Video Files"
+msgstr "_Video Files"
+
+msgid "_Other Files"
+msgstr "_Other Files"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, atleast one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+
+msgid "Unknown element <%s>"
+msgstr "Unknown element <%s>"
+
+msgid "End element handler called while in root context"
+msgstr "End element handler called while in root context"
+
+msgid "Unknown closing element <%s>"
+msgstr "Unknown closing element <%s>"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr "Failed to determine save location for uca.xml"
+
+msgid "Command not configured"
+msgstr "Command not configured"
+
+msgid "Configure c_ustom actions..."
+msgstr "Configure c_ustom actions..."
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr ""
+"Setup custom actions that will appear in the file managers context menus"
+
+msgid "Failed to launch action \"%s\"."
+msgstr "Failed to launch action \"%s\"."
+
+msgid "Open Terminal Here"
+msgstr "Open Terminal Here"
+
+msgid "Example for a custom action"
+msgstr "Example for a custom action"
+
+msgid "Uncategorized Icons"
+msgstr "Uncategorised Icons"

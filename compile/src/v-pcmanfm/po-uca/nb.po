@@ -1,0 +1,324 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Xfce Bot <transifex@xfce.org>, 2017
+# Torkel Bjørnson-Langen, 2018
+# Kjell Cato Heskjestad <cato@heskjestad.xyz>, 2019
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: Kjell Cato Heskjestad <cato@heskjestad.xyz>, 2019\n"
+"Language-Team: Norwegian Bokmål (https://www.transifex.com/xfce/teams/16840/nb/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: nb\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Select an Application"
+msgstr "Velg et program"
+
+msgid "All Files"
+msgstr "Alle filer"
+
+msgid "Executable Files"
+msgstr "Kjørbare filer"
+
+msgid "Perl Scripts"
+msgstr "Perlskript"
+
+msgid "Python Scripts"
+msgstr "Pythonskript"
+
+msgid "Ruby Scripts"
+msgstr "Rubyskript"
+
+msgid "Shell Scripts"
+msgstr "Skallskript"
+
+msgid "Unknown"
+msgstr "Ukjent"
+
+msgid "_Name:"
+msgstr "_Navn"
+
+msgid "Select an Icon for \"%s\""
+msgstr "Velg et ikon for «%s»"
+
+msgid "Custom Actions"
+msgstr "Egendefinerte handlinger"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+"Du kan konfigurere egendefinerte handlinger som vil vises i\n"
+"filbehandlerens kontekstmeny for visse filtyper."
+
+msgid "Add a new custom action."
+msgstr "Legg til en ny handling."
+
+msgid "Edit the currently selected action."
+msgstr "Endre den valgte handlingen."
+
+msgid "Delete the currently selected action."
+msgstr "Slett den valgte handlingen."
+
+msgid "Move the currently selected action up by one row."
+msgstr "Flytt den valgte handlingen en rad opp."
+
+msgid "Move the currently selected action down by one row."
+msgstr "Flytt den valgte handlingen en rad ned."
+
+msgid "Edit Action"
+msgstr "Endre handling"
+
+msgid "Create Action"
+msgstr "Opprett handling"
+
+msgid "Failed to save actions to disk."
+msgstr "Klarte ikke å lagre handlinger til disk."
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr ""
+"Er du sikker på at du vil slette\n"
+"handlingen «%s»?"
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr "Hvis du sletter en egendefinert handling, er det tapt for alltid."
+
+msgid "Basic"
+msgstr "Enkel"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr "Navnet til handlingen som skal vises i kontekstmenyen."
+
+msgid "_Description:"
+msgstr "_Beskrivelse"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr ""
+"Beskrivelsen av handlingen som skal vises som verktøytips i statuslinja når "
+"du velger elementet fra kontekstmenyen."
+
+msgid "_Command:"
+msgstr "_Kommando"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+"Kommandoen (inkludert de nødvendige parametrene) for å utføre handlingen. Se"
+" kommandoens parameteroversikt under for en liste over støttede "
+"parametervariabler, disse vil bli erstattet når kommandoen startes. Når "
+"store bokstaver (f.eks. %F, %D, %N) benyttes vil handlingen fungere også "
+"hvis flere elementer er valgt. Hvis ikke vil handlingen bare utføres dersom "
+"kun ett element er valgt."
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr ""
+"Utforsk filsystemet og velg et program som skal brukes for denne handlingen."
+
+msgid "Use Startup Notification"
+msgstr "Bruk oppstartsvarsling"
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr ""
+"Aktiver dette valget hvis du vil at musepekermarkør skal vises som et "
+"venteikon når handlingen starter. Dette anbefales spesielt hvis du har anti-"
+"fokusstjeling aktivert for vindusbehandleren."
+
+msgid "_Icon:"
+msgstr "_Ikon"
+
+msgid "No icon"
+msgstr "Uten ikon"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr ""
+"Klikk her for å velge en ikonfil som skal vises i kontekstmenyen i tillegg "
+"til handlingsnavnet som er valgt ovenfor."
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr ""
+"Følgende kommandoparametre vil bli\n"
+"erstattet når handlingen startes:"
+
+msgid "the path to the first selected file"
+msgstr "stien til den første valgte filen"
+
+msgid "the paths to all selected files"
+msgstr "stier til alle valgte filer"
+
+msgid "directory containing the file that is passed in %f"
+msgstr "mappe som inneholder filen som sendes i %f"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "mapper som inneholder filene som sendes i %F"
+
+msgid "the first selected filename (without path)"
+msgstr "det første valgte filnavnet (uten sti)"
+
+msgid "the selected filenames (without paths)"
+msgstr "de valgte filnavn (uten sti)"
+
+msgid "Appearance Conditions"
+msgstr "Visningsbetingelser"
+
+msgid "_File Pattern:"
+msgstr "_Filmønster:"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr ""
+"Angi en liste med mønstre som benyttes til å avgjøre om denne handlingen "
+"skal vises for en valgt fil. Hvis du spesifiserer mer enn ett mønster her, "
+"må de adskilles med semikolon (eks. *.txt;*.doc)."
+
+msgid "Appears if selection contains:"
+msgstr "Vises hvis utvalget inneholder:"
+
+msgid "_Directories"
+msgstr "_Mapper"
+
+msgid "_Audio Files"
+msgstr "_Lydfiler"
+
+msgid "_Image Files"
+msgstr "_Bildefiler"
+
+msgid "_Text Files"
+msgstr "_Tekstfiler"
+
+msgid "_Video Files"
+msgstr "_Videofiler"
+
+msgid "_Other Files"
+msgstr "_Andre filer"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+"Denne siden lister under hvilke omstendigheter\n"
+"handlingen vil vises i filbehandlerens\n"
+"kontekstmenyer. Filmønsteret er angitt som en\n"
+"liste av enkle mønstre adskilt med semikolon\n"
+"(f.eks. *.txt;*.doc). For at en handling skal\n"
+"vises i kontekstmenyen for en fil eller mappe\n"
+"må minst ett av disse mønstrene samsvare med\n"
+"filens eller mappens navn. Du kan i tillegg også\n"
+"angi at handlingen kun skal vises for visse\n"
+"filtyper."
+
+msgid "Unknown element <%s>"
+msgstr "Ukjent element <%s>"
+
+msgid "End element handler called while in root context"
+msgstr "Sluttelement-håndterer kalt i rotkontekst"
+
+msgid "Unknown closing element <%s>"
+msgstr "Ukjent avslutningselement <%s>"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr "Klarte ikke fastslå lagringsstedet til uca.xml"
+
+msgid "Command not configured"
+msgstr "Kommando ikke konfigurert"
+
+msgid "Configure c_ustom actions..."
+msgstr "_Konfigurer egne handlinger ..."
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr ""
+"Sett opp egne handlinger som vil fremkomme i filbehandlerens kontekstmenyer"
+
+msgid "Failed to launch action \"%s\"."
+msgstr "Klarte ikke å starte handlingen «%s»."
+
+msgid "Open Terminal Here"
+msgstr "Åpne terminalvindu her"
+
+msgid "Example for a custom action"
+msgstr "Eksempel på en egendefinert handling"
+
+msgid "Select _icon from:"
+msgstr "Velg _ikon fra:"
+
+msgid "_Search icon:"
+msgstr "_Søkeikon:"
+
+msgid "Action Icons"
+msgstr "Handlingsikoner"
+
+msgid "Animations"
+msgstr "Animasjoner"
+
+msgid "Application Icons"
+msgstr "Programikoner"
+
+msgid "Menu Icons"
+msgstr "Menyikoner"
+
+msgid "Device Icons"
+msgstr "Enhetsikoner"
+
+msgid "Emblems"
+msgstr "Emblemer"
+
+msgid "Emoticons"
+msgstr "Smileys"
+
+msgid "International Denominations"
+msgstr "Internasjonale benevnelser"
+
+msgid "File Type Icons"
+msgstr "Filtypeikoner"
+
+msgid "Location Icons"
+msgstr "Plasseringsikoner"
+
+msgid "Status Icons"
+msgstr "Statusikoner"
+
+msgid "Uncategorized Icons"
+msgstr "Ikke kategoriserte ikoner"
+
+msgid "All Icons"
+msgstr "Alle ikoner"

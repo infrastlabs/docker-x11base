@@ -1,0 +1,261 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Ольга Смирнова, 2019
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: Ольга Смирнова, 2019\n"
+"Language-Team: Interlingue (https://www.transifex.com/xfce/teams/16840/ie/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: ie\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Select an Application"
+msgstr "Selecte un application"
+
+msgid "All Files"
+msgstr "Omni files"
+
+msgid "Executable Files"
+msgstr "Executibil files"
+
+msgid "Perl Scripts"
+msgstr "Scriptes Perl"
+
+msgid "Python Scripts"
+msgstr "Scriptes Python"
+
+msgid "Ruby Scripts"
+msgstr "Scriptes Ruby"
+
+msgid "Shell Scripts"
+msgstr "Scriptes shell"
+
+msgid "Unknown"
+msgstr "Ínconosset"
+
+msgid "_Name:"
+msgstr "_Nómine:"
+
+msgid "Select an Icon for \"%s\""
+msgstr "Selecter un icone por «%s»"
+
+msgid "Custom Actions"
+msgstr "Actiones personal"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+
+msgid "Add a new custom action."
+msgstr "Adjuncter un nov personal action"
+
+msgid "Edit the currently selected action."
+msgstr "Modificar li selectet action."
+
+msgid "Delete the currently selected action."
+msgstr "Remover li selectet action."
+
+msgid "Move the currently selected action up by one row."
+msgstr "Mover li selectet action al precedent linea."
+
+msgid "Move the currently selected action down by one row."
+msgstr "Mover li selectet action al sequent linea."
+
+msgid "Edit Action"
+msgstr "Modificar li action"
+
+msgid "Create Action"
+msgstr "Crear un action"
+
+msgid "Failed to save actions to disk."
+msgstr "Ne successat gardar li actiones sur li disco."
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr ""
+"Esque vu vole deleter\n"
+"li action «%s»?"
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr "Si vu delete un personal action, it va esser perdit irrevocabilmen."
+
+msgid "Basic"
+msgstr "Basic"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr "Li nómine del action que va esser monstrat in li menú contextual."
+
+msgid "_Description:"
+msgstr "_Descrition:"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr ""
+"Li descrition del action que va esser monstrat in li panel del statu quande "
+"on selecte li menú-elemente."
+
+msgid "_Command:"
+msgstr "_Comande:"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+"Li comande (con li besonat parametres) por executer li action. Vide de "
+"legende de parametres por un liste de variabiles que va substituer quande li"
+" comande es lansat. Si majuscules (p.ex. %F, %D, %N) es usat, li action "
+"posse esser executet quande multiplic elementes es selectet. Altrimen it es "
+"applicabil solmen quande exactmen ún element es selectet."
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr ""
+"Navigar li sistema de files por selecter un application a usar por ti-ci "
+"action."
+
+msgid "Use Startup Notification"
+msgstr "Usar notification de inicie"
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr ""
+
+msgid "_Icon:"
+msgstr "_Icone"
+
+msgid "No icon"
+msgstr "Null icone"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr ""
+"Selecter un file de icone que va esser monstrat in li contextual menú apu li"
+" nómine de action providet ad-supra."
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr ""
+
+msgid "the path to the first selected file"
+msgstr ""
+
+msgid "the paths to all selected files"
+msgstr ""
+
+msgid "directory containing the file that is passed in %f"
+msgstr "directoria que contene li file passat in %f"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "directorias que contene li files passat in %F"
+
+msgid "the first selected filename (without path)"
+msgstr "li prim selectet fil-nomine (sin rute)"
+
+msgid "the selected filenames (without paths)"
+msgstr "li selectet fil-nómines (sin rutes)"
+
+msgid "Appearance Conditions"
+msgstr "Monstrar sub conditiones"
+
+msgid "_File Pattern:"
+msgstr "Mustre de _fil-nómine:"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr ""
+"Un liste de mustres que va determinar ca ti-ci action es monstrat por li "
+"selectet file. Multiplic mustres deve esser separat per semicólones (p.ex. "
+"*.txt;*.doc)."
+
+msgid "Appears if selection contains:"
+msgstr "Apari si li selection contene:"
+
+msgid "_Directories"
+msgstr "_Fólderes"
+
+msgid "_Audio Files"
+msgstr "_Audio-files"
+
+msgid "_Image Files"
+msgstr "Files de _images"
+
+msgid "_Text Files"
+msgstr "Files _textual"
+
+msgid "_Video Files"
+msgstr "_Video-files"
+
+msgid "_Other Files"
+msgstr "_Altri files"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+
+msgid "Unknown element <%s>"
+msgstr "Ínconosset elemente <%s>"
+
+msgid "End element handler called while in root context"
+msgstr "Elemente final incontrat in li contextu original"
+
+msgid "Unknown closing element <%s>"
+msgstr "Ínconosset final element <%s>"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr "Ne successat determinar li localisation por gardar uca.xml"
+
+msgid "Command not configured"
+msgstr "Comande ne es configurat"
+
+msgid "Configure c_ustom actions..."
+msgstr "Configurar p_ersonal actiones"
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr ""
+"Configurar personal actiones que va aparir in li menús contextual del "
+"navigator"
+
+msgid "Failed to launch action \"%s\"."
+msgstr "Ne successat lansar li action «%s»"
+
+msgid "Open Terminal Here"
+msgstr "Aperter li Terminal ci"
+
+msgid "Example for a custom action"
+msgstr "Exemple de un personal action"

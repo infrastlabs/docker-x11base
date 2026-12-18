@@ -1,0 +1,325 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Xfce Bot <transifex@xfce.org>, 2017
+# Yupy <yupy_17y@yahoo.com>, 2017
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: Yupy <yupy_17y@yahoo.com>, 2017\n"
+"Language-Team: Romanian (https://www.transifex.com/xfce/teams/16840/ro/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: ro\n"
+"Plural-Forms: nplurals=3; plural=(n==1?0:(((n%100>19)||((n%100==0)&&(n!=0)))?2:1));\n"
+
+msgid "Select an Application"
+msgstr "Selectați un program"
+
+msgid "All Files"
+msgstr "Toate fișierele"
+
+msgid "Executable Files"
+msgstr "Fișiere executabile"
+
+msgid "Perl Scripts"
+msgstr "Scripturi Perl"
+
+msgid "Python Scripts"
+msgstr "Scripturi Python"
+
+msgid "Ruby Scripts"
+msgstr "Scripturi Ruby"
+
+msgid "Shell Scripts"
+msgstr "Scripturi shell"
+
+msgid "Unknown"
+msgstr "Nu se cunoaște"
+
+msgid "_Name:"
+msgstr "_Nume:"
+
+msgid "Select an Icon for \"%s\""
+msgstr "Selectați o iconiță pentru „%s”"
+
+msgid "Custom Actions"
+msgstr "Acțiuni personalizate"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+"Puteți configura acțiuni personalizate ce vor apărea în\n"
+"meniurile contextuale pentru anumite tipuri de fișiere."
+
+msgid "Add a new custom action."
+msgstr "Adăugați o nouă acțiune personalizată."
+
+msgid "Edit the currently selected action."
+msgstr "Editați acțiunea selectată curent."
+
+msgid "Delete the currently selected action."
+msgstr "Ștergeți acțiunea selectată curent."
+
+msgid "Move the currently selected action up by one row."
+msgstr "Mutați un rând mai sus acțiunea selectată curent."
+
+msgid "Move the currently selected action down by one row."
+msgstr "Mutați un rând mai jos acțiunea selectată curent."
+
+msgid "Edit Action"
+msgstr "Editați acțiunea"
+
+msgid "Create Action"
+msgstr "Creați o acțiune"
+
+msgid "Failed to save actions to disk."
+msgstr "Nu s-au putut salva pe disc acțiunile."
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr "Sigur doriți să ștergeți acțiunii „%s”?"
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr "Acțiunile șterse nu mai pot fi recuperate."
+
+msgid "Basic"
+msgstr "Inițiale"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr "Numele acțiunii pentru afișarea în meniul contextual. "
+
+msgid "_Description:"
+msgstr "_Descriere:"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr ""
+"Descriere a acțiunii pentru afișarea ca indiciu în bara de stare când acest "
+"element este selectat în meniul contextual."
+
+msgid "_Command:"
+msgstr "_Comandă:"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+"Comanda (inclusiv parametrii necesari) pentru efectuarea acestei acțiuni. "
+"Consultați lista de mai jos a parametrilor suportați pentru care se vor face"
+" substituiri la executarea comenzii. Când se utilizează litere mari (de ex.:"
+" %F, %D, %N), acțiunea va fi aplicată chiar dacă sunt selectate două sau mai"
+" multe elemente. Altfel, acțiunea se va aplica doar dacă un singur element "
+"este selectat."
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr ""
+"Alegeți din sistemul de fișiere un program de utilizat pentru această "
+"acțiune."
+
+msgid "Use Startup Notification"
+msgstr "Utilizează notificarea la pornire"
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr ""
+"Activați această opțiune dacă doriți ca un cursor de așteptare să substituie"
+" cursorul de maus în timp ce se lansează această acțiune. Opțiunea este "
+"recomandată în special dacă ați activat protejarea focusului ferestrei "
+"curente în managerul de ferestre. "
+
+msgid "_Icon:"
+msgstr "_Iconiță:"
+
+msgid "No icon"
+msgstr "Fără iconiță"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr ""
+"Utilizați acest buton pentru a selecta o iconiță ce va fi afișată în meniul "
+"contextual în dreptul numelui acțiunii selectate mai sus."
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr ""
+"Următorii parametri în linie de comandă\n"
+"vor fi substituiți la lansarea acțiunii:"
+
+msgid "the path to the first selected file"
+msgstr "calea primului fișier selectat"
+
+msgid "the paths to all selected files"
+msgstr "căile către toate fișierele selectate"
+
+msgid "directory containing the file that is passed in %f"
+msgstr "directorul conținând fișierul precizat în %f"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "directoarele conținând fișierele precizate în %F"
+
+msgid "the first selected filename (without path)"
+msgstr "primul fișier selectat (fără cale)"
+
+msgid "the selected filenames (without paths)"
+msgstr "fișierele selectate (fără căi)"
+
+msgid "Appearance Conditions"
+msgstr "Condiții de afișare"
+
+msgid "_File Pattern:"
+msgstr "Tip de _fișiere:"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr ""
+"Introduceți o listă cu tipuri de fișiere ce va fi utilizată pentru a "
+"determina dacă această acțiune va fi afișată pentru fișierul selectat. Dacă "
+"specificați mai mult de un tip de fișiere aici, elementele listei trebuie "
+"separate prin „punct și virgulă” (de ex.: *.txt;*.doc)."
+
+msgid "Appears if selection contains:"
+msgstr "Apare dacă selecția conține:"
+
+msgid "_Directories"
+msgstr "_Directoare"
+
+msgid "_Audio Files"
+msgstr "Fișiere _audio"
+
+msgid "_Image Files"
+msgstr "Fișiere de tip _imagine"
+
+msgid "_Text Files"
+msgstr "Fișiere de tip _text"
+
+msgid "_Video Files"
+msgstr "Fișiere _video"
+
+msgid "_Other Files"
+msgstr "A_lte fișiere"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+"Această pagină enumeră condițiile în care va apărea\n"
+"prezenta acțiune în meniurile contextuale. Tipurile\n"
+"de fișiere sunt specificate ca liste de extensii de\n"
+"fișiere separate prin „punct și virgulă” (de ex.:\n"
+"*.txt;*.doc). Pentru ca o acțiune să apară într-un\n"
+"meniu contextual al unui fișier ori dosar, cel\n"
+"puțin una dintre aceste extensii trebuie să se\n"
+"potrivească cu numele fișierului sau dosarului.\n"
+"În plus, puteți specifica ca afișarea acțiunii să\n"
+"se facă doar pentru anumite tipuri de fișiere."
+
+msgid "Unknown element <%s>"
+msgstr "Element necunoscut <%s>"
+
+msgid "End element handler called while in root context"
+msgstr "Asocierea pentru ultimul element a fost apelată în mod neașteptat"
+
+msgid "Unknown closing element <%s>"
+msgstr "Element de închidere necunoscut <%s>"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr "Nu s-a putut determina calea de salvare pentru uca.xml"
+
+msgid "Command not configured"
+msgstr "Comandă neconfigurată"
+
+msgid "Configure c_ustom actions..."
+msgstr "Acțiuni personali_zate…"
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr ""
+"Definiți acțiunile personalizate ce vor apărea în meniurile contextuale ale "
+"managerului de fișiere"
+
+msgid "Failed to launch action \"%s\"."
+msgstr "Nu s-a putut lansa acțiunea „%s”."
+
+msgid "Open Terminal Here"
+msgstr "Deschide aici un terminal"
+
+msgid "Example for a custom action"
+msgstr "Exemplu de acțiune personalizată"
+
+msgid "Select _icon from:"
+msgstr "Selectați _iconița dintre:"
+
+msgid "_Search icon:"
+msgstr "_Căutare în iconițe:"
+
+msgid "Action Icons"
+msgstr "Iconițele pentru acțiuni"
+
+msgid "Animations"
+msgstr "Animații"
+
+msgid "Application Icons"
+msgstr "Iconițele programelor"
+
+msgid "Menu Icons"
+msgstr "Iconițele pentru meniuri"
+
+msgid "Device Icons"
+msgstr "Iconițele de dispozitive"
+
+msgid "Emblems"
+msgstr "Embleme"
+
+msgid "Emoticons"
+msgstr "Iconițele simbolice"
+
+msgid "International Denominations"
+msgstr "Denominările internaționale"
+
+msgid "File Type Icons"
+msgstr "Iconițele pentru tipuri de fișiere"
+
+msgid "Location Icons"
+msgstr "Iconițele pentru locuri"
+
+msgid "Status Icons"
+msgstr "Iconițele de status"
+
+msgid "Uncategorized Icons"
+msgstr "Iconițele necategorisite"
+
+msgid "All Icons"
+msgstr "Toate iconițele"

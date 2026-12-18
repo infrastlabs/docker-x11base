@@ -1,0 +1,299 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Xfce Bot <transifex@xfce.org>, 2017
+# 玉堂白鹤 <yjwork@qq.com>, 2017
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: 玉堂白鹤 <yjwork@qq.com>, 2017\n"
+"Language-Team: Chinese (China) (https://www.transifex.com/xfce/teams/16840/zh_CN/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: zh_CN\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Select an Application"
+msgstr "选择应用程序"
+
+msgid "All Files"
+msgstr "所有文件"
+
+msgid "Executable Files"
+msgstr "可执行文件"
+
+msgid "Perl Scripts"
+msgstr "Perl 脚本"
+
+msgid "Python Scripts"
+msgstr "Python 脚本"
+
+msgid "Ruby Scripts"
+msgstr "Ruby 脚本"
+
+msgid "Shell Scripts"
+msgstr "Shell 脚本"
+
+msgid "Unknown"
+msgstr "未知的"
+
+msgid "_Name:"
+msgstr "名称(_N):"
+
+msgid "Select an Icon for \"%s\""
+msgstr "为 “%s” 选择一个图标"
+
+msgid "Custom Actions"
+msgstr "自定义动作"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+"您可以为特定种类的文件配置会在此文件的\n"
+"文件管理器交互菜单中出现的自定义动作。"
+
+msgid "Add a new custom action."
+msgstr "添加新的自定义动作。"
+
+msgid "Edit the currently selected action."
+msgstr "编辑当前选中的动作。"
+
+msgid "Delete the currently selected action."
+msgstr "删除当前选中的动作。"
+
+msgid "Move the currently selected action up by one row."
+msgstr "将当前选中的动作上移一行。"
+
+msgid "Move the currently selected action down by one row."
+msgstr "将当前选中的动作下移一行。"
+
+msgid "Edit Action"
+msgstr "编辑动作"
+
+msgid "Create Action"
+msgstr "创建动作"
+
+msgid "Failed to save actions to disk."
+msgstr "无法在磁盘中保存动作。"
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr "您确定要删除动作 “%s” 吗？"
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr "如果您删除了自定义动作，它会永远消失。"
+
+msgid "Basic"
+msgstr "基本"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr "会在交互菜单中显示的动作的名称。"
+
+msgid "_Description:"
+msgstr "描述(_D):"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr "从交互菜单中选择此项目时，动作的描述将在状态栏中以工具提示显示。"
+
+msgid "_Command:"
+msgstr "命令(_C):"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+"执行此动作的命令(包含必要的参数)。参看如下命令参数说明获取支持的参数变量列表，命令执行时会替换它们。使用大写字母(比如 "
+"%F、%D、%N)时，即使选中了多个项目，此动作也会执行。否则动作只在仅有一个参数时才会执行。"
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr "浏览文件系统选择一个应用程序来执行此动作。"
+
+msgid "Use Startup Notification"
+msgstr "使用启动通知"
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr "启用此项以便在启动动作时显示一等待状态的光标。如果您在您的窗口管理器中启用了焦点防偷看，则强烈推荐启用。"
+
+msgid "_Icon:"
+msgstr "图标(_I):"
+
+msgid "No icon"
+msgstr "无图标"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr "点击此按钮来选择一图标文件，除上面选择的动作名称之外，此图标文件也会在交互菜单中显示。"
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr "动作启动时会替换下面的命令参数:"
+
+msgid "the path to the first selected file"
+msgstr "第一个选中文件的路径"
+
+msgid "the paths to all selected files"
+msgstr "所有选中文件的路径"
+
+msgid "directory containing the file that is passed in %f"
+msgstr "在 %f 中忽略的包含此文件的目录"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "在 %F 中忽略的包含此文件的目录"
+
+msgid "the first selected filename (without path)"
+msgstr "第一个选中的文件名(没有路径)"
+
+msgid "the selected filenames (without paths)"
+msgstr "选中的文件名(没有路径)"
+
+msgid "Appearance Conditions"
+msgstr "出现条件"
+
+msgid "_File Pattern:"
+msgstr "文件类型(_F):"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr "输入类型列表，它们将用于决定是否为选中的文件显示此动作。如果您在此指定了不止一个类型，项目必须用分号隔开(如 *.txt;*.doc)。"
+
+msgid "Appears if selection contains:"
+msgstr "出现，如果选择区包含:"
+
+msgid "_Directories"
+msgstr "目录(_D)"
+
+msgid "_Audio Files"
+msgstr "音频文件(_A)"
+
+msgid "_Image Files"
+msgstr "图片文件(_I)"
+
+msgid "_Text Files"
+msgstr "文本文件(_T)"
+
+msgid "_Video Files"
+msgstr "视频文件(_V)"
+
+msgid "_Other Files"
+msgstr "其它文件(_O)"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+"此页列出在什么情况下文件管理器交互菜单中会出现\n"
+"此动作。文件类型指定为用分号隔开的简单文件类型\n"
+"列表(如 *.txt;*.doc)。对于在文件或文件夹的\n"
+"交互菜单中要出现的动作来说，文件或文件夹的文件\n"
+"名至少要与这些类型中的一个相匹配。另外，您可以\n"
+"指定只为特定类型文件出现的动作。"
+
+msgid "Unknown element <%s>"
+msgstr "未知元素 <%s>"
+
+msgid "End element handler called while in root context"
+msgstr "在根交互菜单中调用的结束元素处理器"
+
+msgid "Unknown closing element <%s>"
+msgstr "未知关闭元素 <%s>"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr "无法确定 uca.xml 保存的位置"
+
+msgid "Command not configured"
+msgstr "没有配置命令"
+
+msgid "Configure c_ustom actions..."
+msgstr "配置自定义动作(_U)..."
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr "设置在文件管理交互菜单中会出现的自定义动作"
+
+msgid "Failed to launch action \"%s\"."
+msgstr "无法启动动作 “%s”。"
+
+msgid "Open Terminal Here"
+msgstr "在此打开终端"
+
+msgid "Example for a custom action"
+msgstr "自定义动作示例"
+
+msgid "Select _icon from:"
+msgstr "从此选择图标(_I)："
+
+msgid "_Search icon:"
+msgstr "搜索图标(_S)："
+
+msgid "Action Icons"
+msgstr "动作图标"
+
+msgid "Animations"
+msgstr "动画"
+
+msgid "Application Icons"
+msgstr "应用程序图标"
+
+msgid "Menu Icons"
+msgstr "菜单图标"
+
+msgid "Device Icons"
+msgstr "设备图标"
+
+msgid "Emblems"
+msgstr "徽标"
+
+msgid "Emoticons"
+msgstr "表情"
+
+msgid "International Denominations"
+msgstr "国际化名称"
+
+msgid "File Type Icons"
+msgstr "文件类型图标"
+
+msgid "Location Icons"
+msgstr "位置图标"
+
+msgid "Status Icons"
+msgstr "状态图标"
+
+msgid "Uncategorized Icons"
+msgstr "未分类图标"
+
+msgid "All Icons"
+msgstr "所有图标"

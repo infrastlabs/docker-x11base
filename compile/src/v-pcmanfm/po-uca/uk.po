@@ -1,0 +1,326 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Yarema aka Knedlyk <yupadmin@gmail.com>, 2017
+# Xfce Bot <transifex@xfce.org>, 2018
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: Xfce Bot <transifex@xfce.org>, 2018\n"
+"Language-Team: Ukrainian (https://www.transifex.com/xfce/teams/16840/uk/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: uk\n"
+"Plural-Forms: nplurals=4; plural=(n % 1 == 0 && n % 10 == 1 && n % 100 != 11 ? 0 : n % 1 == 0 && n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 1 : n % 1 == 0 && (n % 10 ==0 || (n % 10 >=5 && n % 10 <=9) || (n % 100 >=11 && n % 100 <=14 )) ? 2: 3);\n"
+
+msgid "Select an Application"
+msgstr "Виберіть програму"
+
+msgid "All Files"
+msgstr "Всі файли"
+
+msgid "Executable Files"
+msgstr "Виконувані файли"
+
+msgid "Perl Scripts"
+msgstr "Сценарії Perl"
+
+msgid "Python Scripts"
+msgstr "Сценарії Python"
+
+msgid "Ruby Scripts"
+msgstr "Сценарії Ruby"
+
+msgid "Shell Scripts"
+msgstr "Сценарії оболонки"
+
+msgid "Unknown"
+msgstr "Невідомо"
+
+msgid "_Name:"
+msgstr "_Назва:"
+
+msgid "Select an Icon for \"%s\""
+msgstr "Виберіть значок для \"%s\""
+
+msgid "Custom Actions"
+msgstr "Особливі дії"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+"Ви можете налаштувати особливі дії, які будуть виконуватись\n"
+"в контекстному меню файлового менеджера при виборі певних типів файлів."
+
+msgid "Add a new custom action."
+msgstr "Додати нову особливу дію."
+
+msgid "Edit the currently selected action."
+msgstr "Редагувати поточну виділену дію."
+
+msgid "Delete the currently selected action."
+msgstr "Видалити поточну виділену дію."
+
+msgid "Move the currently selected action up by one row."
+msgstr "Перемістити поточну виділену дію на одну позицію вгору."
+
+msgid "Move the currently selected action down by one row."
+msgstr "Перемістити поточну виділену дію на одну позицію вниз."
+
+msgid "Edit Action"
+msgstr "Редагувати дію"
+
+msgid "Create Action"
+msgstr "Створити дію"
+
+msgid "Failed to save actions to disk."
+msgstr "Не вдається зберегти дії на диск."
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr ""
+"Ви дійсно впевнені, бажаєте видалити\n"
+"дію \"%s\"?"
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr "Якщо Ви видалите вибрану дію, вона буде остаточно втрачена."
+
+msgid "Basic"
+msgstr "Основне"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr "Назва дії, яка буде відображатись у контекстному меню."
+
+msgid "_Description:"
+msgstr "_Опис:"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr ""
+"Опис дії, яка буде відображатись у спливаючій підказці у рядку стану, коли "
+"дія вибирається у контекстному меню."
+
+msgid "_Command:"
+msgstr "_Команда:"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+"Команда (включаючи необхідні параметри) для виконання дії. Нижче наведено "
+"опис та список доступних параметрів змінних, які будуть замінені коли "
+"запущено команду. Якщо використовуються букви у верхньому регістрі (такі як "
+"%F, %D, %N) то дія може застосовуватись до кількох виділених об'єктів. "
+"Інакше, дія буде застосована лише якщо вибрано один об'єкт."
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr ""
+"переглянути файлову систему, щоб вибрати програму, яка буде "
+"використовуватись для цієї дії."
+
+msgid "Use Startup Notification"
+msgstr "Використовувати сповіщення про запуск"
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr ""
+"Увімкнути цю опцію якщо Ви бажаєте бачити очікуючий курсор поки виконується "
+"запуск. Це також дуже рекомендовано якщо Ви увімкнули опцію запобігання "
+"викраденню фокусу в вашому менеджері вікон."
+
+msgid "_Icon:"
+msgstr "_Значок:"
+
+msgid "No icon"
+msgstr "Без значка"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr ""
+"Натисніть цю кнопку, щоб вибрати файл із значком, який буде відображений у "
+"контекстному меню разом з назвою вищевказаної дії."
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr ""
+"Наступні параметри команди будуть\n"
+"підставлені при запуску дії:"
+
+msgid "the path to the first selected file"
+msgstr "шлях до першого виділеного файлу"
+
+msgid "the paths to all selected files"
+msgstr "шляхи до усіх виділених файлів"
+
+msgid "directory containing the file that is passed in %f"
+msgstr "тека, що містить файл, який переданий через %f"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "теки, що містять файли, які передані через %f"
+
+msgid "the first selected filename (without path)"
+msgstr "назва першого з виділених файлів (без шляху)"
+
+msgid "the selected filenames (without paths)"
+msgstr "назви виділених файлів (без шляхів)"
+
+msgid "Appearance Conditions"
+msgstr "Умови появи"
+
+msgid "_File Pattern:"
+msgstr "_Шаблон назви файлу:"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr ""
+"Введіть список шаблонів, які будуть використовуватись для визначення, чи ця "
+"дія буде відображатись для даного файлу. При визначені тут кількох шаблонів,"
+" розділяйте їх крапкою з комою (так як *.txt;*.doc)."
+
+msgid "Appears if selection contains:"
+msgstr "З'являється, якщо виділене містить:"
+
+msgid "_Directories"
+msgstr "_Теки"
+
+msgid "_Audio Files"
+msgstr "Зв_укові файли"
+
+msgid "_Image Files"
+msgstr "_Зображення"
+
+msgid "_Text Files"
+msgstr "_Текстові файли"
+
+msgid "_Video Files"
+msgstr "_Відео файли"
+
+msgid "_Other Files"
+msgstr "_Інші файли"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+"Сторінка з переліком умов, за яких\n"
+"дія буде з'являтися у контекстному\n"
+"меню файлового менеджера. Шаблони назв\n"
+"файлів вказуються у вигляді списку та\n"
+" та розділюються крапкою з комою (так як\n"
+"*.txt;*.doc). Щоб дія з'явилась \n"
+"у контекстному меню для файлу чи теки,\n"
+"файл чи тека має відповідати\n"
+"принаймні одному з цих шаблонів.\n"
+"Також ви можете вказати дії, які\n"
+"будуть з'являтись лише для певних\n"
+"типів файлів."
+
+msgid "Unknown element <%s>"
+msgstr "Невідомий елемент <%s>"
+
+msgid "End element handler called while in root context"
+msgstr "Кінець обробника елемента викликаний у контексті root"
+
+msgid "Unknown closing element <%s>"
+msgstr "Невідомий завершальний елемент <%s>"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr "Не вдається визначити адресу зберігання для uca.xml"
+
+msgid "Command not configured"
+msgstr "Команда не налаштована"
+
+msgid "Configure c_ustom actions..."
+msgstr "Налаштувати _особливі дії..."
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr ""
+"Налаштування особливих дій, що з'являються у контекстному меню файлового "
+"менеджера"
+
+msgid "Failed to launch action \"%s\"."
+msgstr "Не вдається виконати дію \"%s\"."
+
+msgid "Open Terminal Here"
+msgstr "Відкрити термінал тут"
+
+msgid "Example for a custom action"
+msgstr "Приклад особливої дії"
+
+msgid "Select _icon from:"
+msgstr "Вибрати _значок з:"
+
+msgid "_Search icon:"
+msgstr "_Пошук значка:"
+
+msgid "Action Icons"
+msgstr "Значки дій"
+
+msgid "Animations"
+msgstr "Анімації"
+
+msgid "Application Icons"
+msgstr "Значки програм"
+
+msgid "Menu Icons"
+msgstr "Значки меню"
+
+msgid "Device Icons"
+msgstr "Значки пристроїв"
+
+msgid "Emblems"
+msgstr "Емблеми"
+
+msgid "Emoticons"
+msgstr "Смайли"
+
+msgid "International Denominations"
+msgstr "Міжнародні назви"
+
+msgid "File Type Icons"
+msgstr "Значки типів файлів"
+
+msgid "Location Icons"
+msgstr "Значки місцезнаходження"
+
+msgid "Status Icons"
+msgstr "Значки статусу"
+
+msgid "Uncategorized Icons"
+msgstr "Значки без категорій"
+
+msgid "All Icons"
+msgstr "Всі значки"

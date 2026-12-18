@@ -1,0 +1,320 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Xfce Bot <transifex@xfce.org>, 2017
+# Balázs Meskó <meskobalazs@gmail.com>, 2017
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: Balázs Meskó <meskobalazs@gmail.com>, 2017\n"
+"Language-Team: Hungarian (https://www.transifex.com/xfce/teams/16840/hu/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: hu\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Select an Application"
+msgstr "Válasszon egy alkalmazást"
+
+msgid "All Files"
+msgstr "Minden fájl"
+
+msgid "Executable Files"
+msgstr "Végrehajtható fájlok"
+
+msgid "Perl Scripts"
+msgstr "Perl-parancsfájlok"
+
+msgid "Python Scripts"
+msgstr "Python-parancsfájlok"
+
+msgid "Ruby Scripts"
+msgstr "Ruby-parancsfájlok"
+
+msgid "Shell Scripts"
+msgstr "Shell-parancsfájlok"
+
+msgid "Unknown"
+msgstr "Ismeretlen"
+
+msgid "_Name:"
+msgstr "_Név:"
+
+msgid "Select an Icon for \"%s\""
+msgstr "Válassza ki „%s” ikonját"
+
+msgid "Custom Actions"
+msgstr "Egyéni műveletek"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+"Beállíthat egyéni műveleteket, amelyek a fájlkezelő helyi\n"
+"menüjében jelennek meg bizonyos fájltípusok esetén."
+
+msgid "Add a new custom action."
+msgstr "Új egyéni művelet hozzáadása."
+
+msgid "Edit the currently selected action."
+msgstr "A kijelölt művelet szerkesztése."
+
+msgid "Delete the currently selected action."
+msgstr "A kijelölt művelet törlése."
+
+msgid "Move the currently selected action up by one row."
+msgstr "A kijelölt művelet mozgatása egy sorral felfelé."
+
+msgid "Move the currently selected action down by one row."
+msgstr "A kijelölt művelet mozgatása egy sorral lefelé."
+
+msgid "Edit Action"
+msgstr "Művelet szerkesztése"
+
+msgid "Create Action"
+msgstr "Művelet létrehozása"
+
+msgid "Failed to save actions to disk."
+msgstr "A művelet lemezre mentése meghiúsult."
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr ""
+"Biztos, hogy törli a(z) „%s”\n"
+"műveletet?"
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr "Egyéni művelet törlésekor az véglegesen elvész."
+
+msgid "Basic"
+msgstr "Alap"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr "A művelet a helyi menüben megjelenő neve."
+
+msgid "_Description:"
+msgstr "_Leírás:"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr ""
+"A művelet leírása, amely használati utasításként fog megjelenni az "
+"állapotsoron az elem kiválasztásakor a helyi menüből."
+
+msgid "_Command:"
+msgstr "_Parancs:"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+"A műveletet végrehajtó parancs a szükséges paraméterekkel. A támogatott "
+"paraméterváltozók listájáért, amelyek a parancs indításakor kerülnek "
+"helyettesítésre, lásd a lenti paraméterleírást. Nagybetűk (például %F, %D, "
+"%N) használatakor a művelet több elem kijelölése esetén is alkalmazható "
+"lesz. Ellenkező esetben a művelet csak akkor lesz alkalmazható, ha pontosan "
+"egy elemet jelölt ki."
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr ""
+"A fájlrendszer tallózása a művelethez használandó alkalmazás "
+"kiválasztásához."
+
+msgid "Use Startup Notification"
+msgstr "Indítási értesítés használata"
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr ""
+"Várakozási kurzor megjelenítése a művelet indításakor. Határozottan "
+"javasolt, ha az ablakkezelőben engedélyezett a fókuszlopás megakadályozása."
+
+msgid "_Icon:"
+msgstr "_Ikon:"
+
+msgid "No icon"
+msgstr "Nincs ikon"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr ""
+"A fent kiválasztott műveletnév mellett a helyi menüben megjelenítendő ikon "
+"kiválasztása."
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr ""
+"A művelet indításakor a következő\n"
+"parancsparaméterek lesznek behelyettesítve:"
+
+msgid "the path to the first selected file"
+msgstr "az első kijelölt fájl útvonala"
+
+msgid "the paths to all selected files"
+msgstr "a kijelölt fájlok útvonalai"
+
+msgid "directory containing the file that is passed in %f"
+msgstr "a %f paraméterben átadott fájlt tartalmazó könyvtár"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "a %F paraméterben átadott fájlokat tartalmazó könyvtárak"
+
+msgid "the first selected filename (without path)"
+msgstr "az első kijelölt fájlnév (útvonal nélkül)"
+
+msgid "the selected filenames (without paths)"
+msgstr "a kijelölt fájlnevek (útvonal nélkül)"
+
+msgid "Appearance Conditions"
+msgstr "Megjelenési feltételek"
+
+msgid "_File Pattern:"
+msgstr "_Fájlminta:"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr ""
+"Adja meg a minták listáját, amelyek alapján eldől, a művelet megjelenjen-e a"
+" kijelölt fájlhoz. Ha itt több mintát ad meg, akkor a listát "
+"pontosvesszőkkel kell elválasztani (például: *.txt;*.doc)."
+
+msgid "Appears if selection contains:"
+msgstr "Megjelenik, ha a kijelölés tartalmazza:"
+
+msgid "_Directories"
+msgstr "_Könyvtárak"
+
+msgid "_Audio Files"
+msgstr "_Hangfájlok"
+
+msgid "_Image Files"
+msgstr "Ké_pfájlok"
+
+msgid "_Text Files"
+msgstr "S_zövegfájlok"
+
+msgid "_Video Files"
+msgstr "_Videofájlok"
+
+msgid "_Other Files"
+msgstr "_Egyéb fájlok"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+"Ez az oldal azokat a feltételeket sorolja fel, amelyek\n"
+"fennállásakor a művelet megjelenik a fájlkezelő helyi\n"
+"menüiben. A fájlminták egyszerű fájlminták pontosvesszőkkel\n"
+"elválasztott listájaként kell megadni (például: *.txt;*.doc).\n"
+"Ahhoz, hogy a művelet megjelenjen egy fájl vagy mappa helyi\n"
+"menüjében, ezen minták legalább egyikének illeszkednie kell\n"
+"a fájl vagy mappa nevére. Ezen kívül megadhatja, hogy a\n"
+"művelet csak bizonyos típusú fájlokhoz jelenjen meg."
+
+msgid "Unknown element <%s>"
+msgstr "Ismeretlen elem: <%s>"
+
+msgid "End element handler called while in root context"
+msgstr "Befejező elemkezelő hívva a gyökérkontextusban"
+
+msgid "Unknown closing element <%s>"
+msgstr "Ismeretlen befejező elem: <%s>"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr "A mentési hely meghatározása meghiúsult az uca.xml fájlhoz"
+
+msgid "Command not configured"
+msgstr "A parancs nincs beállítva"
+
+msgid "Configure c_ustom actions..."
+msgstr "_Egyéni műveletek beállítása…"
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr "A fájlkezelő helyi menüjében megjelenő egyéni műveletek beállítása"
+
+msgid "Failed to launch action \"%s\"."
+msgstr "A művelet („%s”) indítása meghiúsult."
+
+msgid "Open Terminal Here"
+msgstr "Terminál nyitása itt"
+
+msgid "Example for a custom action"
+msgstr "Példa egyéni műveletre"
+
+msgid "Select _icon from:"
+msgstr "_Ikon választása innen:"
+
+msgid "_Search icon:"
+msgstr "Ikon _keresése:"
+
+msgid "Action Icons"
+msgstr "Műveletikonok"
+
+msgid "Animations"
+msgstr "Animációk"
+
+msgid "Application Icons"
+msgstr "Alkalmazásikonok"
+
+msgid "Menu Icons"
+msgstr "Menüikonok"
+
+msgid "Device Icons"
+msgstr "Eszközikonok"
+
+msgid "Emblems"
+msgstr "Matricák"
+
+msgid "Emoticons"
+msgstr "Hangulatjelek"
+
+msgid "International Denominations"
+msgstr "Nemzetközi nevek"
+
+msgid "File Type Icons"
+msgstr "Fájltípus-ikonok"
+
+msgid "Location Icons"
+msgstr "Hely ikonok"
+
+msgid "Status Icons"
+msgstr "Állapotikonok"
+
+msgid "Uncategorized Icons"
+msgstr "Kategorizálatlan ikonok"
+
+msgid "All Icons"
+msgstr "Minden ikon"

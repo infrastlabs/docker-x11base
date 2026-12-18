@@ -1,0 +1,323 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Xfce Bot <transifex@xfce.org>, 2018
+# Besnik <besnik@programeshqip.org>, 2019
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: Besnik <besnik@programeshqip.org>, 2019\n"
+"Language-Team: Albanian (https://www.transifex.com/xfce/teams/16840/sq/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: sq\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Select an Application"
+msgstr "Përzgjidhni një Aplikacion"
+
+msgid "All Files"
+msgstr "Tërë Kartelat"
+
+msgid "Executable Files"
+msgstr "Kartela të Ekzekutueshmish"
+
+msgid "Perl Scripts"
+msgstr "Programthe Perl"
+
+msgid "Python Scripts"
+msgstr "Programthe Python"
+
+msgid "Ruby Scripts"
+msgstr "Programthe Ruby"
+
+msgid "Shell Scripts"
+msgstr "Programthe Shell"
+
+msgid "Unknown"
+msgstr "E panjohur"
+
+msgid "_Name:"
+msgstr "_Emër:"
+
+msgid "Select an Icon for \"%s\""
+msgstr "Përzgjidhni një Ikonë për \"%s\""
+
+msgid "Custom Actions"
+msgstr "Veprime Vetjake"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+"Mund të formësoni veprime vetjake që do të shfaqen te\n"
+"menu konteksti përgjegjësi kartelash për disa lloje kartelash."
+
+msgid "Add a new custom action."
+msgstr "Shtoni një veprim të ri vetjak."
+
+msgid "Edit the currently selected action."
+msgstr "Përpunoni veprimin e përzgjedhur për çastin."
+
+msgid "Delete the currently selected action."
+msgstr "Fshi veprimin e përzgjedhur për çastin."
+
+msgid "Move the currently selected action up by one row."
+msgstr "Ngjite veprimin e përzgjedhur një rresht më sipër."
+
+msgid "Move the currently selected action down by one row."
+msgstr "Zbrite veprimin e përzgjedhur një rresht më poshtë."
+
+msgid "Edit Action"
+msgstr "Përpunoni Veprim"
+
+msgid "Create Action"
+msgstr "Krijo Veprim"
+
+msgid "Failed to save actions to disk."
+msgstr "S’u arrit të ruheshin veprime në disk."
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr ""
+"Jeni i sigurt se doni të fshihet\n"
+"veprimi \"%s\"?"
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr "Nëse fshini një veprim të përshtatur, humbet përgjithmonë."
+
+msgid "Basic"
+msgstr "Bazë"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr "Emri i veprimit që do të shfaqet në menunë e kontekstit."
+
+msgid "_Description:"
+msgstr "_Përshkrim:"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr ""
+"Përshkrimi i një veprimi do të shfaqet si ndihmëz te shtylla e gjendjes, kur"
+" veprimi përzgjidhet prej menusë së kontekstit."
+
+msgid "_Command:"
+msgstr "_Urdhër:"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+"Urdhri (përfshi parametra të nevojshëm) për të përmbushur veprimin. Për një "
+"listë ndryshoresh parametri që mbulohen, shihni legjendë parametrash urdhri "
+"më poshtë, që do të zëvendësohen kur niset urdhri. Kur përdoren shkronja të "
+"mëdha (p.sh. %F, %D, %N), veprimi do të zbatohet edhe sikur të jetë "
+"përzgjedhur më tepër se një objekt. Përndryshe veprimi do të jetë i "
+"zbatueshëm vetëm nëse përzgjidhet një dhe vetëm një objekt."
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr ""
+"Shfletoni sistemin e kartelave për të përzgjedhur një aplikacion i cili të "
+"përdoret për këtë veprim."
+
+msgid "Use Startup Notification"
+msgstr "Përdor Njoftime Fillimi"
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr ""
+"Aktivizojeni këtë mundësi nëse doni që të shfaqet një kursor pritjeje teksa "
+"niset veprimi. Kjo rekomandohet gjithashtu me forcë, nëse keni të aktivizuar"
+" parandalim rrëmbimi fokusi te përgjegjësi juaj i dritareve."
+
+msgid "_Icon:"
+msgstr "_Ikonë:"
+
+msgid "No icon"
+msgstr "Pa Ikonë"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr ""
+"Klikoni mbi butonin për të përzgjedhur një kartelë ikone që do të shfaqet në"
+" menu konteksti si shtesë ndaj emrit të veprimit të zgjedhur më sipër."
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr ""
+"Parametrat vijues të urdhrit\n"
+"do të zëvendësohen kur niset veprimi:"
+
+msgid "the path to the first selected file"
+msgstr "shtegu te e para prej kartelave të përzgjedhura"
+
+msgid "the paths to all selected files"
+msgstr "shtigjet për te tërë kartelat e përzgjedhura"
+
+msgid "directory containing the file that is passed in %f"
+msgstr "drejtoria që përmban kartelën që i kalohet %f"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "drejtoritë që përmbajnë kartelat që i kalohen %F"
+
+msgid "the first selected filename (without path)"
+msgstr "i pari emër kartele i përzgjedhur (pa shtegun)"
+
+msgid "the selected filenames (without paths)"
+msgstr "emrat e përzgjedhur të kartelave (pa shtigje)"
+
+msgid "Appearance Conditions"
+msgstr "Kushte Dukjeje"
+
+msgid "_File Pattern:"
+msgstr "Rregullsi _Kartele:"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr ""
+"Jepni një listë prapashtesash që do të përdoren për të përcaktuar nëse një "
+"veprim do të duhej të shfaqej për një kartelë të përzgjedhur. Nëse këtu "
+"përcaktoni më tepër se një prapashtesë, elementet e listës duhet të ndahen "
+"me pikëpresje (p.sh. *.txt;*.doc)."
+
+msgid "Appears if selection contains:"
+msgstr "Shfaqet nëse përzgjedhja përmban:"
+
+msgid "_Directories"
+msgstr "_Drejtori"
+
+msgid "_Audio Files"
+msgstr "Kartela _Audio"
+
+msgid "_Image Files"
+msgstr "Kartela _Figurë"
+
+msgid "_Text Files"
+msgstr "Kartela _Tekst"
+
+msgid "_Video Files"
+msgstr "Kartela _Video"
+
+msgid "_Other Files"
+msgstr "Kartela të _Tjera"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+"Kjo faqe radhit kushtet nën të cilat veprimi\n"
+"do të shfaqet te menu konteksti përgjegjësish\n"
+"kartelash. Rregullsitë e kartelave përcaktohen si\n"
+"një listë rregullsish të thjeshta kartelash ndarë\n"
+"me pikëpresje (p.sh. *.txt;*.doc). Që një veprim\n"
+"të shfaqet te menuja e kontekstit të një kartele\n"
+"apo dosjeje, të paktën një nga këto rregullsi\n"
+"duhet të ketë përputhje te emri i kartelës apo\n"
+"dosjes. Veç kësaj, mund të përcaktoni që veprimi\n"
+"të shfaqet vetëm për disa lloje kartelash."
+
+msgid "Unknown element <%s>"
+msgstr "Element i panjohur <%s>"
+
+msgid "End element handler called while in root context"
+msgstr "Trajtues elementi fundi thirrur brenda kontekstit rrënjë"
+
+msgid "Unknown closing element <%s>"
+msgstr "Element mbyllës i panjohur <%s>"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr "S’u arrit të përcaktohej vend ruajtjeje për uca.xml"
+
+msgid "Command not configured"
+msgstr "Urdhër i paformësuar"
+
+msgid "Configure c_ustom actions..."
+msgstr "Formësoni veprime _vetjake…"
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr ""
+"Rregulloni veprime vetjake që do të shfaqen te menutë e kontekstit të "
+"përgjegjësit të kartelave"
+
+msgid "Failed to launch action \"%s\"."
+msgstr "S’u arrit të nisej veprimi \"%s\"."
+
+msgid "Open Terminal Here"
+msgstr "Hape Terminalin Këtu"
+
+msgid "Example for a custom action"
+msgstr "Shembull për veprim vetjak"
+
+msgid "Select _icon from:"
+msgstr "Përzgjidhni _ikonë prej:"
+
+msgid "Action Icons"
+msgstr "Ikona veprimesh"
+
+msgid "Animations"
+msgstr "Animacione"
+
+msgid "Application Icons"
+msgstr "Ikona Zbatimesh"
+
+msgid "Menu Icons"
+msgstr "Ikona Menush"
+
+msgid "Device Icons"
+msgstr "Ikona Pajisjesh"
+
+msgid "Emblems"
+msgstr "Emblema"
+
+msgid "Emoticons"
+msgstr "Emotikone"
+
+msgid "International Denominations"
+msgstr "Përcaktime Ndërkombëtare"
+
+msgid "File Type Icons"
+msgstr "Ikona Tipi Kartelash"
+
+msgid "Location Icons"
+msgstr "Ikona Vendesh"
+
+msgid "Status Icons"
+msgstr "Ikona Gjendjesh"
+
+msgid "Uncategorized Icons"
+msgstr "Ikona Pa Kategori"
+
+msgid "All Icons"
+msgstr "Tërë Ikonat"

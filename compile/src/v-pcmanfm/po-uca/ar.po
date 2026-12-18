@@ -1,0 +1,319 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Xfce Bot <transifex@xfce.org>, 2017
+# وجدي أبو سلطان, 2018
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: وجدي أبو سلطان, 2018\n"
+"Language-Team: Arabic (https://www.transifex.com/xfce/teams/16840/ar/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: ar\n"
+"Plural-Forms: nplurals=6; plural=n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5;\n"
+
+msgid "Select an Application"
+msgstr "إختر تطبيقا"
+
+msgid "All Files"
+msgstr "كل الملفات"
+
+msgid "Executable Files"
+msgstr "الملفات التطبيقية"
+
+msgid "Perl Scripts"
+msgstr "سكريبت بيرل"
+
+msgid "Python Scripts"
+msgstr "سكريبت بيثون"
+
+msgid "Ruby Scripts"
+msgstr "سكريبت روبي"
+
+msgid "Shell Scripts"
+msgstr "سكريبت شيل"
+
+msgid "Unknown"
+msgstr "مجهول"
+
+msgid "_Name:"
+msgstr "_إسم:"
+
+msgid "Select an Icon for \"%s\""
+msgstr "اختر أيقونة لـ \"%s\""
+
+msgid "Custom Actions"
+msgstr "إجراءات محصصة"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+"يمكنك إعداد إجراءات المخصصة التي ستظهر في\n"
+"قوائم التي تحتوي أنواع الملفات في مدير الملفات."
+
+msgid "Add a new custom action."
+msgstr "أضف إجراء مخصص جديد."
+
+msgid "Edit the currently selected action."
+msgstr "عدّل الإجراء المختار حالياً."
+
+msgid "Delete the currently selected action."
+msgstr "احذف الإجراء المختار حالياً."
+
+msgid "Move the currently selected action up by one row."
+msgstr "انقل الإجراء المختار حالياً للأعلى بصف واحد."
+
+msgid "Move the currently selected action down by one row."
+msgstr "انقل الإجراء المختار حالياً للأسفل بصف واحد."
+
+msgid "Edit Action"
+msgstr "عدّل الإجراء"
+
+msgid "Create Action"
+msgstr "انشيء الإجراء"
+
+msgid "Failed to save actions to disk."
+msgstr "فشل حفظ الإجراءات للقرص."
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr ""
+"متأكد أنك تريد حذف\n"
+"الحدث \"%s\"؟"
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr "إذا قمت بحذف إجراء مخصص، سيتم فقدانه نهائيا."
+
+msgid "Basic"
+msgstr "بسيط"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr "اسم الإجراء الذي سيتم عرضه في قائمة السياق."
+
+msgid "_Description:"
+msgstr "_وصف:"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr ""
+"وصف العمل الذي سيتم عرضه كتلميح الأدوات في شريط الحالة عند تحديد العنصر من "
+"قائمة السياق."
+
+msgid "_Command:"
+msgstr "_أمر:"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+"الأمر (بما في ذلك المعلمات الضرورية) لتنفيذ الإجراء. انظر تفسير معلمة الأمر "
+"أدناه للحصول على قائمة متغيرات المعلمات المدعمة، الذي سيتم استبداله عند "
+"الشروع في الأمر. عندما يتم استخدام رسالة الأحرف الكبيرة (مثلاً. %F, %D, %N) "
+"الإجراء سيطبق حتى إذا تم تحديد أكثر من عنصر واحد. وإلا سيعمل فقط إذا تم "
+"تحديد عنصر واحد فقط."
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr "تصفح ملفات النظام لتحديد تطبيق لإستعماله لهذا الإجراء."
+
+msgid "Use Startup Notification"
+msgstr "إستعمل إشعار بدء التشغيل"
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr ""
+"مكن هذا الخيار إذا أردت مؤشر الانتظار أن يظهر عند بدء العمل. ينصح بهذا أيضا "
+"إذا أردت التركيز على تمكين منع الاختلاس في مدير النوافذ."
+
+msgid "_Icon:"
+msgstr "_ايقونة:"
+
+msgid "No icon"
+msgstr "بدون ايقونة"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr ""
+"انقر فوق هذا الزر لتحديد رمز ملف الذي سيتم عرضه في قائمة السياق بالإضافة إلى"
+" اسم الإجراء المختار أعلاه."
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr ""
+"معالم الأمر التالية\n"
+"سيتم إستبدالهاعند إجراء إطلاق:"
+
+msgid "the path to the first selected file"
+msgstr "مسار أول ملف محدد"
+
+msgid "the paths to all selected files"
+msgstr "مسارات كل الملفات المحددة"
+
+msgid "directory containing the file that is passed in %f"
+msgstr "المجلد الذي يحتوي على الملف الذي تم تمريره في %f"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "المجلد الذي يحتوي على الملفات الذي تم تمريرها في %F"
+
+msgid "the first selected filename (without path)"
+msgstr "الجزء الأول من إسم الملف (بدون مسار)"
+
+msgid "the selected filenames (without paths)"
+msgstr "أسماء الملفات المحددة (بدون مسارات)"
+
+msgid "Appearance Conditions"
+msgstr "شروط المظهر"
+
+msgid "_File Pattern:"
+msgstr "_نمط الملف:"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr ""
+"أدخل قائمة بالأنماط التي سيتم استخدامها لتحديد إذا كان يجب أن يتم عرض هذا "
+"العمل لملف محدد. إذا قمت بتحديد نمط واحد أو أكثر هنا، يجب فصل عناصر القائمة "
+"بالفواصل المنقوطة (مثلاً. *.txt;*.doc)."
+
+msgid "Appears if selection contains:"
+msgstr "أظهر إذا كان المحدد يتضمن:"
+
+msgid "_Directories"
+msgstr "_مجلدات"
+
+msgid "_Audio Files"
+msgstr "_ملفات الصوت"
+
+msgid "_Image Files"
+msgstr "_ملفات صور"
+
+msgid "_Text Files"
+msgstr "_ملفات نصية"
+
+msgid "_Video Files"
+msgstr "_ملفات الفيديو"
+
+msgid "_Other Files"
+msgstr "_الملفات الأخرى"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+"تعرض هذه الصفحة شروط عرض العمل\n"
+"في قوائم سياق مديري الملفات. يتم\n"
+"تحديد أنماط الملف كقائمة بأنماط\n"
+"ملف بسيطة مفصولة بفاصلة منقوطة\n"
+"(مثلاً. *.txt;*.doc). لإجراء\n"
+"محدد تظهر في قائمة السياق الخاصة بالملف\n"
+"أو المجلد، واحدة على الأقل من هذه\n"
+"الأنماط يجب أن تطابق اسم الملف أو\n"
+"المجلد. بالإضافة إلى ذلك، يمكنك تحديد \n"
+"إذا كان الإجراء يجب أن يظهر لبعض أنواع الملفات فقط."
+
+msgid "Unknown element <%s>"
+msgstr "عنصر مجهول<%s>"
+
+msgid "End element handler called while in root context"
+msgstr "استدعاء معالج عنصر النهاية في سياق الجذر"
+
+msgid "Unknown closing element <%s>"
+msgstr "تم إغلاق عنصر غير معروف <%s>"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr "فشل تحديد مكان حفظ uca.xml"
+
+msgid "Command not configured"
+msgstr "الأمر غير مضبوط"
+
+msgid "Configure c_ustom actions..."
+msgstr "إعداد الإجراءات المخصصة..."
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr "إعداد إجراءات المخصصة سيتم إظهاره في إطار قوائم مدير الملفات"
+
+msgid "Failed to launch action \"%s\"."
+msgstr "فشل في إطلاق \"%s\"."
+
+msgid "Open Terminal Here"
+msgstr "إفتح الطرفية هنا"
+
+msgid "Example for a custom action"
+msgstr "مثال لإجراء مخصص"
+
+msgid "Select _icon from:"
+msgstr "إ_ختر أيقونة من:"
+
+msgid "_Search icon:"
+msgstr "_ابحث عن أيقونة:"
+
+msgid "Action Icons"
+msgstr "أيقونة الإجراءات"
+
+msgid "Animations"
+msgstr "تحريكات"
+
+msgid "Application Icons"
+msgstr "تطبيق الأيقونات"
+
+msgid "Menu Icons"
+msgstr "أيقونات القائمة"
+
+msgid "Device Icons"
+msgstr "أيقونات الأجهزة"
+
+msgid "Emblems"
+msgstr "شعارات"
+
+msgid "Emoticons"
+msgstr "تعابير"
+
+msgid "International Denominations"
+msgstr "طوائف عالمية"
+
+msgid "File Type Icons"
+msgstr "نوع الأيقونات"
+
+msgid "Location Icons"
+msgstr "الأيقونات المحلية"
+
+msgid "Status Icons"
+msgstr "حالة الأيقونات"
+
+msgid "Uncategorized Icons"
+msgstr "أيقونات غير مصنفة"
+
+msgid "All Icons"
+msgstr "كل الأيقونات"

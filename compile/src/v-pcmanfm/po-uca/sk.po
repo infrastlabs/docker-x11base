@@ -1,0 +1,320 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Dušan Kazik <prescott66@gmail.com>, 2018
+# Xfce Bot <transifex@xfce.org>, 2018
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: Xfce Bot <transifex@xfce.org>, 2018\n"
+"Language-Team: Slovak (https://www.transifex.com/xfce/teams/16840/sk/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: sk\n"
+"Plural-Forms: nplurals=4; plural=(n % 1 == 0 && n == 1 ? 0 : n % 1 == 0 && n >= 2 && n <= 4 ? 1 : n % 1 != 0 ? 2: 3);\n"
+
+msgid "Select an Application"
+msgstr "Vyberte program"
+
+msgid "All Files"
+msgstr "Všetky súbory"
+
+msgid "Executable Files"
+msgstr "Spustiteľné súbory"
+
+msgid "Perl Scripts"
+msgstr "Perl skripty"
+
+msgid "Python Scripts"
+msgstr "Python skripty"
+
+msgid "Ruby Scripts"
+msgstr "Ruby skripty"
+
+msgid "Shell Scripts"
+msgstr "Shell skripty"
+
+msgid "Unknown"
+msgstr "Neznámy"
+
+msgid "_Name:"
+msgstr "_Názov:"
+
+msgid "Select an Icon for \"%s\""
+msgstr "Vybrať ikonu pre \"%s\""
+
+msgid "Custom Actions"
+msgstr "Vlastné akcie"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+"Môžete si nakonfigurovať vlastné akcie, ktoré sa zobrazia\n"
+"v kontextovej ponuke súborového manažéra pre jednotlivé druhy súborov."
+
+msgid "Add a new custom action."
+msgstr "Pridá novú vlastnú akciu."
+
+msgid "Edit the currently selected action."
+msgstr "Upraví aktuálne vybratú akciu"
+
+msgid "Delete the currently selected action."
+msgstr "Odstráni aktuálne vybratú akciu."
+
+msgid "Move the currently selected action up by one row."
+msgstr "Posunie aktuálne vybratú akciu o jeden riadok vyššie."
+
+msgid "Move the currently selected action down by one row."
+msgstr "Posunie aktuálne vybratú akciu o jeden riadok nižšie."
+
+msgid "Edit Action"
+msgstr "Upraviť akciu"
+
+msgid "Create Action"
+msgstr "Vytvoriť akciu"
+
+msgid "Failed to save actions to disk."
+msgstr "Uloženie akcií na disk zlyhalo."
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr ""
+"Naozaj chcete zmazať\n"
+"akciu \"%s\"?"
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr "Ak odstránite vlastnú akciu, bude nenávratne stratená."
+
+msgid "Basic"
+msgstr "Základné"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr "Názov akcie, ktorý sa zobrazí v kontextovej ponuke."
+
+msgid "_Description:"
+msgstr "_Popis:"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr ""
+"Popis akcie, ktorý sa zobrazí ako tooltip v stavovom riadku pri vybratí "
+"položky z kontextovej ponuky."
+
+msgid "_Command:"
+msgstr "_Príkaz:"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+"Príkaz (vrátane nevyhnutných parametrov), ktorý sa vykoná. Parametre príkazu"
+" v zozname nižšie udávajú premenné, ktoré sa nahradia pri spustení príkazu. "
+"Ak použijete veľké písmená (napr. %F, %D, %N), akcia bude použiteľná aj pri "
+"výbere viac ako jedného súboru. Inak bude akcia použiteľná len na výber "
+"presne jednej položky."
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr "Prehliada súborový systém na nájdenie aplikácie pre túto akciu."
+
+msgid "Use Startup Notification"
+msgstr "Použiť oznámenie pri spustení"
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr ""
+"Povoľte túto voľbu, ak chcete zobraziť kurzor symbolizujúci čakanie pri "
+"spúšťaní akcie. Táto funkcia je vysoko odporúčaná pri povolenej funkcii "
+"predchádzaniu strate zamerania okna v správcovi okien."
+
+msgid "_Icon:"
+msgstr "I_kona:"
+
+msgid "No icon"
+msgstr "Bez ikony"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr ""
+"Kliknutím na toto tlačítko vyberiete ikonu, ktorá sa zobrazí v kontextovej "
+"ponuke vedľa názvu akcie uvedeného vyššie."
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr ""
+"Nasledujúce parametre príkazu sa\n"
+"nahradia pri spustení akcie:"
+
+msgid "the path to the first selected file"
+msgstr "cesta k prvému vybratému súboru"
+
+msgid "the paths to all selected files"
+msgstr "cesty ku všetkým vybratým súborom"
+
+msgid "directory containing the file that is passed in %f"
+msgstr "adresár, v ktorom je súbor z premennej %f"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "adresáre obsahujúce súbory z premennej %F"
+
+msgid "the first selected filename (without path)"
+msgstr "prvý vybratý súbor (bez cesty)"
+
+msgid "the selected filenames (without paths)"
+msgstr "vybraté súbory (bez ciest)"
+
+msgid "Appearance Conditions"
+msgstr "Podmienky zobrazenia"
+
+msgid "_File Pattern:"
+msgstr "Vzorka _názvu súborov:"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr ""
+"Zadajte zoznam vzorov, ktoré sa použijú na určenie , pre ktorý súbor sa má "
+"akcia zobraziť. Ak uvediete viac ako jeden vzor, zoznam položiek musí byť "
+"oddelených bodkočiarkami. (napr. *.txt;*.doc)."
+
+msgid "Appears if selection contains:"
+msgstr "Zobrazí sa, ak výber obsahuje:"
+
+msgid "_Directories"
+msgstr "_Priečinky"
+
+msgid "_Audio Files"
+msgstr "_Zvukové súbory"
+
+msgid "_Image Files"
+msgstr "_Súbory obrázkov"
+
+msgid "_Text Files"
+msgstr "_Textové súbory"
+
+msgid "_Video Files"
+msgstr "_Video súbory"
+
+msgid "_Other Files"
+msgstr "_Ostatné súbory"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+"Táto stránka obsahuje podmienky, pri ktorých\n"
+"sa akcia objaví v kontextovom menu správcu\n"
+"súborov. Vzory súborov sú definované ako\n"
+"zoznam prostých vzorov súborov, oddelených\n"
+"bodkočiarkou (napr. *.txt;*.doc). Aby sa akcia\n"
+"objavila v kontextovom menu súboru alebo\n"
+"adresára, musí aspoň jeden z týchto vzorov\n"
+"zodpovedať menu súboru alebo adresára.\n"
+"Navyše možno definovať, aby sa akcia objavila\n"
+"len pre určité typy súborov."
+
+msgid "Unknown element <%s>"
+msgstr "Neznámy prvok <%s>"
+
+msgid "End element handler called while in root context"
+msgstr "Konečný prvok volaných v koreňovom kontexte"
+
+msgid "Unknown closing element <%s>"
+msgstr "Neznámy ukončovací prvok <%s>"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr "Nepodarilo sa určiť ukladacie umiestnenie uca.xml"
+
+msgid "Command not configured"
+msgstr "Príkaz nie je nastavený"
+
+msgid "Configure c_ustom actions..."
+msgstr "Nastaviť vlastné _akcie..."
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr "Zostaví vlastné akcie v kontextovej ponuke súborového manažéra"
+
+msgid "Failed to launch action \"%s\"."
+msgstr "Nepodarilo sa spustiť \"%s\"."
+
+msgid "Open Terminal Here"
+msgstr "Otvoriť v termináli"
+
+msgid "Example for a custom action"
+msgstr "Príklad vlastnej akcie"
+
+msgid "Select _icon from:"
+msgstr "Vybrať _ikonu z:"
+
+msgid "_Search icon:"
+msgstr "Náj_sť ikonu:"
+
+msgid "Action Icons"
+msgstr "Ikony akcií"
+
+msgid "Animations"
+msgstr "Animácie"
+
+msgid "Application Icons"
+msgstr "Ikony aplikácií"
+
+msgid "Menu Icons"
+msgstr "Ikony ponuky"
+
+msgid "Device Icons"
+msgstr "Ikony zariadení"
+
+msgid "Emblems"
+msgstr "Emblémy"
+
+msgid "Emoticons"
+msgstr "Emotikony"
+
+msgid "International Denominations"
+msgstr "Medzinárodné pomenovanie"
+
+msgid "File Type Icons"
+msgstr "Ikony typov súborov"
+
+msgid "Location Icons"
+msgstr "Ikony umiestnení"
+
+msgid "Status Icons"
+msgstr "Ikony stavov"
+
+msgid "Uncategorized Icons"
+msgstr "Nezaradené ikony"
+
+msgid "All Icons"
+msgstr "Všetky ikony"

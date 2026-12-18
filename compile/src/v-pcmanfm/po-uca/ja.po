@@ -1,0 +1,311 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Xfce Bot <transifex@xfce.org>, 2017
+# Nobuhiro Iwamatsu <iwamatsu@nigauri.org>, 2017
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: Nobuhiro Iwamatsu <iwamatsu@nigauri.org>, 2017\n"
+"Language-Team: Japanese (https://www.transifex.com/xfce/teams/16840/ja/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: ja\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Select an Application"
+msgstr "アプリケーションを選択してください"
+
+msgid "All Files"
+msgstr "すべてのファイル"
+
+msgid "Executable Files"
+msgstr "実行可能ファイル"
+
+msgid "Perl Scripts"
+msgstr "Perl スクリプト"
+
+msgid "Python Scripts"
+msgstr "Python スクリプト"
+
+msgid "Ruby Scripts"
+msgstr "Ruby スクリプト"
+
+msgid "Shell Scripts"
+msgstr "シェルスクリプト"
+
+msgid "Unknown"
+msgstr "不明"
+
+msgid "_Name:"
+msgstr "名前(_N):"
+
+msgid "Select an Icon for \"%s\""
+msgstr "\"%s\" のアイコンを選択してください"
+
+msgid "Custom Actions"
+msgstr "カスタムアクション"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+"特定のタイプのファイルに対するカスタムアクションを設定することができます。\n"
+"これらはファイルマネージャーのコンテキストメニューに表示されます。"
+
+msgid "Add a new custom action."
+msgstr "新しいカスタムアクションを追加します。"
+
+msgid "Edit the currently selected action."
+msgstr "選択したアクションを編集します。"
+
+msgid "Delete the currently selected action."
+msgstr "選択したアクションを削除します。"
+
+msgid "Move the currently selected action up by one row."
+msgstr "選択したアクションを一つ上に移動します。"
+
+msgid "Move the currently selected action down by one row."
+msgstr "選択したアクションを一つ下に移動します。"
+
+msgid "Edit Action"
+msgstr "アクションの編集"
+
+msgid "Create Action"
+msgstr "アクションの作成"
+
+msgid "Failed to save actions to disk."
+msgstr "アクションの保存に失敗しました。"
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr "アクション \"%s\" を削除しますがよろしいですか?"
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr "削除されたカスタムアクションは完全に失われます。"
+
+msgid "Basic"
+msgstr "基本"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr "コンテキストメニューに表示されるアクションの名前です。"
+
+msgid "_Description:"
+msgstr "説明(_D):"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr "このアクションの説明は、コンテキストメニューからアイテムを選択する時にツールチップとしてステータスバーに表示されます。"
+
+msgid "_Command:"
+msgstr "コマンド(_C):"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+"アクションを実行するための (必要なパラメーターを含む) "
+"コマンドです。サポートされているパラメーター変数のリストは以下にある凡例を参照してください。コマンドを実行する時には、これらの変数が実際のファイル名やフォルダー名に置き換えられます。大文字"
+" (例えば %F, %D, %N) "
+"が使用される場合、アクションは複数のアイテムが選択されても適用可能になります。小文字の場合は一つのアイテムにのみ適用されます。"
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr "このアクションに使用するアプリケーションを選択するためにファイルシステムを参照します。"
+
+msgid "Use Startup Notification"
+msgstr "起動通知を行う"
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr ""
+"アクションの起動中にマウスポインターを砂時計表示させたい場合はこのオプションを有効にしてください。ウィンドウマネージャーがフォーカスを横取りするのを回避したい場合は特におすすめします。"
+
+msgid "_Icon:"
+msgstr "アイコン(_I):"
+
+msgid "No icon"
+msgstr "アイコンはありません"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr "このボタンをクリックすると、アイコンを選択できます。このアイコンはコンテキストメニューで、上のアクション名の横に表示されます。"
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr ""
+"以下のコマンドパラメーターには、アクション\n"
+"実行時に実際のファイル・フォルダー名が入ります:"
+
+msgid "the path to the first selected file"
+msgstr "選択した最初のファイルへのパス"
+
+msgid "the paths to all selected files"
+msgstr "選択したすべてのファイルへのパス"
+
+msgid "directory containing the file that is passed in %f"
+msgstr "%f に渡されるファイルを含むフォルダー"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "%F に渡される複数のファイルを含む複数のフォルダー"
+
+msgid "the first selected filename (without path)"
+msgstr "選択した最初のファイル名 (パスを含まない)"
+
+msgid "the selected filenames (without paths)"
+msgstr "選択した複数のファイル名 (複数のパスを含まない)"
+
+msgid "Appearance Conditions"
+msgstr "登場する条件"
+
+msgid "_File Pattern:"
+msgstr "ファイルのパターン(_F):"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr ""
+"パターンのリストを入力してください。これは、このアクションを選択したファイルで表示すべきかどうかを決めるために使用されます。一つ以上のパターンを指定するなら"
+" (例えば \"*.txt;*.doc\" のように) セミコロンで区切る必要があります。"
+
+msgid "Appears if selection contains:"
+msgstr "以下を選択した場合に登場する:"
+
+msgid "_Directories"
+msgstr "フォルダー(_D)"
+
+msgid "_Audio Files"
+msgstr "音楽ファイル(_A)"
+
+msgid "_Image Files"
+msgstr "画像ファイル(_I)"
+
+msgid "_Text Files"
+msgstr "テキストファイル(_T)"
+
+msgid "_Video Files"
+msgstr "動画ファイル(_V)"
+
+msgid "_Other Files"
+msgstr "その他のファイル(_O)"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+"ここではアクションをファイルマネージャーのコンテキスト\n"
+"メニューに登場させる条件を設定します。\n"
+"\n"
+"ファイルのパターンは (例えば \"*.txt;*.doc\" のように)\n"
+"セミコロンで区切った単純なもので指定します。\n"
+"ファイルやフォルダーのコンテキストメニューにアクションを登場\n"
+"させるためには、これらパターンの少なくとも一つがファイル\n"
+"またはフォルダーの名前と一致する必要があります。\n"
+"\n"
+"また、アクションを特定のタイプのファイルを選択したときのみ\n"
+"登場させることもできます。"
+
+msgid "Unknown element <%s>"
+msgstr "不明な要素 <%s> があります"
+
+msgid "End element handler called while in root context"
+msgstr "ルートコンテキストで終了要素ハンドラーが呼び出されました。"
+
+msgid "Unknown closing element <%s>"
+msgstr "不明な閉じ要素 <%s> があります"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr "ファイル \"uca.xml\" の保存場所を見つけられませんでした"
+
+msgid "Command not configured"
+msgstr "コマンドが設定されていません。"
+
+msgid "Configure c_ustom actions..."
+msgstr "アクションの設定(_U)..."
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr "コンテキストメニューに表示されるカスタムアクションを設定します。"
+
+msgid "Failed to launch action \"%s\"."
+msgstr "アクション \"%s\" の実行に失敗しました。"
+
+msgid "Open Terminal Here"
+msgstr "ここで Terminal を開く"
+
+msgid "Example for a custom action"
+msgstr "カスタムアクションの例です。"
+
+msgid "Select _icon from:"
+msgstr "アイコンを選択(_I):"
+
+msgid "_Search icon:"
+msgstr "アイコンの検索(_S):"
+
+msgid "Action Icons"
+msgstr "アクションアイコン"
+
+msgid "Animations"
+msgstr "アニメーション"
+
+msgid "Application Icons"
+msgstr "アプリケーションアイコン"
+
+msgid "Menu Icons"
+msgstr "メニューアイコン"
+
+msgid "Device Icons"
+msgstr "デバイスアイコン"
+
+msgid "Emblems"
+msgstr "シンボル"
+
+msgid "Emoticons"
+msgstr "エモティコン"
+
+msgid "International Denominations"
+msgstr "国際単位"
+
+msgid "File Type Icons"
+msgstr "ファイルタイプアイコン"
+
+msgid "Location Icons"
+msgstr "場所アイコン"
+
+msgid "Status Icons"
+msgstr "ステータスアイコン"
+
+msgid "Uncategorized Icons"
+msgstr "未分類のアイコン"
+
+msgid "All Icons"
+msgstr "すべてのアイコン"

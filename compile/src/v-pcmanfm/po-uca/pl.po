@@ -1,0 +1,317 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Xfce Bot <transifex@xfce.org>, 2017
+# Dominik Wojnar <dominik.wojnar@gmail.com>, 2017
+# No Ne, 2017
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: No Ne, 2017\n"
+"Language-Team: Polish (https://www.transifex.com/xfce/teams/16840/pl/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: pl\n"
+"Plural-Forms: nplurals=4; plural=(n==1 ? 0 : (n%10>=2 && n%10<=4) && (n%100<12 || n%100>14) ? 1 : n!=1 && (n%10>=0 && n%10<=1) || (n%10>=5 && n%10<=9) || (n%100>=12 && n%100<=14) ? 2 : 3);\n"
+
+msgid "Select an Application"
+msgstr "Wybór pliku"
+
+msgid "All Files"
+msgstr "Wszystkie pliki"
+
+msgid "Executable Files"
+msgstr "Pliki wykonywalne"
+
+msgid "Perl Scripts"
+msgstr "Skrypty języka Perl"
+
+msgid "Python Scripts"
+msgstr "Skrypty języka Python"
+
+msgid "Ruby Scripts"
+msgstr "Skrypty języka Ruby"
+
+msgid "Shell Scripts"
+msgstr "Skrypty powłoki"
+
+msgid "Unknown"
+msgstr "Nieznany"
+
+msgid "_Name:"
+msgstr "_Nazwa:"
+
+msgid "Select an Icon for \"%s\""
+msgstr "Wybór ikony dla „%s”"
+
+msgid "Custom Actions"
+msgstr "Czynności"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+"Konfiguruje czynności, jakie można wykonać na katalogach lub\n"
+"określonych typach plików. Polecenia te można wywołać\n"
+"za pośrednictwem menu podręcznego."
+
+msgid "Add a new custom action."
+msgstr "Dodaje nową czynność"
+
+msgid "Edit the currently selected action."
+msgstr "Edytuje zaznaczoną czynność"
+
+msgid "Delete the currently selected action."
+msgstr "Usuwa zaznaczoną czynność"
+
+msgid "Move the currently selected action up by one row."
+msgstr "Przemieszcza zaznaczoną czynność o jedną pozycję do góry"
+
+msgid "Move the currently selected action down by one row."
+msgstr "Przemieszcza zaznaczoną czynność o jedną pozycję w dół"
+
+msgid "Edit Action"
+msgstr "Edycja czynności"
+
+msgid "Create Action"
+msgstr "Nowa czynność"
+
+msgid "Failed to save actions to disk."
+msgstr "Nie udało się zapisać czynności."
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr "Usunąć czynność „%s”?"
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr "Czynność zostanie trwale usunięta."
+
+msgid "Basic"
+msgstr "Ogólne"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr "Wprowadza nazwę czynności wyświetlanej w menu podręcznym"
+
+msgid "_Description:"
+msgstr "_Opis:"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr ""
+"Wprowadza opis czynności wyświetlany na pasku stanu, podczas wybierania "
+"polecenia z menu podręcznego"
+
+msgid "_Command:"
+msgstr "_Polecenie:"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+"Wprowadza polecenie (wraz z koniecznymi parametrami) do wykonania czynności."
+" W opisie poniżej znajduje się lista obsługiwanych parametrów. Użycie "
+"wielkich liter parametrów (np. %F, %D, %N), umożliwia wykonanie czynności w "
+"odniesieniu do wielu plików. W przeciwnym wypadku, polecenie uruchomione "
+"będzie tylko dla jednego pliku."
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr ""
+"Przegląda system plików w poszukiwaniu programu do wykonania czynności"
+
+msgid "Use Startup Notification"
+msgstr "Powiadamianie o uruchamianiu"
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr ""
+"Wyświetla kursor oczekiwania, podczas wykonywania czynności. Opcja jest "
+"zalecana, jeśli użyto opcji zapobiegania utraty zaznaczenia w konfiguracji "
+"menedżera okien."
+
+msgid "_Icon:"
+msgstr "_Ikona:"
+
+msgid "No icon"
+msgstr "Brak"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr "Wybiera ikonę wyświetlaną w menu obok nazwy czynności"
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr ""
+"Następujące parametry komend zostaną\n"
+"zastąpione, podczas wywołania: "
+
+msgid "the path to the first selected file"
+msgstr "ścieżka pierwszego zaznaczonego pliku,"
+
+msgid "the paths to all selected files"
+msgstr "ścieżki  wszystkich zaznaczonych plików,"
+
+msgid "directory containing the file that is passed in %f"
+msgstr "ścieżka położenia, w którym znajduje się plik określony jako %f,"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "ścieżki położeń, w których znajdują się pliki określone jako %F,"
+
+msgid "the first selected filename (without path)"
+msgstr "nazwa pierwszego zaznaczonego pliku,"
+
+msgid "the selected filenames (without paths)"
+msgstr "nazwy zaznaczonych plików."
+
+msgid "Appearance Conditions"
+msgstr "Wyświetlanie"
+
+msgid "_File Pattern:"
+msgstr "_Wzór pliku:"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr ""
+"Wprowadza wzory używane do ustalenia, czy czynność powinna być dostępna dla "
+"określonego pliku. Użycie większej niż jeden ilości wzorów, wymaga "
+"rozdzielenia ich średnikami (np.: *.txt;*.doc)."
+
+msgid "Appears if selection contains:"
+msgstr "Typy elementów:"
+
+msgid "_Directories"
+msgstr "_Katalogi"
+
+msgid "_Audio Files"
+msgstr "Pliki _dźwiękowe"
+
+msgid "_Image Files"
+msgstr "Pliki _obrazów"
+
+msgid "_Text Files"
+msgstr "Pliki _tekstowe"
+
+msgid "_Video Files"
+msgstr "Pliki _wideo"
+
+msgid "_Other Files"
+msgstr "_Inne pliki"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+"Określenie warunków wyświetlania czynności w menu\n"
+"podręcznym menedżera plików:\n"
+"Wzory stanowią listę przykładowych plików,\n"
+"rozdzieloną średnikami (np. *.txt;*.doc). Aby\n"
+"czynność pojawiła się w menu podręcznym danego\n"
+"pliku lub katalogu, przynajmniej jeden z tych wzorów musi\n"
+"do niego pasować. Ponadto można określić\n"
+"dostępność czynności tylko dla pewnego typu plików."
+
+msgid "Unknown element <%s>"
+msgstr "Nieznany element <%s>"
+
+msgid "End element handler called while in root context"
+msgstr "Funkcja obsługi elementu zamykającego wywołana z głównego kontekstu"
+
+msgid "Unknown closing element <%s>"
+msgstr "Nieznany element zamykający <%s>"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr "Nie udało się określić miejsca zapisu dla uca.xml"
+
+msgid "Command not configured"
+msgstr "Polecenie nie skonfigurowane"
+
+msgid "Configure c_ustom actions..."
+msgstr "_Czynności..."
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr "Otwiera okno czynności menu podręcznego"
+
+msgid "Failed to launch action \"%s\"."
+msgstr "Nie udało się uruchomić czynności „%s”."
+
+msgid "Open Terminal Here"
+msgstr "Otwórz w terminalu"
+
+msgid "Example for a custom action"
+msgstr "Otwiera terminal w bieżącym położeniu"
+
+msgid "Select _icon from:"
+msgstr "_Zestaw:"
+
+msgid "_Search icon:"
+msgstr "_Wyszukiwanie:"
+
+msgid "Action Icons"
+msgstr "Czynności"
+
+msgid "Animations"
+msgstr "Animacje"
+
+msgid "Application Icons"
+msgstr "Programy"
+
+msgid "Menu Icons"
+msgstr "Menu programów"
+
+msgid "Device Icons"
+msgstr "Urządzenia"
+
+msgid "Emblems"
+msgstr "Symbole"
+
+msgid "Emoticons"
+msgstr "Emotikony"
+
+msgid "International Denominations"
+msgstr "Znaki międzynarodowe"
+
+msgid "File Type Icons"
+msgstr "Typy plików"
+
+msgid "Location Icons"
+msgstr "Położenia"
+
+msgid "Status Icons"
+msgstr "Wskaźniki stanu"
+
+msgid "Uncategorized Icons"
+msgstr "Bez kategorii"
+
+msgid "All Icons"
+msgstr "Wszystkie"

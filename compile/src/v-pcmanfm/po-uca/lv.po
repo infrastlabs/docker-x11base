@@ -1,0 +1,309 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Nick Schermer <nick@xfce.org>, 2018
+# Xfce Bot <transifex@xfce.org>, 2018
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: Xfce Bot <transifex@xfce.org>, 2018\n"
+"Language-Team: Latvian (https://www.transifex.com/xfce/teams/16840/lv/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: lv\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n != 0 ? 1 : 2);\n"
+
+msgid "Select an Application"
+msgstr "Norādiet lietotni"
+
+msgid "All Files"
+msgstr "Visi faili"
+
+msgid "Executable Files"
+msgstr "Izpildāmie faili"
+
+msgid "Perl Scripts"
+msgstr "Perl skripti"
+
+msgid "Python Scripts"
+msgstr "Python skripti"
+
+msgid "Ruby Scripts"
+msgstr "Ruby skripti"
+
+msgid "Shell Scripts"
+msgstr "Čaulas skripti"
+
+msgid "Unknown"
+msgstr "Nezināms"
+
+msgid "_Name:"
+msgstr "_Nosaukums:"
+
+msgid "Select an Icon for \"%s\""
+msgstr "Norādiet ikonu priekš \"%s\""
+
+msgid "Custom Actions"
+msgstr "Pielāgotās darbības"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+"Varat konfigurēt pielāgotas darbības, kuras parādīsies\n"
+"failu pārvaldnieka konteksta izvēlnēs, noteiktiem failu tipiem."
+
+msgid "Add a new custom action."
+msgstr "Pievienot jaunu pielāgotu darbību."
+
+msgid "Edit the currently selected action."
+msgstr "Rediģēt atlasīto darbību."
+
+msgid "Delete the currently selected action."
+msgstr "Dzēst atlasīto darbību."
+
+msgid "Move the currently selected action up by one row."
+msgstr "Pārvietot, atlasīto darbību, pa vienu rindu augstāk."
+
+msgid "Move the currently selected action down by one row."
+msgstr "Pārvietot, atlasīto darbību, pa vienu rindu zemāk."
+
+msgid "Edit Action"
+msgstr "Rediģēt darbību"
+
+msgid "Create Action"
+msgstr "Izveidot darbību"
+
+msgid "Failed to save actions to disk."
+msgstr "Neizdevās saglabāt darbības uz diska."
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr ""
+"Esat drošs, ka vēlaties dzēst\n"
+"darbību \"%s\"?"
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr "Ja dzēsīsiet pielāgoto darbību, tā zudīs neatgriezeniski."
+
+msgid "Basic"
+msgstr "Pamata"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr "Nosaukums darbībai, kurš tiks attēlots konteksta izvēlnē."
+
+msgid "_Description:"
+msgstr "_Apraksts:"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr ""
+"Darbības apraksts, kurš tiks attēlots, kā paskaidre statusajoslā, kad "
+"vienums tiks atlasīts konteksta izvēlnē."
+
+msgid "_Command:"
+msgstr "_Komanda:"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+"Komanda (ieskaitot nepieciešamos parametrus) darbības veikšanai. Apakšā dota"
+" komandas parametru eksplikācija, saraksts ar mainīgajiem parametriem, kuri "
+"tiks aizvietoti pie komandu izpildes. Kad augšējā reģistra burti (%F, %D, "
+"%N) tiek lietoti, darbība būs pieejama pat, ja tiek iekrāsots vairāk par "
+"vienu vienumu. Pie mazā burtu reģistra, darbība būs pieejama tikai vienam "
+"atlasītam vienumam."
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr ""
+"Pārlūkot faila sistēmu, lai norādītu lietotni, kura tiks izmantota šai "
+"darbībai."
+
+msgid "Use Startup Notification"
+msgstr ""
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr ""
+
+msgid "_Icon:"
+msgstr "_Ikona:"
+
+msgid "No icon"
+msgstr "Nav ikonas"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr ""
+"Uzklikšķiniet uz šīs pogas, lai atlasītu ikonas failu, kurš tiks attēlots "
+"blakus izvēlētajam darbības nosaukumam konteksta izvēlnē."
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr ""
+"Sekojoši komandas parametri tiks\n"
+"aizvietoti, pie darbības izsaukšanas:"
+
+msgid "the path to the first selected file"
+msgstr "ceļš uz pirmo atlasīto failu"
+
+msgid "the paths to all selected files"
+msgstr "ceļš uz visiem atlasītajiem failiem"
+
+msgid "directory containing the file that is passed in %f"
+msgstr "direktorija, kura satur failu, kurš ir padots pa %f"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "direktorijas, kuras satur failus, kuri ir padoti pa %F"
+
+msgid "the first selected filename (without path)"
+msgstr "pirmais atlasītais faila nosaukums (bez ceļa)"
+
+msgid "the selected filenames (without paths)"
+msgstr "atlasītie faila nosaukumi (bez ceļiem)"
+
+msgid "Appearance Conditions"
+msgstr "Izskata nosacījumi"
+
+msgid "_File Pattern:"
+msgstr "_Faila shēma:"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr ""
+"Ievadiet shēmu sarakstu, kuru izmantos, lai noteiktu vai šī darbība tiks "
+"attēlota atlasītajam failam. Ja Jūs vēlaties norādīt vairāk par vienu shēmu,"
+" tad atdalīšanai izmantojiet semikolu (*.txt;*.doc)."
+
+msgid "Appears if selection contains:"
+msgstr "Parādās, ja atlase satur:"
+
+msgid "_Directories"
+msgstr "_Direktorijas"
+
+msgid "_Audio Files"
+msgstr "_Audio failus"
+
+msgid "_Image Files"
+msgstr "_Attēlu failus"
+
+msgid "_Text Files"
+msgstr "_Teksta failus"
+
+msgid "_Video Files"
+msgstr "_Video failus"
+
+msgid "_Other Files"
+msgstr "_Citus failus"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+
+msgid "Unknown element <%s>"
+msgstr "Nezināms elements <%s>"
+
+msgid "End element handler called while in root context"
+msgstr "Beigu elementa apdarinātājs izsaukts atrodoties saknes kontekstā"
+
+msgid "Unknown closing element <%s>"
+msgstr "Nezināms aizverošais elements <%s>"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr "Neizdevās noteikt saglabāšanas vietu uca.xml failam"
+
+msgid "Command not configured"
+msgstr "Komanda nav konfigurēta"
+
+msgid "Configure c_ustom actions..."
+msgstr "Konfigurēt pi_elāgotās darbības..."
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr ""
+"Izveidot pielāgotas darbības, kuras būs pieejamas failu pārvaldnieka "
+"konteksta izvēlnēs"
+
+msgid "Failed to launch action \"%s\"."
+msgstr "Neizdevās izpildīt darbību \"%s\"."
+
+msgid "Open Terminal Here"
+msgstr "Atvērt šeit termināli"
+
+msgid "Example for a custom action"
+msgstr "Paraugs pielāgotai darbībai"
+
+msgid "Select _icon from:"
+msgstr "Izvēlēties _ikonu no:"
+
+msgid "Action Icons"
+msgstr "Darbību ikonas"
+
+msgid "Animations"
+msgstr "Animācijas"
+
+msgid "Application Icons"
+msgstr "Lietotņu ikonas"
+
+msgid "Menu Icons"
+msgstr "Izvēlņu ikonas"
+
+msgid "Device Icons"
+msgstr "Ierīču ikonas"
+
+msgid "Emblems"
+msgstr "Emblēmas"
+
+msgid "Emoticons"
+msgstr "Emocijzīmes"
+
+msgid "International Denominations"
+msgstr "Starptautiskais nosaukums"
+
+msgid "File Type Icons"
+msgstr "Faila tipa ikonas"
+
+msgid "Location Icons"
+msgstr "Vietu ikonas"
+
+msgid "Status Icons"
+msgstr "Statusa ikonas"
+
+msgid "Uncategorized Icons"
+msgstr "Negrupētās ikonas"
+
+msgid "All Icons"
+msgstr "Visas ikonas"

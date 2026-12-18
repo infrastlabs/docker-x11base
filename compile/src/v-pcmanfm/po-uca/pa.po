@@ -1,0 +1,289 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Xfce Bot <transifex@xfce.org>, 2018
+# Nick Schermer <nick@xfce.org>, 2018
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: Nick Schermer <nick@xfce.org>, 2018\n"
+"Language-Team: Panjabi (Punjabi) (https://www.transifex.com/xfce/teams/16840/pa/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: pa\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Select an Application"
+msgstr "ਇੱਕ ਐਪਲੀਕੇਸ਼ਨ ਚੁਣੋ"
+
+msgid "All Files"
+msgstr "ਸਭ ਫਾਇਲਾਂ"
+
+msgid "Executable Files"
+msgstr "ਚੱਲਣਯੋਗ ਫਾਇਲਾਂ"
+
+msgid "Perl Scripts"
+msgstr "ਪਰਲ ਸਕ੍ਰਿਪਟ"
+
+msgid "Python Scripts"
+msgstr "ਪਾਈਥਨ ਸਕ੍ਰਿਪਟ"
+
+msgid "Ruby Scripts"
+msgstr "ਰੂਬੀ ਸਕ੍ਰਿਪਟਾਂ"
+
+msgid "Shell Scripts"
+msgstr "ਸ਼ੈੱਲ ਸਕ੍ਰਿਪਟ"
+
+msgid "Unknown"
+msgstr "ਅਣਜਾਣ"
+
+msgid "_Name:"
+msgstr "ਨਾਂ(_N):"
+
+msgid "Select an Icon for \"%s\""
+msgstr "\"%s\" ਲਈ ਇੱਕ ਆਈਕਾਨ ਚੁਣੋ"
+
+msgid "Custom Actions"
+msgstr "ਕਾਰਵਾਈ ਪਸੰਦ"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+
+msgid "Add a new custom action."
+msgstr "ਇੱਕ ਨਵਾਂ ਕਸਟਮ ਐਕਸ਼ਨ ਜੋੜੋ।"
+
+msgid "Edit the currently selected action."
+msgstr "ਮੌਜੂਦਾ ਚੁਣਿਆ ਐਕਸ਼ਨ ਸੋਧੋ।"
+
+msgid "Delete the currently selected action."
+msgstr "ਮੌਜੂਦਾ ਚੁਣਿਆ ਐਕਸ਼ਨ ਹਟਾਓ।"
+
+msgid "Move the currently selected action up by one row."
+msgstr ""
+
+msgid "Move the currently selected action down by one row."
+msgstr ""
+
+msgid "Edit Action"
+msgstr "ਕਾਰਵਾਈ ਸੋਧ"
+
+msgid "Create Action"
+msgstr "ਕਾਰਵਾਈ ਬਣਾਓ"
+
+msgid "Failed to save actions to disk."
+msgstr "ਐਕਸ਼ਨ ਡਿਸਕ ਉੱਤੇ ਸੰਭਾਲਣ ਲਈ ਫੇਲ੍ਹ ਹੈ।"
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr ""
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr ""
+
+msgid "Basic"
+msgstr "ਮੁੱਢਲਾ"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr ""
+
+msgid "_Description:"
+msgstr "ਵੇਰਵਾ(_D):"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr ""
+
+msgid "_Command:"
+msgstr "ਕਮਾਂਡ(_C):"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr ""
+
+msgid "Use Startup Notification"
+msgstr ""
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr ""
+
+msgid "_Icon:"
+msgstr "ਆਈਕਾਨ(_I):"
+
+msgid "No icon"
+msgstr "ਆਈਕਾਨ ਨਹੀਂ"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr ""
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr ""
+
+msgid "the path to the first selected file"
+msgstr "ਪਹਿਲਾਂ ਚੁਣੀ ਫਾਇਲ ਪਾਥ"
+
+msgid "the paths to all selected files"
+msgstr "ਸਭ ਚੁਣੀਆਂ ਫਾਇਲਾਂ ਲਈ ਮਾਰਗ"
+
+msgid "directory containing the file that is passed in %f"
+msgstr ""
+
+msgid "directories containing the files that are passed in %F"
+msgstr ""
+
+msgid "the first selected filename (without path)"
+msgstr ""
+
+msgid "the selected filenames (without paths)"
+msgstr "ਚੁਣੇ ਫਾਇਲ ਨਾਂ (ਬਿਨਾਂ ਪਾਥ ਦੇ)"
+
+msgid "Appearance Conditions"
+msgstr "ਅਪੀਰੈਂਸ ਕੰਡੀਸ਼ਨ"
+
+msgid "_File Pattern:"
+msgstr "ਫਾਇਲ ਪੈਟਰਨ(_F):"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr ""
+
+msgid "Appears if selection contains:"
+msgstr ""
+
+msgid "_Directories"
+msgstr "ਦਿਸ਼ਾਵਾਂ(_D)"
+
+msgid "_Audio Files"
+msgstr "ਆਡੀਓ ਫਾਇਲਾਂ(_A)"
+
+msgid "_Image Files"
+msgstr "ਚਿੱਤਰ ਫਾਇਲਾਂ(_I)"
+
+msgid "_Text Files"
+msgstr "ਟੈਕਸਟ ਫਾਇਲਾਂ(_T)"
+
+msgid "_Video Files"
+msgstr "ਵੀਡਿਓ ਫਾਇਲਾਂ(_V)"
+
+msgid "_Other Files"
+msgstr "ਹੋਰ ਫਾਇਲਾਂ(_O)"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+
+msgid "Unknown element <%s>"
+msgstr "ਅਣਜਾਣ ਐਲੀਮਿੰਟ <%s>"
+
+msgid "End element handler called while in root context"
+msgstr ""
+
+msgid "Unknown closing element <%s>"
+msgstr "ਅਣਜਾਣ ਬੰਦ ਐਲੀਮਿੰਟ <%s>"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr "uca.xml ਲਈ ਟਿਕਾਣਾ ਸੰਭਾਲਣ ਲਈ ਫੇਲ੍ਹ"
+
+msgid "Command not configured"
+msgstr "ਕਮਾਂਡ ਸੰਰਚਿਤ ਨਹੀਂ ਹੈ"
+
+msgid "Configure c_ustom actions..."
+msgstr ""
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr ""
+
+msgid "Failed to launch action \"%s\"."
+msgstr "ਐਕਸ਼ਨ \"%s\" ਲਾਂਚ ਕਰਨ ਲਈ ਫੇਲ੍ਹ ਹੈ।"
+
+msgid "Open Terminal Here"
+msgstr "ਇੱਥੇ ਟਰਮੀਨਲ ਖੋਲ੍ਹੋ"
+
+msgid "Example for a custom action"
+msgstr "ਇੱਕ ਕਸਟਮ ਐਕਸ਼ਨ ਲਈ ਉਦਾਹਰਨ"
+
+msgid "Select _icon from:"
+msgstr "ਆਈਕਾਨ ਚੁਣੋ(_i):"
+
+msgid "_Search icon:"
+msgstr "ਆਈਕਾਨ ਖੋਜ(_S):"
+
+msgid "Action Icons"
+msgstr "ਐਕਸ਼ਨ ਆਈਕਾਨ"
+
+msgid "Animations"
+msgstr "ਐਨੀਮੇਸ਼ਨ"
+
+msgid "Application Icons"
+msgstr "ਐਪਲੀਕੇਸ਼ਨ ਆਈਕਾਨ"
+
+msgid "Menu Icons"
+msgstr "ਮੇਨੂ ਆਈਕਾਨ"
+
+msgid "Device Icons"
+msgstr "ਡੀਵਾਇਸ ਆਈਕਾਨ"
+
+msgid "Emblems"
+msgstr "ਈਮਬਲੇਮਸ"
+
+msgid "Emoticons"
+msgstr "ਈਮੋਸ਼ਨ"
+
+msgid "International Denominations"
+msgstr "ਅੰਤਰਰਾਸ਼ਟਰੀ ਗਰੁੱਪ"
+
+msgid "File Type Icons"
+msgstr "ਫਾਇਲ ਟਾਈਪ ਆਈਕਾਨ"
+
+msgid "Location Icons"
+msgstr "ਟਿਕਾਣਾ ਆਈਕਾਨ"
+
+msgid "Status Icons"
+msgstr "ਹਾਲਤ ਆਈਕਾਨ"
+
+msgid "Uncategorized Icons"
+msgstr "ਬਿਨਾਂ-ਵਰਗ ਆਈਕਾਨ"
+
+msgid "All Icons"
+msgstr "ਸਭ ਆਈਕਾਨ"

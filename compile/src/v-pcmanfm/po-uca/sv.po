@@ -1,0 +1,325 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Påvel Nicklasson <pavel2@frimix.se>, 2018
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: Påvel Nicklasson <pavel2@frimix.se>, 2018\n"
+"Language-Team: Swedish (https://www.transifex.com/xfce/teams/16840/sv/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: sv\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Select an Application"
+msgstr "Välj ett program"
+
+msgid "All Files"
+msgstr "Alla filer"
+
+msgid "Executable Files"
+msgstr "Körbara filer"
+
+msgid "Perl Scripts"
+msgstr "Perl-skript"
+
+msgid "Python Scripts"
+msgstr "Python-skript"
+
+msgid "Ruby Scripts"
+msgstr "Ruby-skript"
+
+msgid "Shell Scripts"
+msgstr "Skalskript"
+
+msgid "Unknown"
+msgstr "Okänd"
+
+msgid "_Name:"
+msgstr "_Namn:"
+
+msgid "Select an Icon for \"%s\""
+msgstr "Välj en ikon för \"%s\""
+
+msgid "Custom Actions"
+msgstr "Anpassade åtgärder"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+"Du kan ställa in anpassade åtgärder som kommer att\n"
+"visas i filhanterarens snabbmeny för vissa filtyper."
+
+msgid "Add a new custom action."
+msgstr "Lägg till en ny anpassad åtgärd."
+
+msgid "Edit the currently selected action."
+msgstr "Redigera den markerade åtgärden."
+
+msgid "Delete the currently selected action."
+msgstr "Ta bort den markerade åtgärden."
+
+msgid "Move the currently selected action up by one row."
+msgstr "Flytta den markerade åtgärden en rad upp."
+
+msgid "Move the currently selected action down by one row."
+msgstr "Flytta den markerade åtgärden en rad ner."
+
+msgid "Edit Action"
+msgstr "Redigera åtgärd"
+
+msgid "Create Action"
+msgstr "Skapa åtgärd"
+
+msgid "Failed to save actions to disk."
+msgstr "Misslyckades med att spara åtgärder till disk."
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr ""
+"Är du säker på att du vill ta bort\n"
+"åtgärden \"%s\"?"
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr "Om du tar bort en anpassad åtgärd så går den förlorad permanent."
+
+msgid "Basic"
+msgstr "Grundläggande"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr "Namnet på åtgärden som ska visas i snabbmenyn."
+
+msgid "_Description:"
+msgstr "_Beskrivning:"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr ""
+"Beskrivningen för åtgärden som kommer att visas som verktygstips i "
+"statusraden när objektet markeras från snabbmenyn."
+
+msgid "_Command:"
+msgstr "_Kommando:"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+"Kommandot (inklusive de nödvändiga parametrarna) för att genomföra åtgärden."
+" Se förklaringen av kommandoparametern nedan för en lista på "
+"parametervariabler som stöds, som kommer att ersättas vid start av "
+"kommandot. När versaler (e.g. %F, %D, %N) används kommer åtgärden att vara "
+"genomförbar även om mer än ett objekt är markerat. Annars kommer åtgärden "
+"endast vara genomförbar om exakt ett objekt är markerat."
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr ""
+"Bläddra i filsystemet för att välja ett program att använda för den här "
+"åtgärden."
+
+msgid "Use Startup Notification"
+msgstr "Använd startmeddelande"
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr ""
+"Aktivera detta alternativ om du vill att en väntmuspekare ska visas under "
+"tiden åtgärden startas. Detta rekommenderas om du har aktiverat skydd mot "
+"fokusstöld i din fönsterhanterare."
+
+msgid "_Icon:"
+msgstr "_Ikon:"
+
+msgid "No icon"
+msgstr "Ingen ikon"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr ""
+"Klicka på den här knappen för att välja en ikonfil som kommer att visas i "
+"snabbmenyn i tillägg till åtgärdsnamnet som anges ovan."
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr ""
+"Följande kommandoparametrar kommer att\n"
+"ersättas när åtgärden startas:"
+
+msgid "the path to the first selected file"
+msgstr "sökvägen till den första markerade filen"
+
+msgid "the paths to all selected files"
+msgstr "sökvägarna till alla markerade filer"
+
+msgid "directory containing the file that is passed in %f"
+msgstr "katalog som innehåller filen som skickas i %f"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "kataloger som innehåller filerna som skickas i %F"
+
+msgid "the first selected filename (without path)"
+msgstr "det första markerade filnamnet (utan sökväg)"
+
+msgid "the selected filenames (without paths)"
+msgstr "de markerade filnamnen (utan sökvägar)"
+
+msgid "Appearance Conditions"
+msgstr "Utseendeförhållanden"
+
+msgid "_File Pattern:"
+msgstr "_Filmönster:"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr ""
+"Skriv in en lista på mönster som kommer att användas för att fastställa om "
+"den här åtgärden ska visas för en markerad fil. Om du anger mer än ett "
+"mönster här måste listobjekten avgränsas med semikolon (exempelvis "
+"*.txt;*.doc)."
+
+msgid "Appears if selection contains:"
+msgstr "Visas om markeringen innehåller:"
+
+msgid "_Directories"
+msgstr "_Kataloger"
+
+msgid "_Audio Files"
+msgstr "_Ljudfiler"
+
+msgid "_Image Files"
+msgstr "_Bildfiler"
+
+msgid "_Text Files"
+msgstr "_Textfiler"
+
+msgid "_Video Files"
+msgstr "_Videofiler"
+
+msgid "_Other Files"
+msgstr "Ö_vriga filer"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+"Den här sidan listar de villkor under vilka\n"
+"åtgärden kommer att visas i filhanterarens\n"
+"snabbmenyer. Filmönstren anges som en\n"
+"lista på enkla filmönster separerade av semikolon\n"
+"(t .ex. *.txt;*.doc). För att en åtgärd ska visas i\n"
+"snabbmenyn för en fil eller mapp måste\n"
+"åtminstone ett av dessa mönster matcha\n"
+"filnamnet eller mappen. Du kan dessutom\n"
+"ange att åtgärden bara ska visas för vissa typer av\n"
+"filer."
+
+msgid "Unknown element <%s>"
+msgstr "Okänt element <%s>"
+
+msgid "End element handler called while in root context"
+msgstr "Slutelementhanterare anropat från rotkontext"
+
+msgid "Unknown closing element <%s>"
+msgstr "Okänt avslutselement <%s>"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr "Misslyckades med att fastställa plats för att spara uca.xml"
+
+msgid "Command not configured"
+msgstr "Kommando inte inställt"
+
+msgid "Configure c_ustom actions..."
+msgstr "Ställ in a_npassade åtgärder..."
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr ""
+"Ställ in anpassade åtgärder som kommer att visas i filhanterarens "
+"snabbmenyer"
+
+msgid "Failed to launch action \"%s\"."
+msgstr "Misslyckades starta åtgärden \"%s\"."
+
+msgid "Open Terminal Here"
+msgstr "Öppna terminal här"
+
+msgid "Example for a custom action"
+msgstr "Exempel för en anpassad åtgärd"
+
+msgid "Select _icon from:"
+msgstr "Välj _ikon från:"
+
+msgid "_Search icon:"
+msgstr "_Sök efter ikon:"
+
+msgid "Action Icons"
+msgstr "Åtgärdsikoner"
+
+msgid "Animations"
+msgstr "Animeringar"
+
+msgid "Application Icons"
+msgstr "Programikoner"
+
+msgid "Menu Icons"
+msgstr "Menyikoner"
+
+msgid "Device Icons"
+msgstr "Enhetsikoner"
+
+msgid "Emblems"
+msgstr "Emblem"
+
+msgid "Emoticons"
+msgstr "Känsloikoner"
+
+msgid "International Denominations"
+msgstr "Internationella beteckningar"
+
+msgid "File Type Icons"
+msgstr "Filtypsikoner"
+
+msgid "Location Icons"
+msgstr "Platsikoner"
+
+msgid "Status Icons"
+msgstr "Statusikoner"
+
+msgid "Uncategorized Icons"
+msgstr "Okategoriserade ikoner"
+
+msgid "All Icons"
+msgstr "Alla ikoner"
