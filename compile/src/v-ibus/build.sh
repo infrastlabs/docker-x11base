@@ -201,9 +201,21 @@ function librime(){
   log "librime done: $(ls -la $ROOT/usr/local/static/deps/lib/librime.a | awk '{print $5}') bytes"
 }
 
-# ---- ibus 1.5.35（daemon + libibus + gtk2 im 模块）----
-function ibus(){
-  log "Downloading ibus 1.5.35..."
+# ---- A2 前置（轻量）：dbus 静态 + iso-codes；不跑 deps()（不建 glog/leveldb/yaml/marisa/opencc）----
+function a2_prereq(){
+  # x-dbus 的安装前缀取 TARGETPATH（调用方常把它设成 ibus 前缀）→ 显式指定，避免 dbus 装进错目录
+  if [ ! -f $ROOT/usr/local/static/dbus/lib/libdbus-1.a ]; then
+    ( export TARGETPATH=/usr/local/static/dbus; doExec /src/x-dbus/build.sh dbus ) \
+      || { log "A2: dbus static MISSING"; exit 1; }
+  fi
+  xx-apk info -e iso-codes-dev >/dev/null 2>&1 || xx-apk add iso-codes iso-codes-dev || { log "A2: iso-codes MISSING"; exit 1; }
+}
+
+# ---- ibus 构建树（2026-12-18 A2 复用点：只出树，不链 daemon/memconf、不 install）----
+# 产物契约（u-gtk 的 gtk_ibus_a2 依赖）：src/.libs/libibus-1.0.a + client/gtk2/im_ibus_la-ibusim.o + 可 make -n 的 Makefile
+function ibus_tree(){
+  a2_prereq
+  log "Preparing ibus 1.5.35 build tree..."
   if [ ! -f $SRCROOT/ibus/configure.ac ]; then
     if [ -f /src/v-ibus/ibus-1.5.35.tar.gz ]; then
       rm -rf $SRCROOT/ibus; mkdir -p $SRCROOT/ibus
@@ -221,9 +233,11 @@ function ibus(){
     log "main.c already patched, skip"
   fi
   # ibusim.c A2 守卫（防止 libgtk 合并 im 模块后 g_module_check_init 重复定义）；幂等
-  if ! grep -q 'g_module_check_init' client/gtk2/ibusim.c; then
-    log "Patching ibus client/gtk2/ibusim.c (INCLUDE_IM_ibus 守卫)..."
-    patch -p1 < /src/u-gtk/ibus-ibusim-gmodule-check-init.patch || { log "IBUS IBUSIM.C PATCH FAILED"; exit 1; }
+  # 注：仓库里的 .patch 上下文对 1.5.35 tarball 不匹配（上游已含该函数），改用 sed 就地包裹
+  if ! grep -q '#ifndef INCLUDE_IM_ibus' client/gtk2/ibusim.c; then
+    log "Patching ibus client/gtk2/ibusim.c (INCLUDE_IM_ibus 守卫, sed 包裹上游 g_module_check_init)..."
+    sed -i '/^G_MODULE_EXPORT const gchar\*$/i #ifndef INCLUDE_IM_ibus' client/gtk2/ibusim.c
+    sed -i '/^g_module_check_init (GModule \*module)$/,/^}$/ s/^}$/}\n#endif/' client/gtk2/ibusim.c
   else
     log "ibusim.c already patched, skip"
   fi
@@ -282,6 +296,17 @@ function ibus(){
   # 静态闭包: libtool 会剥离 --start-group，bus/ibus-daemon 与 conf/memconf/ibus-memconf 的静态链
   #   (gmodule↔glib↔pcre↔intl 循环) 无法由 make 复现 → make -k 只建对象，随后手工直链这两个程序。
   make -k -j$(nproc) LIBS="$IBUS_LIBS" || log "ibus: make -k 有目标链接失败(预期: daemon/memconf 由手工直链补齐)"
+  # 产物契约自检（A2 从这里取；缺一即失败，避免静默 SKIP）
+  [ -f src/.libs/libibus-1.0.a ] || { log "ibus tree: libibus-1.0.a MISSING"; exit 1; }
+  [ -f client/gtk2/im_ibus_la-ibusim.o ] || [ -f client/gtk2/.libs/im_ibus_la-ibusim.o ] \
+    || { log "ibus tree: gtk2 im module object MISSING"; exit 1; }
+  log "ibus tree ready: $SRCROOT/ibus (libibus-1.0.a + gtk2 im module objects)"
+}
+
+# ---- ibus 1.5.35 产品（daemon + libibus + gtk2 im 模块）----
+function ibus(){
+  ibus_tree
+  cd $SRCROOT/ibus
   log "Direct-linking ibus-daemon / ibus-memconf (single --start-group)..."
   IBUS_DL_LIBS="-L$ROOT/usr/local/static/dbus/lib $IBUS_LIBS -ldbus-1 -lgcc_s -lgcc"
   xx-clang $LDFLAGS -o bus/ibus-daemon bus/*.o \
@@ -498,6 +523,10 @@ full)
   ;;
 ibus)
   ibus
+  ;;
+a2prep)
+  # A2 复用入口：只建 ibus 树（u-gtk/build.sh 的 ibus_a2_prep 调用）
+  ibus_tree
   ;;
 panel)
   panel
