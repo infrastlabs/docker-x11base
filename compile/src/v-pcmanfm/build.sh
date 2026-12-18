@@ -279,6 +279,8 @@ function pcmanfm(){
     git apply /src/v-pcmanfm/pcmanfm-staticfix.patch
     # FIX: 中文 localedir (2026-11-06): Makefile.am 硬编码 PACKAGE_LOCALE_DIR=$(prefix)/share/locale, 忽略 --localedir
     git apply /src/v-pcmanfm/pcmanfm-localedir.patch
+    # 261218: 内置自定义动作 uca（照 Thunar uca 功能：uca-model/menu/chooser/editor/icon-chooser）
+    git apply /src/v-pcmanfm/pcmanfm-uca.patch
     # 正式出包默认 strip；调试时 PCMANFM_DEBUG=1 跳过 strip 保留符号（便于 gdb 验证）(2026-11-05)
     if test -n "$PCMANFM_DEBUG"; then
       export LDFLAGS="-Wl,--as-needed"
@@ -297,7 +299,12 @@ function pcmanfm(){
     # -lXdamage注释也会用到;
     ex1="-lfontconfig -lgio-2.0 -lcairo    -lfm -lfm-gtk -lXdamage "
     # 2026-11-24 交叉: conftest/make 缺 -L$XX_SYSROOT/usr/local/lib (librsvg/croco 在 sysroot /usr/local/lib, 非默认路径) -> 加 -L (native XX_SYSROOT 空 -> /usr/local/lib 无害)
-    LIBS0=" -L${XX_SYSROOT:-}/usr/local/lib -lgdk-x11-2.0 -lgtk-x11-2.0 -latk-1.0 -lgdk_pixbuf-2.0 -lrsvg-2 -lcroco-0.6 -lpangocairo-1.0 -lpangoft2-1.0 -lpango-1.0 -lfontconfig $OB_LIBS $ex0 $ex1"
+    # 261218: 若环境带静态 libexif（如先跑过 v-xfce4 b_deps），libfm 的 fm-thumbnail-loader 会引用 exif_*，需补 -lexif；干净 base 无 libexif 则不链。
+    EXIF_OPT=""
+    if [ -f "${XX_SYSROOT:-}/usr/local/lib/libexif.a" ] || [ -f "${XX_SYSROOT:-}/usr/lib/libexif.a" ]; then
+      EXIF_OPT="-lexif"
+    fi
+    LIBS0=" -L${XX_SYSROOT:-}/usr/local/lib -lgdk-x11-2.0 -lgtk-x11-2.0 -latk-1.0 -lgdk_pixbuf-2.0 -lrsvg-2 -lcroco-0.6 -lpangocairo-1.0 -lpangoft2-1.0 -lpango-1.0 -lfontconfig $OB_LIBS $ex0 $ex1 $EXIF_OPT"
     LIBS="$LIBS0" ./configure --prefix=$TARGETPATH --localedir=$TARGETPATH/share/locale $CROSS_HOST
 
   log "Compiling PCMANFM..."
@@ -335,6 +342,20 @@ function pcmanfm(){
       done
       log "locales installed: $(ls $SRCROOT/pcmanfm/po/*.po | wc -l) langs"
     fi
+
+  log "Install PCMANFM uca (default uca.xml + independent gettext domain pcmanfm-uca.mo)..."
+    mkdir -p $TARGETPATH/share/pcmanfm
+    cp -f /src/v-pcmanfm/default-uca.xml $TARGETPATH/share/pcmanfm/uca.xml
+    if [ -d /src/v-pcmanfm/po-uca ]; then
+      for p in /src/v-pcmanfm/po-uca/*.po; do
+        lang=$(basename "$p" .po)
+        mkdir -p $TARGETPATH/share/locale/$lang/LC_MESSAGES
+        msgfmt "$p" -o $TARGETPATH/share/locale/$lang/LC_MESSAGES/pcmanfm-uca.mo 2>/dev/null \
+          || log "msgfmt warn (uca): $lang"
+      done
+      log "uca locales installed: $(ls /src/v-pcmanfm/po-uca/*.po | wc -l) langs"
+    fi
+    ls -lh $TARGETPATH/share/pcmanfm/uca.xml
 
   # view
   ls -lh $TARGETPATH/bin/pcmanfm
