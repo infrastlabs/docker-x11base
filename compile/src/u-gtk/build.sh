@@ -157,9 +157,17 @@ function gtk_ibus_a2(){
   # 3) glue: im_module_* -> _gtk_immodule_ibus_*
   xx-clang $(pkg-config --cflags gtk+-2.0) -c /src/u-gtk/ibus-builtin-glue.c -o "$OBJ/ibus-builtin.o" || { log "A2 FAIL: glue compile"; exit 1; }
   # 4) ibusim.o: 守卫补丁 + -DINCLUDE_IM_ibus 重编
-  grep -q "#ifndef INCLUDE_IM_ibus" "$IBUS/client/gtk2/ibusim.c" || patch -d "$IBUS" -p1 < /src/u-gtk/ibus-ibusim-gmodule-check-init.patch || { log "A2 ibusim patch FAILED"; exit 1; }
+  # patch 文件上下文对 1.5.35 不匹配（上游已含 g_module_check_init）→ sed 就地包裹，与 v-ibus ibus_tree 同法
+  if ! grep -q "#ifndef INCLUDE_IM_ibus" "$IBUS/client/gtk2/ibusim.c"; then
+    log "A2: sed 包裹 ibusim.c 的 g_module_check_init"
+    sed -i '/^G_MODULE_EXPORT const gchar\*$/i #ifndef INCLUDE_IM_ibus' "$IBUS/client/gtk2/ibusim.c"
+    sed -i '/^g_module_check_init (GModule \*module)$/,/^}$/ s/^}$/}\n#endif/' "$IBUS/client/gtk2/ibusim.c"
+  fi
+  # 树刚编完时 make -n 认为目标已最新、不打印命令（make -B 在本机 make 上也不打印）→ touch 源文件强制重编
+  touch "$IBUS/client/gtk2/ibusim.c"
   local IBCMD; IBCMD=$(make -n -C "$IBUS/client/gtk2" im_ibus_la-ibusim.lo 2>/dev/null | grep -m1 "mode=compile")
-  IBCMD=$(printf '%s' "$IBCMD" | sed -n 's#^.* gcc #gcc #p')
+  IBCMD=$(printf '%s' "$IBCMD" | sed -n 's#^.* \(xx-clang\|gcc\) #\1 #p')
+  # 2026-12-18: 树里编译器可能是 xx-clang(native/cross 均)或 gcc(旧树)，两者都认；只匹配 gcc 会让 cross 静默失败
   IBCMD=$(printf '%s' "$IBCMD" | sed "s#-o im_ibus_la-ibusim\.lo#-o $OBJ/ibusim.o#; s#-DHAVE_CONFIG_H#-DHAVE_CONFIG_H -DINCLUDE_IM_ibus#")
   [ -n "$IBCMD" ] || { log "A2 FAIL: ibusim compile cmd NOT captured"; exit 1; }
   ( cd "$IBUS/client/gtk2" && eval "$IBCMD" ) || { log "A2 FAIL: ibusim.o compile"; exit 1; }
@@ -188,6 +196,19 @@ function inc_patch(){
   patch -p1 < "$pf" || { log "PATCH FAILED: $name"; exit 1; }
   mkdir -p "$STATEDIR"  # fresh clone 后目录被 rm -rf 删; 写前再保证(见 gtk() clone 后 mkdir)
   echo "$h" > "$STATEDIR/$name.sha"
+}
+
+# ---- A2 前置：确保 ibus 构建树（2026-12-18 方案 B2：建树逻辑下沉 v-ibus/build.sh 的 a2prep）----
+# 增量：树已有契约产物则直接复用；v-ibus 脚本缺失则维持旧行为（A2 自然 SKIP，不阻断构建）
+function ibus_a2_prep(){
+  local T="${IBUS_BUILD:-$SRCROOT/ibus}"
+  if [ -f "$T/src/.libs/libibus-1.0.a" ] && \
+     { [ -f "$T/client/gtk2/im_ibus_la-ibusim.o" ] || [ -f "$T/client/gtk2/.libs/im_ibus_la-ibusim.o" ]; }; then
+    log "A2: reuse ibus tree ($T)"; return 0
+  fi
+  [ -f /src/v-ibus/build.sh ] || { log "A2: /src/v-ibus/build.sh absent -> keep SKIP"; return 0; }
+  log "A2: preparing ibus tree via v-ibus/build.sh a2prep"
+  doExec /src/v-ibus/build.sh a2prep || { log "A2: ibus tree prep FAILED"; exit 1; }
 }
 
 function gtk(){
@@ -357,6 +378,12 @@ function gtk(){
     # 替代旧独立 make -C modules/engines/pixbuf + ar r merge(同 printbackends 复盘, 弃 ar r 魔改)。
     # 产物检查仍靠下方 [ -f .a ] + xx-verify。
   gtk_ibus_a2
+  # 2026-12-18: A2 构建期自检——有树却静默 SKIP 会让镜像缺内置 ibus（生产镜像就踩过），必须硬失败
+  if [ -f "${IBUS_BUILD:-$SRCROOT/ibus}/src/.libs/libibus-1.0.a" ]; then
+    _n=$(nm ./gtk/.libs/libgtk-x11-2.0.a 2>/dev/null | grep -c ' T _gtk_immodule_ibus_init')
+    [ "$_n" = "1" ] || { log "A2 ASSERT FAIL: libgtk 缺 _gtk_immodule_ibus_init (n=$_n)"; exit 1; }
+    log "A2 assert OK: _gtk_immodule_ibus_init present"
+  fi
   log "Print backends (file/lpr) built via Makefile.am sources..."
     # gtk2-2.24.33-printbackends-static.patch: ①改 gtkprintbackend{file,lpr}.c 的
     # pb_module_* → _gtk_print_backend_{file,lpr}_*（对齐 gtkprintbackend.c builtin 表）；
@@ -450,6 +477,8 @@ b_deps)
     wait
     doExec_check || exit 1   # 并发组2 错误码识别
     doExec /src/u-gtk/build.sh gdk_pixbuf || exit 1 #needs librsvg (svg loader)
+    # 2026-12-18 A2: 先把 ibus 树建好（只建树不装），下面 gtk() 内部的 gtk_ibus_a2 直接取用
+    ibus_a2_prep || exit 1
     doExec /src/u-gtk/build.sh gtk || exit 1
     
     # imlib2 框架级图片库: 5 个 w-* 应用(feh/scrot/hsetroot/tint2/xlunch)共用; 直接调 w-xlunch 定制构建(内置 PNG/SVG/JPEG loader 嵌入),
