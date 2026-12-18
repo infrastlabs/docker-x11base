@@ -1,0 +1,3144 @@
+diff --git a/src/Makefile.am b/src/Makefile.am
+index e73cc71..1f49d43 100644
+--- a/src/Makefile.am
++++ b/src/Makefile.am
+@@ -18,6 +18,11 @@ pcmanfm_SOURCES = \
+ 	pref.c \
+ 	single-inst.c \
+ 	connect-server.c \
++	uca-model.c \
++	uca-menu.c \
++	uca-chooser.c \
++	uca-editor.c \
++	uca-icon-chooser.c \
+ 	$(NULL)
+ 
+ EXTRA_DIST= \
+diff --git a/src/desktop.c b/src/desktop.c
+index 6164f9f..400ee01 100644
+--- a/src/desktop.c
++++ b/src/desktop.c
+@@ -42,6 +42,7 @@
+ #include "main-win.h"
+ 
+ #include "gseal-gtk-compat.h"
++#include "uca.h"
+ 
+ /* compatibility with LibFM < 1.0.2 */
+ #if !FM_CHECK_VERSION(1, 0, 2)
+@@ -2698,6 +2699,7 @@ static void fm_desktop_update_popup(FmFolderView* fv, GtkWindow* window,
+     gtk_action_group_add_actions(act_grp, desktop_actions,
+                                  G_N_ELEMENTS(desktop_actions), window);
+     gtk_ui_manager_add_ui_from_string(ui, desktop_menu_xml, -1, NULL);
++    uca_folder_popup_update(fv, window, ui, act_grp, files);
+ }
+ 
+ static void fm_desktop_update_item_popup(FmFolderView* fv, GtkWindow* window,
+@@ -2782,6 +2784,7 @@ static void fm_desktop_update_item_popup(FmFolderView* fv, GtkWindow* window,
+     gtk_toggle_action_set_active(GTK_TOGGLE_ACTION(act), all_fixed);
+ 
+     gtk_ui_manager_add_ui_from_string(ui, desktop_icon_menu_xml, -1, NULL);
++    uca_menu_add_file_items(ui, act_grp, files, GTK_WINDOW(window));
+ }
+ 
+ /* folder options work only with single folder - see above */
+diff --git a/src/main-win-ui.c b/src/main-win-ui.c
+index 8ca7424..6a780e0 100644
+--- a/src/main-win-ui.c
++++ b/src/main-win-ui.c
+@@ -34,6 +34,8 @@ static const char main_menu_xml[] =
+       "<menuitem action='NewBlank'/>"
+     "</menu>"
+     "<separator/>"
++    "<placeholder name='UcaCategory'/>"
++    "<separator/>"
+     "<menuitem action='Prop'/>"
+     "<separator/>"
+     "<menuitem action='CloseTab'/>"
+@@ -61,6 +63,7 @@ static const char main_menu_xml[] =
+     "<menuitem action='SelAll'/>"
+     "<menuitem action='InvSel'/>"
+     "<separator/>"
++    "<menuitem action='UcaConfigure'/>"
+     "<menuitem action='Pref'/>"
+   "</menu>"
+   "<menu action='ViewMenu'>"
+diff --git a/src/main-win.c b/src/main-win.c
+index 49fc53b..56b3c95 100644
+--- a/src/main-win.c
++++ b/src/main-win.c
+@@ -40,6 +40,7 @@
+ #include "connect-server.h"
+ 
+ #include "gseal-gtk-compat.h"
++#include "uca.h"
+ 
+ #if GTK_CHECK_VERSION(3, 0, 0)
+ static void fm_main_win_destroy(GtkWidget *object);
+@@ -51,6 +52,7 @@ static void fm_main_win_finalize(GObject *object);
+ G_DEFINE_TYPE(FmMainWin, fm_main_win, GTK_TYPE_WINDOW);
+ 
+ static void update_statusbar(FmMainWin* win);
++static void on_uca_configure(GtkAction* act, FmMainWin* win);
+ 
+ static gboolean on_focus_in(GtkWidget* w, GdkEventFocus* evt);
+ static gboolean on_key_press_event(GtkWidget* w, GdkEventKey* evt);
+@@ -382,6 +384,7 @@ static void on_folder_view_sel_changed(FmFolderView* fv, gint n_sel, FmMainWin*
+     }
+     act = gtk_ui_manager_get_action(win->ui, "/menubar/EditMenu/Rename");
+     gtk_action_set_sensitive(act, has_selected);
++    uca_mainwin_update_menu(win);
+ }
+ 
+ static gboolean on_view_key_press_event(FmFolderView* fv, GdkEventKey* evt, FmMainWin* win)
+@@ -770,6 +773,15 @@ static void fm_main_win_init(FmMainWin *win)
+     act_grp = gtk_action_group_new("Main");
+     gtk_action_group_set_translation_domain(act_grp, NULL);
+     gtk_action_group_add_actions(act_grp, main_win_actions, G_N_ELEMENTS(main_win_actions), win);
++    {
++        GtkAction* uca_act = gtk_action_new("UcaConfigure",
++                                            U_("Configure c_ustom actions..."),
++                                            U_("Setup custom actions that will appear in the file managers context menus"),
++                                            NULL);
++        g_signal_connect(uca_act, "activate", G_CALLBACK(on_uca_configure), win);
++        gtk_action_group_add_action(act_grp, uca_act);
++        g_object_unref(uca_act);
++    }
+     gtk_action_group_add_toggle_actions(act_grp, main_win_toggle_actions,
+                                         G_N_ELEMENTS(main_win_toggle_actions), win);
+ #if FM_CHECK_VERSION(1, 2, 0)
+@@ -2148,6 +2160,7 @@ static void on_tab_page_chdir(FmTabPage* page, FmPath* path, FmMainWin* win)
+     fm_path_entry_set_path(win->location, path);
+     fm_path_bar_set_path(win->path_bar, path);
+     gtk_window_set_title(GTK_WINDOW(win), fm_tab_page_get_title(page));
++    uca_mainwin_update_menu(win);
+ }
+ 
+ static void on_tab_page_got_focus(FmTabPage* page, FmMainWin* win)
+@@ -2163,14 +2176,24 @@ static void on_tab_page_got_focus(FmTabPage* page, FmMainWin* win)
+ }
+ 
+ /* this callback may be called only after tab page is added */
++static void on_uca_configure(GtkAction* act, FmMainWin* win)
++{
++    uca_show_chooser(GTK_WINDOW(win));
++    uca_mainwin_update_menu(win);
++    if (win->folder_view)
++        fm_folder_view_add_popup(win->folder_view, GTK_WINDOW(win), uca_folder_popup_update);
++}
++
+ static void on_tab_page_loaded(FmTabPage *page, FmMainWin *win)
+ {
+     FmFolderView *folder_view = fm_tab_page_get_folder_view(page);
+ 
+     /* update folder popup */
+     fm_folder_view_set_active(folder_view, FALSE);
+-    fm_folder_view_add_popup(folder_view, GTK_WINDOW(win), NULL);
++    fm_folder_view_add_popup(folder_view, GTK_WINDOW(win), uca_folder_popup_update);
+     fm_folder_view_set_active(folder_view, (page == win->current_page));
++    if (page == win->current_page)
++        uca_mainwin_update_menu(win);
+ }
+ 
+ #if FM_CHECK_VERSION(1, 0, 2)
+@@ -2305,6 +2328,7 @@ static void on_notebook_switch_page(GtkNotebook* nb, gpointer* new_page, guint n
+     update_sort_menu(win);
+     update_view_menu(win);
+     update_file_menu(win, fm_tab_page_get_cwd(page));
++    uca_mainwin_update_menu(win);
+     update_statusbar(win);
+ 
+     if(win->idle_handler == 0)
+@@ -2344,7 +2368,7 @@ static void on_notebook_page_added(GtkNotebook* nb, GtkWidget* page, guint num,
+                      G_CALLBACK(on_side_pane_chdir), win);
+ 
+     /* create folder popup and apply shortcuts from it */
+-    fm_folder_view_add_popup(tab_page->folder_view, GTK_WINDOW(win), NULL);
++    fm_folder_view_add_popup(tab_page->folder_view, GTK_WINDOW(win), uca_folder_popup_update);
+     /* disable it yet - it will be enabled in on_notebook_switch_page() */
+     fm_folder_view_set_active(tab_page->folder_view, FALSE);
+ 
+diff --git a/src/main-win.h b/src/main-win.h
+index 272cf4b..286ab01 100644
+--- a/src/main-win.h
++++ b/src/main-win.h
+@@ -73,6 +73,9 @@ struct _FmMainWin
+     gboolean in_update;
+     gboolean enable_passive_view;
+     gboolean passive_view_on_right;
++    /* UCA (custom actions) main File menu state */
++    GtkActionGroup* uca_actions;
++    guint uca_merge_id;
+ };
+ 
+ struct _FmMainWinClass
+diff --git a/src/pcmanfm.c b/src/pcmanfm.c
+index e09a417..5ea5356 100644
+--- a/src/pcmanfm.c
++++ b/src/pcmanfm.c
+@@ -45,6 +45,7 @@
+ #include "pref.h"
+ #include "pcmanfm.h"
+ #include "single-inst.h"
++#include "uca.h"
+ 
+ static int signal_pipe[2] = {-1, -1};
+ static gboolean daemon_mode = FALSE;
+@@ -210,6 +211,7 @@ int main(int argc, char** argv)
+     bind_textdomain_codeset ( GETTEXT_PACKAGE, "UTF-8" );
+     textdomain ( GETTEXT_PACKAGE );
+ #endif
++    uca_init();
+ 
+     /* initialize GTK+ and parse the command line arguments */
+     if(G_UNLIKELY(!gtk_init_with_args(&argc, &argv, " ", opt_entries, GETTEXT_PACKAGE, &err)))
+diff --git a/src/tab-page.c b/src/tab-page.c
+index 5c98dc6..33c1356 100644
+--- a/src/tab-page.c
++++ b/src/tab-page.c
+@@ -31,6 +31,7 @@
+ #include "tab-page.h"
+ 
+ #include "gseal-gtk-compat.h"
++#include "uca.h"
+ 
+ #include <stdlib.h>
+ #include <fnmatch.h>
+@@ -830,6 +831,9 @@ static void update_files_popup(FmFolderView* fv, GtkWindow* win,
+     GList* l;
+     gboolean all_native = TRUE;
+ 
++    /* Custom actions (uca.xml) - before the all-directories early return */
++    uca_menu_add_file_items(ui, act_grp, files, win);
++
+     for(l = fm_file_info_list_peek_head_link(files); l; l = l->next)
+         if(!fm_file_info_is_dir(l->data))
+             return; /* actions are valid only if all selected are directories */
+@@ -886,6 +890,7 @@ void _update_sidepane_popup(FmSidePane* sp, GtkUIManager* ui,
+     gtk_ui_manager_add_ui_from_string(ui, folder_menu_xml, -1, NULL);
+     if (!pcmanfm_can_open_path_in_terminal(fm_file_info_get_path(file)))
+         gtk_action_set_visible(gtk_action_group_get_action(act_grp, "Term"), FALSE);
++    uca_menu_add_sidepane_items(ui, act_grp, file, GTK_WINDOW(win));
+ }
+ #endif
+ 
+diff --git a/src/uca-chooser.c b/src/uca-chooser.c
+new file mode 100644
+index 0000000..30bd70d
+--- /dev/null
++++ b/src/uca-chooser.c
+@@ -0,0 +1,302 @@
++/* uca-chooser.c - main Custom Actions configuration dialog */
++#include "uca.h"
++#include <string.h>
++
++typedef struct {
++    GtkWidget    *dialog;
++    GtkWidget    *treeview;
++    GtkListStore *store;
++    GtkWidget    *add_button;
++    GtkWidget    *edit_button;
++    GtkWidget    *delete_button;
++    GtkWidget    *up_button;
++    GtkWidget    *down_button;
++} UcaChooser;
++
++static void uca_chooser_save(UcaChooser *ch)
++{
++    GError *error = NULL;
++    if (!uca_model_save(&error))
++    {
++        GtkWidget *dlg = gtk_message_dialog_new(GTK_WINDOW(ch->dialog),
++                                GTK_DIALOG_DESTROY_WITH_PARENT | GTK_DIALOG_MODAL,
++                                GTK_MESSAGE_ERROR, GTK_BUTTONS_CLOSE,
++                                U_("Failed to save actions to disk."));
++        gtk_message_dialog_format_secondary_text(GTK_MESSAGE_DIALOG(dlg), "%s.",
++                                                 error ? error->message : "");
++        gtk_dialog_run(GTK_DIALOG(dlg));
++        gtk_widget_destroy(dlg);
++        if (error)
++            g_error_free(error);
++    }
++}
++
++static void uca_chooser_refresh(UcaChooser *ch, gint select_index)
++{
++    GPtrArray *arr = uca_model_get_items();
++    guint i;
++    GtkTreeIter iter;
++
++    gtk_list_store_clear(ch->store);
++    for (i = 0; i < arr->len; i++)
++    {
++        UcaItem *item = g_ptr_array_index(arr, i);
++        GdkPixbuf *pb = uca_icon_load_pixbuf(item->icon_name, 24);
++        gchar *markup = g_markup_printf_escaped("<b>%s</b>\n%s",
++                                                item->name ? item->name : "",
++                                                item->description ? item->description : "");
++        gtk_list_store_append(ch->store, &iter);
++        gtk_list_store_set(ch->store, &iter, 0, pb, 1, markup, -1);
++        g_free(markup);
++        if (pb)
++            g_object_unref(pb);
++    }
++    if (select_index >= 0 && (guint)select_index < arr->len)
++    {
++        GtkTreePath *path = gtk_tree_path_new_from_indices(select_index, -1);
++        gtk_tree_view_set_cursor(GTK_TREE_VIEW(ch->treeview), path, NULL, FALSE);
++        gtk_tree_path_free(path);
++    }
++}
++
++static gint uca_chooser_get_selected(UcaChooser *ch, GtkTreeIter *iter_out)
++{
++    GtkTreeSelection *sel = gtk_tree_view_get_selection(GTK_TREE_VIEW(ch->treeview));
++    GtkTreeModel *model;
++    GtkTreeIter iter;
++    GtkTreePath *path;
++    gint idx = -1;
++
++    if (!gtk_tree_selection_get_selected(sel, &model, &iter))
++        return -1;
++    path = gtk_tree_model_get_path(model, &iter);
++    if (path)
++    {
++        idx = gtk_tree_path_get_indices(path)[0];
++        gtk_tree_path_free(path);
++    }
++    if (iter_out)
++        *iter_out = iter;
++    return idx;
++}
++
++static void uca_chooser_row_activated(GtkTreeView *view, GtkTreePath *path,
++                                      GtkTreeViewColumn *col, UcaChooser *ch);
++
++static void uca_chooser_edit_clicked(GtkButton *btn, UcaChooser *ch)
++{
++    GPtrArray *arr = uca_model_get_items();
++    gint idx = uca_chooser_get_selected(ch, NULL);
++    if (idx < 0 || (guint)idx >= arr->len)
++        return;
++    if (uca_show_editor(GTK_WINDOW(ch->dialog), g_ptr_array_index(arr, idx)))
++    {
++        uca_chooser_save(ch);
++        uca_chooser_refresh(ch, idx);
++    }
++}
++
++static void uca_chooser_row_activated(GtkTreeView *view, GtkTreePath *path,
++                                      GtkTreeViewColumn *col, UcaChooser *ch)
++{
++    uca_chooser_edit_clicked(NULL, ch);
++}
++
++static void uca_chooser_add_clicked(GtkButton *btn, UcaChooser *ch)
++{
++    UcaItem *item = uca_item_new();
++    if (uca_show_editor(GTK_WINDOW(ch->dialog), item))
++    {
++        gint idx;
++        uca_model_append(item);
++        idx = (gint)uca_model_get_items()->len - 1;
++        uca_chooser_save(ch);
++        uca_chooser_refresh(ch, idx);
++    }
++    else
++    {
++        uca_item_free(item);
++    }
++}
++
++static void uca_chooser_delete_clicked(GtkButton *btn, UcaChooser *ch)
++{
++    GPtrArray *arr = uca_model_get_items();
++    gint idx = uca_chooser_get_selected(ch, NULL);
++    GtkWidget *dialog;
++    gint response;
++    gchar *name;
++
++    if (idx < 0 || (guint)idx >= arr->len)
++        return;
++    name = g_strdup(((UcaItem *)g_ptr_array_index(arr, idx))->name);
++    dialog = gtk_message_dialog_new(GTK_WINDOW(ch->dialog),
++                                    GTK_DIALOG_DESTROY_WITH_PARENT | GTK_DIALOG_MODAL,
++                                    GTK_MESSAGE_QUESTION, GTK_BUTTONS_NONE,
++                                    U_("Are you sure that you want to delete\naction \"%s\"?"),
++                                    name ? name : "");
++    gtk_message_dialog_format_secondary_text(GTK_MESSAGE_DIALOG(dialog),
++        U_("If you delete a custom action, it is permanently lost."));
++    gtk_dialog_add_buttons(GTK_DIALOG(dialog),
++                           GTK_STOCK_CANCEL, GTK_RESPONSE_CANCEL,
++                           GTK_STOCK_DELETE, GTK_RESPONSE_YES, NULL);
++    gtk_dialog_set_default_response(GTK_DIALOG(dialog), GTK_RESPONSE_YES);
++    g_free(name);
++    response = gtk_dialog_run(GTK_DIALOG(dialog));
++    gtk_widget_destroy(dialog);
++    if (response == GTK_RESPONSE_YES)
++    {
++        uca_model_remove(idx);
++        uca_chooser_save(ch);
++        uca_chooser_refresh(ch, idx < (gint)arr->len ? idx : (gint)arr->len - 1);
++    }
++}
++
++static void uca_chooser_move(UcaChooser *ch, gint delta)
++{
++    GPtrArray *arr = uca_model_get_items();
++    gint idx = uca_chooser_get_selected(ch, NULL);
++    gint other;
++
++    if (idx < 0)
++        return;
++    other = idx + delta;
++    if (other < 0 || (guint)other >= arr->len)
++        return;
++    uca_model_exchange(idx, other);
++    uca_chooser_save(ch);
++    uca_chooser_refresh(ch, other);
++}
++
++static void uca_chooser_up_clicked(GtkButton *btn, UcaChooser *ch)
++{
++    uca_chooser_move(ch, -1);
++}
++
++static void uca_chooser_down_clicked(GtkButton *btn, UcaChooser *ch)
++{
++    uca_chooser_move(ch, 1);
++}
++
++static gboolean uca_chooser_key_press(GtkWidget *widget, GdkEventKey *event, UcaChooser *ch)
++{
++    if (event->keyval == GDK_Escape)
++    {
++        gtk_dialog_response(GTK_DIALOG(widget), GTK_RESPONSE_CLOSE);
++        return TRUE;
++    }
++    return FALSE;
++}
++
++static GtkWidget *uca_chooser_make_button(const gchar *stock, const gchar *tooltip)
++{
++    GtkWidget *button = gtk_button_new();
++    GtkWidget *image = gtk_image_new_from_stock(stock, GTK_ICON_SIZE_BUTTON);
++    gtk_widget_set_tooltip_text(button, tooltip);
++    gtk_container_add(GTK_CONTAINER(button), image);
++    gtk_widget_show(image);
++    return button;
++}
++
++void uca_show_chooser(GtkWindow *parent)
++{
++    UcaChooser ch;
++    GtkWidget *hbox, *swin, *label, *image, *vbox;
++    GtkTreeViewColumn *column;
++    GtkCellRenderer *renderer;
++    GtkTreeSelection *selection;
++
++    memset(&ch, 0, sizeof(ch));
++    ch.dialog = gtk_dialog_new_with_buttons(U_("Custom Actions"),
++                                            parent,
++                                            GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT,
++                                            GTK_STOCK_CLOSE, GTK_RESPONSE_CLOSE,
++                                            NULL);
++    gtk_window_set_default_size(GTK_WINDOW(ch.dialog), 500, 350);
++    gtk_dialog_set_has_separator(GTK_DIALOG(ch.dialog), FALSE);
++    gtk_dialog_set_default_response(GTK_DIALOG(ch.dialog), GTK_RESPONSE_CLOSE);
++    g_signal_connect(ch.dialog, "key-press-event", G_CALLBACK(uca_chooser_key_press), &ch);
++
++    hbox = gtk_hbox_new(FALSE, 3);
++    gtk_container_set_border_width(GTK_CONTAINER(hbox), 6);
++    gtk_box_pack_start(GTK_BOX(GTK_DIALOG(ch.dialog)->vbox), hbox, FALSE, TRUE, 0);
++    gtk_widget_show(hbox);
++    image = gtk_image_new_from_stock(GTK_STOCK_DIALOG_INFO, GTK_ICON_SIZE_DND);
++    gtk_box_pack_start(GTK_BOX(hbox), image, FALSE, FALSE, 0);
++    gtk_widget_show(image);
++    label = gtk_label_new(U_("You can configure custom actions that will appear in the\n"
++                             "file managers context menus for certain kinds of files."));
++    gtk_misc_set_alignment(GTK_MISC(label), 0.0f, 0.5f);
++    gtk_box_pack_start(GTK_BOX(hbox), label, TRUE, TRUE, 0);
++    gtk_widget_show(label);
++
++    hbox = gtk_hbox_new(FALSE, 3);
++    gtk_container_set_border_width(GTK_CONTAINER(hbox), 6);
++    gtk_box_pack_start(GTK_BOX(GTK_DIALOG(ch.dialog)->vbox), hbox, TRUE, TRUE, 0);
++    gtk_widget_show(hbox);
++
++    swin = gtk_scrolled_window_new(NULL, NULL);
++    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(swin),
++                                   GTK_POLICY_AUTOMATIC, GTK_POLICY_AUTOMATIC);
++    gtk_scrolled_window_set_shadow_type(GTK_SCROLLED_WINDOW(swin), GTK_SHADOW_IN);
++    gtk_box_pack_start(GTK_BOX(hbox), swin, TRUE, TRUE, 0);
++    gtk_widget_show(swin);
++
++    ch.store = gtk_list_store_new(2, GDK_TYPE_PIXBUF, G_TYPE_STRING);
++    ch.treeview = gtk_tree_view_new_with_model(GTK_TREE_MODEL(ch.store));
++    gtk_tree_view_set_headers_visible(GTK_TREE_VIEW(ch.treeview), FALSE);
++    gtk_tree_view_set_rules_hint(GTK_TREE_VIEW(ch.treeview), TRUE);
++    column = gtk_tree_view_column_new();
++    gtk_tree_view_column_set_expand(column, TRUE);
++    gtk_tree_view_column_set_resizable(column, FALSE);
++    gtk_tree_view_append_column(GTK_TREE_VIEW(ch.treeview), column);
++    renderer = gtk_cell_renderer_pixbuf_new();
++    gtk_tree_view_column_pack_start(column, renderer, FALSE);
++    gtk_tree_view_column_set_attributes(column, renderer, "pixbuf", 0, NULL);
++    renderer = gtk_cell_renderer_text_new();
++    gtk_tree_view_column_pack_start(column, renderer, TRUE);
++    gtk_tree_view_column_set_attributes(column, renderer, "markup", 1, NULL);
++    gtk_container_add(GTK_CONTAINER(swin), ch.treeview);
++    gtk_widget_show(ch.treeview);
++
++    vbox = gtk_vbox_new(FALSE, 3);
++    gtk_box_pack_start(GTK_BOX(hbox), vbox, FALSE, FALSE, 0);
++    gtk_widget_show(vbox);
++
++    ch.add_button = uca_chooser_make_button(GTK_STOCK_ADD, U_("Add a new custom action."));
++    gtk_box_pack_start(GTK_BOX(vbox), ch.add_button, FALSE, FALSE, 0);
++    gtk_widget_show(ch.add_button);
++    g_signal_connect(ch.add_button, "clicked", G_CALLBACK(uca_chooser_add_clicked), &ch);
++
++    ch.edit_button = uca_chooser_make_button(GTK_STOCK_EDIT, U_("Edit the currently selected action."));
++    gtk_box_pack_start(GTK_BOX(vbox), ch.edit_button, FALSE, FALSE, 0);
++    gtk_widget_show(ch.edit_button);
++    g_signal_connect(ch.edit_button, "clicked", G_CALLBACK(uca_chooser_edit_clicked), &ch);
++
++    ch.delete_button = uca_chooser_make_button(GTK_STOCK_DELETE, U_("Delete the currently selected action."));
++    gtk_box_pack_start(GTK_BOX(vbox), ch.delete_button, FALSE, FALSE, 0);
++    gtk_widget_show(ch.delete_button);
++    g_signal_connect(ch.delete_button, "clicked", G_CALLBACK(uca_chooser_delete_clicked), &ch);
++
++    ch.up_button = uca_chooser_make_button(GTK_STOCK_GO_UP, U_("Move the currently selected action up by one row."));
++    gtk_box_pack_start(GTK_BOX(vbox), ch.up_button, FALSE, FALSE, 0);
++    gtk_widget_show(ch.up_button);
++    g_signal_connect(ch.up_button, "clicked", G_CALLBACK(uca_chooser_up_clicked), &ch);
++
++    ch.down_button = uca_chooser_make_button(GTK_STOCK_GO_DOWN, U_("Move the currently selected action down by one row."));
++    gtk_box_pack_start(GTK_BOX(vbox), ch.down_button, FALSE, FALSE, 0);
++    gtk_widget_show(ch.down_button);
++    g_signal_connect(ch.down_button, "clicked", G_CALLBACK(uca_chooser_down_clicked), &ch);
++
++    selection = gtk_tree_view_get_selection(GTK_TREE_VIEW(ch.treeview));
++    gtk_tree_selection_set_mode(selection, GTK_SELECTION_SINGLE);
++
++    gtk_widget_show(ch.dialog);
++    uca_chooser_refresh(&ch, 0);
++
++    g_signal_connect(ch.treeview, "row-activated", G_CALLBACK(uca_chooser_row_activated), &ch);
++
++    gtk_dialog_run(GTK_DIALOG(ch.dialog));
++    gtk_widget_destroy(ch.dialog);
++    g_object_unref(ch.store);
++}
+diff --git a/src/uca-editor.c b/src/uca-editor.c
+new file mode 100644
+index 0000000..4f9e78e
+--- /dev/null
++++ b/src/uca-editor.c
+@@ -0,0 +1,464 @@
++/* uca-editor.c - add/edit custom action dialog (2 tabs: Basic / Appearance Conditions) */
++#include "uca.h"
++#include <string.h>
++
++typedef struct {
++    GtkWidget *dialog;
++    GtkWidget *name_entry;
++    GtkWidget *desc_entry;
++    GtkWidget *cmd_entry;
++    GtkWidget *sn_check;
++    GtkWidget *icon_button;
++    GtkWidget *patterns_entry;
++    GtkWidget *cb_dir, *cb_audio, *cb_img, *cb_text, *cb_video, *cb_other;
++    gchar     *icon_name;
++} UcaEditor;
++
++static void uca_editor_free(gpointer data)
++{
++    UcaEditor *e = data;
++    g_free(e->icon_name);
++    g_free(e);
++}
++
++static void uca_editor_set_icon(UcaEditor *e, const gchar *icon_name)
++{
++    GtkWidget *child;
++    GdkPixbuf *pb;
++
++    child = GTK_BIN(e->icon_button)->child;
++    if (child)
++        gtk_widget_destroy(child);
++    g_free(e->icon_name);
++    e->icon_name = (icon_name && *icon_name) ? g_strdup(icon_name) : NULL;
++
++    pb = e->icon_name ? uca_icon_load_pixbuf(e->icon_name, 48) : NULL;
++    if (pb)
++    {
++        GtkWidget *image = gtk_image_new_from_pixbuf(pb);
++        gtk_container_add(GTK_CONTAINER(e->icon_button), image);
++        gtk_widget_show(image);
++        g_object_unref(pb);
++    }
++    else
++    {
++        GtkWidget *label = gtk_label_new(e->icon_name ? e->icon_name : U_("No icon"));
++        gtk_container_add(GTK_CONTAINER(e->icon_button), label);
++        gtk_widget_show(label);
++    }
++}
++
++static void uca_editor_icon_clicked(GtkButton *btn, UcaEditor *e)
++{
++    gchar *icon = uca_icon_chooser_run(GTK_WINDOW(e->dialog), e->icon_name);
++    if (icon)
++    {
++        uca_editor_set_icon(e, icon);
++        g_free(icon);
++    }
++}
++
++static void uca_editor_command_clicked(GtkButton *btn, UcaEditor *e)
++{
++    GtkWidget *chooser;
++    GtkFileFilter *filter;
++    gchar *filename;
++
++    chooser = gtk_file_chooser_dialog_new(U_("Select an Application"),
++                                          GTK_WINDOW(e->dialog),
++                                          GTK_FILE_CHOOSER_ACTION_OPEN,
++                                          GTK_STOCK_CANCEL, GTK_RESPONSE_CANCEL,
++                                          GTK_STOCK_OPEN, GTK_RESPONSE_ACCEPT,
++                                          NULL);
++    gtk_file_chooser_set_local_only(GTK_FILE_CHOOSER(chooser), TRUE);
++
++    filter = gtk_file_filter_new();
++    gtk_file_filter_set_name(filter, U_("All Files"));
++    gtk_file_filter_add_pattern(filter, "*");
++    gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(chooser), filter);
++
++    filter = gtk_file_filter_new();
++    gtk_file_filter_set_name(filter, U_("Executable Files"));
++    gtk_file_filter_add_mime_type(filter, "application/x-csh");
++    gtk_file_filter_add_mime_type(filter, "application/x-executable");
++    gtk_file_filter_add_mime_type(filter, "application/x-perl");
++    gtk_file_filter_add_mime_type(filter, "application/x-python");
++    gtk_file_filter_add_mime_type(filter, "application/x-ruby");
++    gtk_file_filter_add_mime_type(filter, "application/x-shellscript");
++    gtk_file_filter_add_pattern(filter, "*.pl");
++    gtk_file_filter_add_pattern(filter, "*.py");
++    gtk_file_filter_add_pattern(filter, "*.rb");
++    gtk_file_filter_add_pattern(filter, "*.sh");
++    gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(chooser), filter);
++    gtk_file_chooser_set_filter(GTK_FILE_CHOOSER(chooser), filter);
++
++    gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER(chooser), "/usr/bin");
++
++    if (gtk_dialog_run(GTK_DIALOG(chooser)) == GTK_RESPONSE_ACCEPT)
++    {
++        filename = gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(chooser));
++        if (filename)
++        {
++            gchar *quoted;
++            gchar *cmd;
++            gchar **argv = NULL;
++            gint argc = 0;
++            if (!g_shell_parse_argv(filename, &argc, &argv, NULL) || argc > 1)
++                quoted = g_shell_quote(filename);
++            else
++                quoted = g_strdup(filename);
++            g_strfreev(argv);
++            cmd = g_strconcat(quoted, " %f", NULL);
++            gtk_entry_set_text(GTK_ENTRY(e->cmd_entry), cmd);
++            g_free(cmd);
++            g_free(quoted);
++            g_free(filename);
++        }
++    }
++    gtk_widget_destroy(chooser);
++}
++
++static gchar **uca_editor_split_patterns(const gchar *str)
++{
++    gchar **parts, **res;
++    gint n, m;
++    const gchar *pat = (str && *str) ? str : "*";
++
++    parts = g_strsplit(pat, ";", -1);
++    res = g_new0(gchar *, g_strv_length(parts) + 1);
++    for (n = m = 0; parts[n] != NULL; n++)
++    {
++        gchar *s = g_strstrip(g_strdup(parts[n]));
++        if (s[0] == '\0')
++            g_free(s);
++        else
++            res[m++] = s;
++    }
++    res[m] = NULL;
++    g_strfreev(parts);
++    if (m == 0)
++    {
++        g_strfreev(res);
++        res = g_new0(gchar *, 2);
++        res[0] = g_strdup("*");
++    }
++    return res;
++}
++
++static guint uca_editor_get_types(UcaEditor *e)
++{
++    guint types = 0;
++    if (gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(e->cb_dir)))
++        types |= UCA_TYPE_DIRECTORIES;
++    if (gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(e->cb_audio)))
++        types |= UCA_TYPE_AUDIO_FILES;
++    if (gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(e->cb_img)))
++        types |= UCA_TYPE_IMAGE_FILES;
++    if (gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(e->cb_text)))
++        types |= UCA_TYPE_TEXT_FILES;
++    if (gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(e->cb_video)))
++        types |= UCA_TYPE_VIDEO_FILES;
++    if (gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(e->cb_other)))
++        types |= UCA_TYPE_OTHER_FILES;
++    return types;
++}
++
++static void uca_editor_set_types(UcaEditor *e, guint types)
++{
++    gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(e->cb_dir), (types & UCA_TYPE_DIRECTORIES) != 0);
++    gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(e->cb_audio), (types & UCA_TYPE_AUDIO_FILES) != 0);
++    gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(e->cb_img), (types & UCA_TYPE_IMAGE_FILES) != 0);
++    gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(e->cb_text), (types & UCA_TYPE_TEXT_FILES) != 0);
++    gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(e->cb_video), (types & UCA_TYPE_VIDEO_FILES) != 0);
++    gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(e->cb_other), (types & UCA_TYPE_OTHER_FILES) != 0);
++}
++
++static void uca_editor_add_param_row(GtkWidget *table, gint row,
++                                     const gchar *param, const gchar *desc)
++{
++    GtkWidget *label;
++    gchar *markup;
++
++    markup = g_markup_printf_escaped("<b><small>%s</small></b>", param);
++    label = gtk_label_new(NULL);
++    gtk_label_set_markup(GTK_LABEL(label), markup);
++    g_free(markup);
++    gtk_misc_set_alignment(GTK_MISC(label), 0.0f, 0.0f);
++    gtk_table_attach(GTK_TABLE(table), label, 0, 1, row, row + 1,
++                     GTK_FILL, GTK_FILL, 0, 0);
++    gtk_widget_show(label);
++
++    markup = g_markup_printf_escaped("<small>%s</small>", desc);
++    label = gtk_label_new(NULL);
++    gtk_label_set_markup(GTK_LABEL(label), markup);
++    g_free(markup);
++    gtk_misc_set_alignment(GTK_MISC(label), 0.0f, 0.0f);
++    gtk_table_attach(GTK_TABLE(table), label, 1, 2, row, row + 1,
++                     GTK_EXPAND | GTK_FILL, GTK_FILL, 0, 0);
++    gtk_widget_show(label);
++}
++
++static GtkWidget *uca_editor_make_label(const gchar *text)
++{
++    GtkWidget *label = g_object_new(GTK_TYPE_LABEL, "label", text,
++                                    "use-underline", TRUE, "xalign", 0.0f, NULL);
++    return label;
++}
++
++static GtkWidget *uca_editor_new(GtkWindow *parent, UcaItem *item)
++{
++    UcaEditor *e = g_new0(UcaEditor, 1);
++    GtkWidget *notebook, *table, *label, *hbox, *button, *align, *vbox, *itable, *image;
++    gboolean is_new = (item->unique_id == NULL || item->unique_id[0] == '\0');
++
++    e->dialog = gtk_dialog_new_with_buttons(is_new ? U_("Create Action") : U_("Edit Action"),
++                                            parent,
++                                            GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT,
++                                            GTK_STOCK_CANCEL, GTK_RESPONSE_CANCEL,
++                                            GTK_STOCK_OK, GTK_RESPONSE_OK,
++                                            NULL);
++    gtk_dialog_set_alternative_button_order(GTK_DIALOG(e->dialog),
++                                            GTK_RESPONSE_OK, GTK_RESPONSE_CANCEL, -1);
++    gtk_dialog_set_default_response(GTK_DIALOG(e->dialog), GTK_RESPONSE_OK);
++    gtk_window_set_resizable(GTK_WINDOW(e->dialog), FALSE);
++    g_object_set_data_full(G_OBJECT(e->dialog), "uca-editor", e, uca_editor_free);
++
++    notebook = gtk_notebook_new();
++    gtk_container_set_border_width(GTK_CONTAINER(notebook), 6);
++    gtk_box_pack_start(GTK_BOX(GTK_DIALOG(e->dialog)->vbox), notebook, TRUE, TRUE, 0);
++    gtk_widget_show(notebook);
++
++    /* -------- Basic tab -------- */
++    label = gtk_label_new(U_("Basic"));
++    table = gtk_table_new(6, 2, FALSE);
++    gtk_table_set_col_spacings(GTK_TABLE(table), 12);
++    gtk_table_set_row_spacings(GTK_TABLE(table), 6);
++    gtk_container_set_border_width(GTK_CONTAINER(table), 12);
++    gtk_notebook_append_page(GTK_NOTEBOOK(notebook), table, label);
++    gtk_widget_show(label);
++    gtk_widget_show(table);
++
++    label = uca_editor_make_label(U_("_Name:"));
++    gtk_table_attach(GTK_TABLE(table), label, 0, 1, 0, 1, GTK_FILL, GTK_FILL, 0, 0);
++    gtk_widget_show(label);
++    e->name_entry = gtk_entry_new();
++    gtk_widget_set_tooltip_text(e->name_entry,
++        U_("The name of the action that will be displayed in the context menu."));
++    gtk_table_attach(GTK_TABLE(table), e->name_entry, 1, 2, 0, 1,
++                     GTK_EXPAND | GTK_FILL, GTK_FILL, 0, 0);
++    gtk_label_set_mnemonic_widget(GTK_LABEL(label), e->name_entry);
++    gtk_widget_show(e->name_entry);
++
++    label = uca_editor_make_label(U_("_Description:"));
++    gtk_table_attach(GTK_TABLE(table), label, 0, 1, 1, 2, GTK_FILL, GTK_FILL, 0, 0);
++    gtk_widget_show(label);
++    e->desc_entry = gtk_entry_new();
++    gtk_widget_set_tooltip_text(e->desc_entry,
++        U_("The description of the action that will be displayed as tooltip in the status bar."));
++    gtk_table_attach(GTK_TABLE(table), e->desc_entry, 1, 2, 1, 2,
++                     GTK_EXPAND | GTK_FILL, GTK_FILL, 0, 0);
++    gtk_label_set_mnemonic_widget(GTK_LABEL(label), e->desc_entry);
++    gtk_widget_show(e->desc_entry);
++
++    label = uca_editor_make_label(U_("_Command:"));
++    gtk_table_attach(GTK_TABLE(table), label, 0, 1, 2, 3, GTK_FILL, GTK_FILL, 0, 0);
++    gtk_widget_show(label);
++    hbox = gtk_hbox_new(FALSE, 6);
++    gtk_table_attach(GTK_TABLE(table), hbox, 1, 2, 2, 3,
++                     GTK_EXPAND | GTK_FILL, GTK_FILL, 0, 0);
++    gtk_widget_show(hbox);
++    e->cmd_entry = gtk_entry_new();
++    gtk_widget_set_tooltip_text(e->cmd_entry,
++        U_("The command (including the necessary parameters) to perform the action."));
++    gtk_box_pack_start(GTK_BOX(hbox), e->cmd_entry, TRUE, TRUE, 0);
++    gtk_label_set_mnemonic_widget(GTK_LABEL(label), e->cmd_entry);
++    gtk_widget_show(e->cmd_entry);
++    button = gtk_button_new_with_mnemonic(U_("_Browse..."));
++    gtk_widget_set_tooltip_text(button,
++        U_("Browse the file system to select an application to use for this action."));
++    g_signal_connect(button, "clicked", G_CALLBACK(uca_editor_command_clicked), e);
++    gtk_box_pack_start(GTK_BOX(hbox), button, FALSE, FALSE, 0);
++    gtk_widget_show(button);
++
++    e->sn_check = gtk_check_button_new_with_label(U_("Use Startup Notification"));
++    gtk_widget_set_tooltip_text(e->sn_check,
++        U_("Enable this option if you want a waiting cursor to be shown while the "
++           "action is being launched."));
++    gtk_table_attach(GTK_TABLE(table), e->sn_check, 1, 2, 3, 4,
++                     GTK_EXPAND | GTK_FILL, GTK_FILL, 0, 0);
++    gtk_widget_show(e->sn_check);
++
++    label = uca_editor_make_label(U_("_Icon:"));
++    gtk_table_attach(GTK_TABLE(table), label, 0, 1, 4, 5, GTK_FILL, GTK_FILL, 0, 0);
++    gtk_widget_show(label);
++    /* 2026-12-18: xscale/yscale=0（同原版 Thunar）——按钮按图片实际宽度，不铺满整行 */
++    align = gtk_alignment_new(0.0f, 0.5f, 0.0f, 0.0f);
++    gtk_table_attach(GTK_TABLE(table), align, 1, 2, 4, 5,
++                     GTK_EXPAND | GTK_FILL, GTK_FILL, 0, 0);
++    gtk_widget_show(align);
++    e->icon_button = gtk_button_new_with_label(U_("No icon"));
++    gtk_widget_set_tooltip_text(e->icon_button,
++        U_("Click this button to select an icon file that will be displayed in the "
++           "context menu in addition to the action name."));
++    g_signal_connect(e->icon_button, "clicked", G_CALLBACK(uca_editor_icon_clicked), e);
++    gtk_container_add(GTK_CONTAINER(align), e->icon_button);
++    gtk_label_set_mnemonic_widget(GTK_LABEL(label), e->icon_button);
++    gtk_widget_show(e->icon_button);
++
++    hbox = gtk_hbox_new(FALSE, 6);
++    gtk_table_attach(GTK_TABLE(table), hbox, 0, 2, 5, 6,
++                     GTK_EXPAND | GTK_FILL, GTK_FILL, 0, 0);
++    gtk_widget_show(hbox);
++    image = gtk_image_new_from_stock(GTK_STOCK_DIALOG_INFO, GTK_ICON_SIZE_DND);
++    gtk_misc_set_alignment(GTK_MISC(image), 0.5f, 0.0f);
++    gtk_box_pack_start(GTK_BOX(hbox), image, FALSE, FALSE, 0);
++    gtk_widget_show(image);
++    vbox = gtk_vbox_new(FALSE, 6);
++    gtk_box_pack_start(GTK_BOX(hbox), vbox, TRUE, TRUE, 0);
++    gtk_widget_show(vbox);
++    label = gtk_label_new(U_("The following command parameters will be\n"
++                             "substituted when launching the action:"));
++    gtk_label_set_line_wrap(GTK_LABEL(label), TRUE);
++    gtk_misc_set_alignment(GTK_MISC(label), 0.0f, 0.0f);
++    gtk_box_pack_start(GTK_BOX(vbox), label, FALSE, FALSE, 0);
++    gtk_widget_show(label);
++    itable = gtk_table_new(6, 2, FALSE);
++    gtk_table_set_col_spacings(GTK_TABLE(itable), 6);
++    gtk_table_set_row_spacings(GTK_TABLE(itable), 3);
++    gtk_container_set_border_width(GTK_CONTAINER(itable), 6);
++    gtk_box_pack_start(GTK_BOX(vbox), itable, TRUE, TRUE, 0);
++    uca_editor_add_param_row(itable, 0, "%f", U_("the path to the first selected file"));
++    uca_editor_add_param_row(itable, 1, "%F", U_("the paths to all selected files"));
++    uca_editor_add_param_row(itable, 2, "%d", U_("directory containing the file that is passed in %f"));
++    uca_editor_add_param_row(itable, 3, "%D", U_("directories containing the files that are passed in %F"));
++    uca_editor_add_param_row(itable, 4, "%n", U_("the first selected filename (without path)"));
++    uca_editor_add_param_row(itable, 5, "%N", U_("the selected filenames (without paths)"));
++    gtk_widget_show(itable);
++
++    /* -------- Appearance Conditions tab -------- */
++    label = gtk_label_new(U_("Appearance Conditions"));
++    table = gtk_table_new(4, 2, FALSE);
++    gtk_table_set_col_spacings(GTK_TABLE(table), 12);
++    gtk_table_set_row_spacings(GTK_TABLE(table), 6);
++    gtk_container_set_border_width(GTK_CONTAINER(table), 12);
++    gtk_notebook_append_page(GTK_NOTEBOOK(notebook), table, label);
++    gtk_widget_show(label);
++    gtk_widget_show(table);
++
++    label = uca_editor_make_label(U_("_File Pattern:"));
++    gtk_table_attach(GTK_TABLE(table), label, 0, 1, 0, 1, GTK_FILL, GTK_FILL, 0, 0);
++    gtk_widget_show(label);
++    e->patterns_entry = g_object_new(GTK_TYPE_ENTRY, "activates-default", TRUE, "text", "*", NULL);
++    gtk_widget_set_tooltip_text(e->patterns_entry,
++        U_("Enter a list of patterns that will be used to determine whether this action "
++           "should be displayed for a selected file. If you specify more than one pattern "
++           "here, the list items must be separated with semicolons (e.g. *.txt;*.doc)."));
++    gtk_table_attach(GTK_TABLE(table), e->patterns_entry, 1, 2, 0, 1,
++                     GTK_EXPAND | GTK_FILL, GTK_FILL, 0, 0);
++    gtk_label_set_mnemonic_widget(GTK_LABEL(label), e->patterns_entry);
++    gtk_widget_show(e->patterns_entry);
++
++    label = gtk_label_new(U_("Appears if selection contains:"));
++    gtk_misc_set_alignment(GTK_MISC(label), 0.0f, 0.0f);
++    gtk_table_attach(GTK_TABLE(table), label, 0, 2, 1, 2,
++                     GTK_EXPAND | GTK_FILL, GTK_FILL, 0, 0);
++    gtk_widget_show(label);
++
++    align = g_object_new(GTK_TYPE_ALIGNMENT, "left-padding", 18, NULL);
++    gtk_table_attach(GTK_TABLE(table), align, 0, 2, 2, 3,
++                     GTK_EXPAND | GTK_FILL, GTK_FILL, 0, 0);
++    gtk_widget_show(align);
++    itable = gtk_table_new(3, 2, TRUE);
++    gtk_table_set_col_spacings(GTK_TABLE(itable), 12);
++    gtk_container_add(GTK_CONTAINER(align), itable);
++    gtk_widget_show(itable);
++
++    e->cb_dir = gtk_check_button_new_with_mnemonic(U_("_Directories"));
++    gtk_table_attach(GTK_TABLE(itable), e->cb_dir, 0, 1, 0, 1, GTK_FILL, GTK_FILL, 0, 0);
++    gtk_widget_show(e->cb_dir);
++    e->cb_audio = gtk_check_button_new_with_mnemonic(U_("_Audio Files"));
++    gtk_table_attach(GTK_TABLE(itable), e->cb_audio, 0, 1, 1, 2, GTK_FILL, GTK_FILL, 0, 0);
++    gtk_widget_show(e->cb_audio);
++    e->cb_img = gtk_check_button_new_with_mnemonic(U_("_Image Files"));
++    gtk_table_attach(GTK_TABLE(itable), e->cb_img, 0, 1, 2, 3, GTK_FILL, GTK_FILL, 0, 0);
++    gtk_widget_show(e->cb_img);
++    e->cb_text = gtk_check_button_new_with_mnemonic(U_("_Text Files"));
++    gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(e->cb_text), TRUE);
++    gtk_table_attach(GTK_TABLE(itable), e->cb_text, 1, 2, 0, 1, GTK_FILL, GTK_FILL, 0, 0);
++    gtk_widget_show(e->cb_text);
++    e->cb_video = gtk_check_button_new_with_mnemonic(U_("_Video Files"));
++    gtk_table_attach(GTK_TABLE(itable), e->cb_video, 1, 2, 1, 2, GTK_FILL, GTK_FILL, 0, 0);
++    gtk_widget_show(e->cb_video);
++    e->cb_other = gtk_check_button_new_with_mnemonic(U_("_Other Files"));
++    gtk_table_attach(GTK_TABLE(itable), e->cb_other, 1, 2, 2, 3, GTK_FILL, GTK_FILL, 0, 0);
++    gtk_widget_show(e->cb_other);
++
++    hbox = gtk_hbox_new(FALSE, 6);
++    gtk_table_attach(GTK_TABLE(table), hbox, 0, 2, 3, 4,
++                     GTK_EXPAND | GTK_FILL, GTK_FILL, 0, 0);
++    gtk_widget_show(hbox);
++    image = gtk_image_new_from_stock(GTK_STOCK_DIALOG_INFO, GTK_ICON_SIZE_DND);
++    gtk_misc_set_alignment(GTK_MISC(image), 0.5f, 0.0f);
++    gtk_box_pack_start(GTK_BOX(hbox), image, FALSE, FALSE, 0);
++    gtk_widget_show(image);
++    label = gtk_label_new(U_("This page lists the conditions under which the\n"
++                             "action will appear in the file managers context\n"
++                             "menus. The file patterns are specified as a list\n"
++                             "of simple file patterns separated by semicolons\n"
++                             "(e.g. *.txt;*.doc). For an action to appear in the\n"
++                             "context menu of a file or folder, at least one of\n"
++                             "these patterns must match the name of the file\n"
++                             "or folder. Additionally, you can specify that the\n"
++                             "action should only appear for certain kinds of\nfiles."));
++    gtk_misc_set_alignment(GTK_MISC(label), 0.0f, 0.0f);
++    gtk_box_pack_start(GTK_BOX(hbox), label, TRUE, TRUE, 0);
++    gtk_widget_show(label);
++
++    /* load item */
++    gtk_entry_set_text(GTK_ENTRY(e->name_entry), item->name ? item->name : "");
++    gtk_entry_set_text(GTK_ENTRY(e->desc_entry), item->description ? item->description : "");
++    gtk_entry_set_text(GTK_ENTRY(e->cmd_entry), item->command ? item->command : "");
++    gtk_entry_set_text(GTK_ENTRY(e->patterns_entry), item->patterns_str ? item->patterns_str : "*");
++    gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(e->sn_check), item->startup_notify);
++    uca_editor_set_icon(e, item->icon_name);
++    if (!is_new)
++        uca_editor_set_types(e, item->types);
++
++    return e->dialog;
++}
++
++gboolean uca_show_editor(GtkWindow *parent, UcaItem *item)
++{
++    GtkWidget *dialog = uca_editor_new(parent, item);
++    UcaEditor *e = g_object_get_data(G_OBJECT(dialog), "uca-editor");
++    gboolean ok = FALSE;
++
++    if (gtk_dialog_run(GTK_DIALOG(dialog)) == GTK_RESPONSE_OK)
++    {
++        g_free(item->name);
++        item->name = g_strdup(gtk_entry_get_text(GTK_ENTRY(e->name_entry)));
++        g_free(item->description);
++        item->description = g_strdup(gtk_entry_get_text(GTK_ENTRY(e->desc_entry)));
++        g_free(item->command);
++        item->command = g_strdup(gtk_entry_get_text(GTK_ENTRY(e->cmd_entry)));
++        g_free(item->icon_name);
++        item->icon_name = g_strdup(e->icon_name ? e->icon_name : "");
++        g_free(item->patterns_str);
++        item->patterns_str = g_strdup(gtk_entry_get_text(GTK_ENTRY(e->patterns_entry)));
++        g_strfreev(item->patterns);
++        item->patterns = uca_editor_split_patterns(item->patterns_str);
++        item->types = uca_editor_get_types(e);
++        item->startup_notify = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(e->sn_check));
++        item->multiple_selection = (item->command &&
++            (strstr(item->command, "%F") != NULL || strstr(item->command, "%D") != NULL ||
++             strstr(item->command, "%N") != NULL || strstr(item->command, "%U") != NULL));
++        if (!item->unique_id || item->unique_id[0] == '\0')
++        {
++            g_free(item->unique_id);
++            item->unique_id = uca_model_get_unique_id();
++        }
++        ok = TRUE;
++    }
++    gtk_widget_destroy(dialog);
++    return ok;
++}
+diff --git a/src/uca-icon-chooser.c b/src/uca-icon-chooser.c
+new file mode 100644
+index 0000000..84982f6
+--- /dev/null
++++ b/src/uca-icon-chooser.c
+@@ -0,0 +1,854 @@
++/* uca-icon-chooser.c - self-contained icon picker (theme icons + custom file)
++ *
++ * 2026-12-19 优化：
++ *   1) 自写 GtkCellRenderer 子类：模型属性绑定只传 icon 名称字符串，get_size 固定
++ *      尺寸；布局阶段（GtkIconView 会对每个 item 调 set_cell_data/get_size）完全不
++ *      加载图标；只在 render 可见单元格时按需加载并做 LRU 缓存（上限 512）。
++ *      解决"打开慢/切分类也要等"（旧实现 cell_data_func 在布局时把所有图标都
++ *      gtk_icon_theme_load_icon 了一遍）。
++ *   2) 统一图标视觉大小：按 alpha 包围盒裁边后等比缩放到统一 ART 尺寸（42px，
++ *      以表情分类的实际观感为基准）并居中放进 48px 透明框，解决"图标大小不一"。
++ *   3) 文本渲染固定宽 84×高 32（两行），避免长图标名撑大 item 宽度触发
++ *      GtkIconView colspan=2（否则有的行少一个图标）；行高统一，图标纵向对齐。
++ *   4) 分类下拉/搜索过滤完全自实现，不引入 libexo 依赖：不用 GtkTreeModelFilter
++ *      逐行 refilter（15k 行会逐行发 row-inserted → GtkIconView O(n²) 数秒卡顿），
++ *      改为生成只含命中行的 GtkListStore 整体 set_model（O(n)）；自写 label
++ *      renderer 继承 GtkCellRendererText 但 get_size 不建 Pango layout（否则
++ *      全量布局 15k 项仍要逐项排字）。
++ */
++#include "uca.h"
++#include <string.h>
++
++#define UCA_ICON_RENDER_SIZE 48   /* 单元格图标框（px） */
++#define UCA_ICON_ART_SIZE    42   /* 统一后图标可见内容最大边（以 Emotes 观感为基准） */
++#define UCA_ICON_ITEM_WIDTH  100  /* GtkIconView item 宽度（固定，防 colspan 变化） */
++#define UCA_ICON_TEXT_WIDTH  84   /* 文本固定宽（item 宽度 - 2*item_padding=12 以内） */
++#define UCA_ICON_TEXT_HEIGHT 32   /* 文本固定高（两行） */
++#define UCA_ICON_CACHE_MAX   512  /* LRU 内存缓存上限（48x48 RGBA ≈ 9KB/个） */
++
++enum {
++    UCA_ICON_COL_NAME = 0,
++    UCA_ICON_N_COLS
++};
++
++enum {
++    UCA_ICON_CONTEXT_ACTIONS = 0,
++    UCA_ICON_CONTEXT_ANIMATIONS,
++    UCA_ICON_CONTEXT_APPLICATIONS,
++    UCA_ICON_CONTEXT_CATEGORIES,
++    UCA_ICON_CONTEXT_DEVICES,
++    UCA_ICON_CONTEXT_EMBLEMS,
++    UCA_ICON_CONTEXT_EMOTES,
++    UCA_ICON_CONTEXT_INTERNATIONAL,
++    UCA_ICON_CONTEXT_MIME_TYPES,
++    UCA_ICON_CONTEXT_PLACES,
++    UCA_ICON_CONTEXT_STATUS,
++    UCA_ICON_CONTEXT_OTHER,
++    UCA_ICON_N_CONTEXTS,
++    /* combo entries (含分隔符) */
++    UCA_ICON_CONTEXT_SEPARATOR = UCA_ICON_N_CONTEXTS,
++    UCA_ICON_CONTEXT_ALL
++};
++
++static const gchar *uca_icon_context_names[] = {
++    "Actions",
++    "Animations",
++    "Applications",
++    "Categories",
++    "Devices",
++    "Emblems",
++    "Emotes",
++    "International",
++    "MimeTypes",
++    "Places",
++    "Status"
++};
++
++static const gchar *uca_icon_context_titles[] = {
++    N_("Action Icons"),
++    N_("Animations"),
++    N_("Application Icons"),
++    N_("Menu Icons"),
++    N_("Device Icons"),
++    N_("Emblems"),
++    N_("Emoticons"),
++    N_("International Denominations"),
++    N_("File Type Icons"),
++    N_("Location Icons"),
++    N_("Status Icons"),
++    N_("Uncategorized Icons"),
++    "#",
++    N_("All Icons")
++};
++
++typedef struct {
++    gchar *name;
++    guint  ctx;
++} UcaIconEntry;
++
++typedef struct {
++    GtkWidget    *dialog;
++    GtkWidget    *combo;
++    GtkWidget    *search_entry;
++    GtkWidget    *icon_view;
++    GtkWidget    *name_entry;
++    GtkWidget    *swin;
++    GPtrArray    *entries;   /* 全量图标主表 UcaIconEntry*（按名称排序，只建一次） */
++    GtkListStore *store;     /* 当前可见行（仅名称列），每次筛选重建后整体设给 icon_view */
++    gchar        *search_norm;
++} UcaIconChooser;
++
++static void uca_icon_select_name(UcaIconChooser *ch, const gchar *name);
++
++/* ------------------------------------------------------------------ */
++/* 图标缓存：全局 LRU + 裁边归一化到统一视觉尺寸                         */
++/* ------------------------------------------------------------------ */
++
++static GHashTable *uca_icon_cache = NULL;
++static GQueue     *uca_icon_cache_order = NULL;
++
++static GdkPixbuf *uca_icon_pixbuf_normalize(GdkPixbuf *src)
++{
++    gint      w, h, nch, rs, x, y;
++    gint      minx, miny, maxx, maxy, bw, bh, nw, nh, dx, dy;
++    gboolean  has_alpha;
++    guchar   *px;
++    GdkPixbuf *sub, *scaled, *dst;
++    gdouble   scale;
++
++    if (!src)
++        return NULL;
++    w = gdk_pixbuf_get_width(src);
++    h = gdk_pixbuf_get_height(src);
++    nch = gdk_pixbuf_get_n_channels(src);
++    rs = gdk_pixbuf_get_rowstride(src);
++    has_alpha = gdk_pixbuf_get_has_alpha(src);
++    px = gdk_pixbuf_get_pixels(src);
++
++    minx = w;
++    miny = h;
++    maxx = -1;
++    maxy = -1;
++    for (y = 0; y < h; y++)
++    {
++        for (x = 0; x < w; x++)
++        {
++            gint a = has_alpha ? px[y * rs + x * nch + 3] : 255;
++            if (a > 16)
++            {
++                if (x < minx) minx = x;
++                if (x > maxx) maxx = x;
++                if (y < miny) miny = y;
++                if (y > maxy) maxy = y;
++            }
++        }
++    }
++    if (maxx < minx || maxy < miny)
++        return NULL;
++
++    bw = maxx - minx + 1;
++    bh = maxy - miny + 1;
++    scale = MIN((gdouble)UCA_ICON_ART_SIZE / bw, (gdouble)UCA_ICON_ART_SIZE / bh);
++    nw = MAX(1, (gint)(bw * scale + 0.5));
++    nh = MAX(1, (gint)(bh * scale + 0.5));
++
++    sub = gdk_pixbuf_new_subpixbuf(src, minx, miny, bw, bh);
++    if (!sub)
++        return NULL;
++    scaled = gdk_pixbuf_scale_simple(sub, nw, nh, GDK_INTERP_BILINEAR);
++    g_object_unref(sub);
++    if (!scaled)
++        return NULL;
++
++    dst = gdk_pixbuf_new(GDK_COLORSPACE_RGB, TRUE, 8, UCA_ICON_RENDER_SIZE,
++                         UCA_ICON_RENDER_SIZE);
++    if (!dst)
++    {
++        g_object_unref(scaled);
++        return NULL;
++    }
++    gdk_pixbuf_fill(dst, 0x00000000);
++    dx = (UCA_ICON_RENDER_SIZE - nw) / 2;
++    dy = (UCA_ICON_RENDER_SIZE - nh) / 2;
++    gdk_pixbuf_composite(scaled, dst, dx, dy, nw, nh, dx, dy, 1.0, 1.0,
++                         GDK_INTERP_BILINEAR, 255);
++    g_object_unref(scaled);
++    return dst;
++}
++
++static GdkPixbuf *uca_icon_pixbuf_get(const gchar *icon_name)
++{
++    GdkPixbuf     *pb;
++    GtkIconTheme  *theme;
++    gchar         *key;
++
++    if (!icon_name || !*icon_name)
++        return NULL;
++
++    if (uca_icon_cache == NULL)
++    {
++        uca_icon_cache = g_hash_table_new_full(g_str_hash, g_str_equal,
++                                               g_free, g_object_unref);
++        uca_icon_cache_order = g_queue_new();
++    }
++
++    pb = g_hash_table_lookup(uca_icon_cache, icon_name);
++    if (pb)
++        return pb;
++
++    theme = gtk_icon_theme_get_default();
++    pb = gtk_icon_theme_load_icon(theme, icon_name, UCA_ICON_RENDER_SIZE, 0, NULL);
++    if (!pb && g_path_is_absolute(icon_name))
++        pb = gdk_pixbuf_new_from_file_at_size(icon_name, UCA_ICON_RENDER_SIZE,
++                                              UCA_ICON_RENDER_SIZE, NULL);
++    if (!pb)
++        return NULL;
++
++    {
++        GdkPixbuf *norm = uca_icon_pixbuf_normalize(pb);
++        g_object_unref(pb);
++        if (!norm)
++            return NULL;
++        pb = norm;
++    }
++
++    while (g_queue_get_length(uca_icon_cache_order) >= UCA_ICON_CACHE_MAX)
++    {
++        key = g_queue_pop_head(uca_icon_cache_order);
++        g_hash_table_remove(uca_icon_cache, key);
++        g_free(key);
++    }
++    g_hash_table_insert(uca_icon_cache, g_strdup(icon_name), pb);
++    g_queue_push_tail(uca_icon_cache_order, g_strdup(icon_name));
++    return pb;
++}
++
++/* ------------------------------------------------------------------ */
++/* 自写 label cell renderer：继承 GtkCellRendererText 但 get_size 不建   */
++/* Pango layout（布局全量 15k 项时省掉 15k 次文字排版测量）               */
++/* ------------------------------------------------------------------ */
++
++typedef struct {
++    GtkCellRendererText parent;
++} UcaCellRendererLabel;
++
++typedef struct {
++    GtkCellRendererTextClass parent_class;
++} UcaCellRendererLabelClass;
++
++#define UCA_TYPE_CELL_RENDERER_LABEL (uca_cell_renderer_label_get_type())
++G_DEFINE_TYPE(UcaCellRendererLabel, uca_cell_renderer_label, GTK_TYPE_CELL_RENDERER_TEXT)
++
++static void uca_cell_renderer_label_get_size(GtkCellRenderer *cell,
++                                             GtkWidget *widget,
++                                             GdkRectangle *cell_area,
++                                             gint *x_offset, gint *y_offset,
++                                             gint *width, gint *height)
++{
++    (void)cell;
++    (void)widget;
++    (void)cell_area;
++    if (x_offset) *x_offset = 0;
++    if (y_offset) *y_offset = 0;
++    if (width) *width = UCA_ICON_TEXT_WIDTH;
++    if (height) *height = UCA_ICON_TEXT_HEIGHT;
++}
++
++static void uca_cell_renderer_label_class_init(UcaCellRendererLabelClass *klass)
++{
++    GTK_CELL_RENDERER_CLASS(klass)->get_size = uca_cell_renderer_label_get_size;
++}
++
++static void uca_cell_renderer_label_init(UcaCellRendererLabel *renderer)
++{
++    (void)renderer;
++}
++
++/* ------------------------------------------------------------------ */
++/* 自写 icon cell renderer：固定尺寸 + 渲染时懒加载                      */
++/* ------------------------------------------------------------------ */
++
++typedef struct {
++    GtkCellRenderer parent;
++    gchar          *icon_name;
++    gint            icon_size;
++} UcaCellRendererIcon;
++
++typedef struct {
++    GtkCellRendererClass parent_class;
++} UcaCellRendererIconClass;
++
++#define UCA_TYPE_CELL_RENDERER_ICON (uca_cell_renderer_icon_get_type())
++#define UCA_CELL_RENDERER_ICON(obj) \
++    (G_TYPE_CHECK_INSTANCE_CAST((obj), UCA_TYPE_CELL_RENDERER_ICON, UcaCellRendererIcon))
++
++enum {
++    RENDERER_PROP_0 = 0,
++    RENDERER_PROP_ICON,
++    RENDERER_PROP_ICON_SIZE
++};
++
++static void uca_cell_renderer_icon_finalize(GObject *object);
++static void uca_cell_renderer_icon_set_property(GObject *object, guint prop_id,
++                                                const GValue *value, GParamSpec *pspec);
++static void uca_cell_renderer_icon_get_property(GObject *object, guint prop_id,
++                                                GValue *value, GParamSpec *pspec);
++static void uca_cell_renderer_icon_get_size(GtkCellRenderer *cell,
++                                            GtkWidget *widget,
++                                            GdkRectangle *cell_area,
++                                            gint *x_offset, gint *y_offset,
++                                            gint *width, gint *height);
++static void uca_cell_renderer_icon_render(GtkCellRenderer *cell,
++                                          GdkWindow *window,
++                                          GtkWidget *widget,
++                                          GdkRectangle *background_area,
++                                          GdkRectangle *cell_area,
++                                          GdkRectangle *expose_area,
++                                          GtkCellRendererState flags);
++
++G_DEFINE_TYPE(UcaCellRendererIcon, uca_cell_renderer_icon, GTK_TYPE_CELL_RENDERER)
++
++static void uca_cell_renderer_icon_class_init(UcaCellRendererIconClass *klass)
++{
++    GObjectClass *object_class = G_OBJECT_CLASS(klass);
++    GtkCellRendererClass *renderer_class = GTK_CELL_RENDERER_CLASS(klass);
++
++    object_class->finalize = uca_cell_renderer_icon_finalize;
++    object_class->set_property = uca_cell_renderer_icon_set_property;
++    object_class->get_property = uca_cell_renderer_icon_get_property;
++    renderer_class->get_size = uca_cell_renderer_icon_get_size;
++    renderer_class->render = uca_cell_renderer_icon_render;
++
++    g_object_class_install_property(object_class, RENDERER_PROP_ICON,
++        g_param_spec_string("icon", "Icon", "Themed icon name or image path",
++                            NULL, G_PARAM_READWRITE));
++    g_object_class_install_property(object_class, RENDERER_PROP_ICON_SIZE,
++        g_param_spec_int("icon-size", "Icon size", "Fixed icon box size",
++                         8, 256, UCA_ICON_RENDER_SIZE,
++                         G_PARAM_READWRITE | G_PARAM_CONSTRUCT));
++}
++
++static void uca_cell_renderer_icon_init(UcaCellRendererIcon *renderer)
++{
++    renderer->icon_name = NULL;
++    renderer->icon_size = UCA_ICON_RENDER_SIZE;
++}
++
++static void uca_cell_renderer_icon_finalize(GObject *object)
++{
++    UcaCellRendererIcon *renderer = UCA_CELL_RENDERER_ICON(object);
++    g_free(renderer->icon_name);
++    G_OBJECT_CLASS(uca_cell_renderer_icon_parent_class)->finalize(object);
++}
++
++static void uca_cell_renderer_icon_set_property(GObject *object, guint prop_id,
++                                                const GValue *value, GParamSpec *pspec)
++{
++    UcaCellRendererIcon *renderer = UCA_CELL_RENDERER_ICON(object);
++    switch (prop_id)
++    {
++    case RENDERER_PROP_ICON:
++        g_free(renderer->icon_name);
++        renderer->icon_name = g_value_dup_string(value);
++        break;
++    case RENDERER_PROP_ICON_SIZE:
++        renderer->icon_size = g_value_get_int(value);
++        break;
++    default:
++        G_OBJECT_WARN_INVALID_PROPERTY_ID(object, prop_id, pspec);
++        break;
++    }
++}
++
++static void uca_cell_renderer_icon_get_property(GObject *object, guint prop_id,
++                                                GValue *value, GParamSpec *pspec)
++{
++    UcaCellRendererIcon *renderer = UCA_CELL_RENDERER_ICON(object);
++    switch (prop_id)
++    {
++    case RENDERER_PROP_ICON:
++        g_value_set_string(value, renderer->icon_name);
++        break;
++    case RENDERER_PROP_ICON_SIZE:
++        g_value_set_int(value, renderer->icon_size);
++        break;
++    default:
++        G_OBJECT_WARN_INVALID_PROPERTY_ID(object, prop_id, pspec);
++        break;
++    }
++}
++
++static void uca_cell_renderer_icon_get_size(GtkCellRenderer *cell,
++                                            GtkWidget *widget,
++                                            GdkRectangle *cell_area,
++                                            gint *x_offset, gint *y_offset,
++                                            gint *width, gint *height)
++{
++    UcaCellRendererIcon *renderer = UCA_CELL_RENDERER_ICON(cell);
++    gint size = renderer->icon_size;
++
++    (void)widget;
++    if (cell_area != NULL)
++    {
++        if (x_offset != NULL)
++            *x_offset = MAX(0, (gint)((cell_area->width - size) * cell->xalign));
++        if (y_offset != NULL)
++            *y_offset = MAX(0, (gint)((cell_area->height - size) * cell->yalign));
++    }
++    else
++    {
++        if (x_offset != NULL) *x_offset = 0;
++        if (y_offset != NULL) *y_offset = 0;
++    }
++    if (width != NULL) *width = size + cell->xpad * 2;
++    if (height != NULL) *height = size + cell->ypad * 2;
++}
++
++static void uca_cell_renderer_icon_render(GtkCellRenderer *cell,
++                                          GdkWindow *window,
++                                          GtkWidget *widget,
++                                          GdkRectangle *background_area,
++                                          GdkRectangle *cell_area,
++                                          GdkRectangle *expose_area,
++                                          GtkCellRendererState flags)
++{
++    UcaCellRendererIcon *renderer = UCA_CELL_RENDERER_ICON(cell);
++    GdkPixbuf *pb;
++    GdkRectangle icon_area, draw_area;
++    gint w, h;
++
++    (void)background_area;
++    (void)flags;
++    if (!cell_area || !expose_area)
++        return;
++    pb = uca_icon_pixbuf_get(renderer->icon_name);
++    if (!pb)
++        return;
++
++    w = gdk_pixbuf_get_width(pb);
++    h = gdk_pixbuf_get_height(pb);
++    icon_area.x = cell_area->x + (cell_area->width - w) / 2;
++    icon_area.y = cell_area->y + (cell_area->height - h) / 2;
++    icon_area.width = w;
++    icon_area.height = h;
++    if (!gdk_rectangle_intersect(expose_area, &icon_area, &draw_area))
++        return;
++
++    gdk_draw_pixbuf(window, widget->style->black_gc, pb,
++                    draw_area.x - icon_area.x, draw_area.y - icon_area.y,
++                    draw_area.x, draw_area.y, draw_area.width, draw_area.height,
++                    GDK_RGB_DITHER_NONE, 0, 0);
++}
++
++/* ------------------------------------------------------------------ */
++/* 过滤 / 交互                                                          */
++/* ------------------------------------------------------------------ */
++
++/* 重建当前可见行：直接生成只含命中行的新 GtkListStore 并整体换成 icon_view 的 model。
++ * 不再用 GtkTreeModelFilter::refilter——refilter 会对 15k 主子表逐行发 row-changed，
++ * 切到 All Icons 时 GtkIconView 逐行 row-inserted（每行 O(n) 插链表+改后续 index）秒级卡顿；
++ * set_model 走 gtk_icon_view_build_items（prepend+reverse O(n)），全量 15k 行也只毫秒级。 */
++static void uca_icon_rebuild_store(UcaIconChooser *ch)
++{
++    GtkListStore *store = gtk_list_store_new(UCA_ICON_N_COLS, G_TYPE_STRING);
++    GtkTreeIter iter;
++    gint ctx, i;
++    gchar *needle = NULL;
++    guint n = ch->entries ? ch->entries->len : 0;
++
++    ctx = gtk_combo_box_get_active(GTK_COMBO_BOX(ch->combo));
++    if (ch->search_norm && *ch->search_norm)
++    {
++        gchar *norm = g_utf8_normalize(ch->search_norm, -1, G_NORMALIZE_ALL);
++        needle = g_utf8_casefold(norm ? norm : ch->search_norm, -1);
++        g_free(norm);
++    }
++
++    for (i = 0; i < (gint)n; i++)
++    {
++        UcaIconEntry *e = g_ptr_array_index(ch->entries, i);
++        if (ctx >= 0 && ctx < UCA_ICON_N_CONTEXTS && (gint)e->ctx != ctx)
++            continue;
++        if (needle && *needle)
++        {
++            gchar *norm = g_utf8_normalize(e->name, -1, G_NORMALIZE_ALL);
++            gchar *fold = g_utf8_casefold(norm ? norm : e->name, -1);
++            gboolean hit = (fold && strstr(fold, needle) != NULL);
++            g_free(norm);
++            g_free(fold);
++            if (!hit)
++                continue;
++        }
++        gtk_list_store_append(store, &iter);
++        gtk_list_store_set(store, &iter, UCA_ICON_COL_NAME, e->name, -1);
++    }
++    g_free(needle);
++
++    gtk_icon_view_set_model(GTK_ICON_VIEW(ch->icon_view), GTK_TREE_MODEL(store));
++    if (ch->store)
++        g_object_unref(ch->store);
++    ch->store = store;
++    if (ch->swin)
++        gtk_adjustment_set_value(gtk_scrolled_window_get_vadjustment(
++                                     GTK_SCROLLED_WINDOW(ch->swin)), 0.0);
++
++    /* 保留当前名称的选中（新 model 里存在才选中；不在本分类则保持未选中） */
++    if (ch->name_entry)
++    {
++        const gchar *cur = gtk_entry_get_text(GTK_ENTRY(ch->name_entry));
++        if (cur && *cur)
++            uca_icon_select_name(ch, cur);
++    }
++}
++
++static void uca_icon_search_changed(GtkEditable *editable, UcaIconChooser *ch)
++{
++    const gchar *text = gtk_entry_get_text(GTK_ENTRY(editable));
++
++    g_free(ch->search_norm);
++    ch->search_norm = NULL;
++    if (text && *text)
++    {
++        gchar *norm = g_utf8_normalize(text, -1, G_NORMALIZE_ALL);
++        ch->search_norm = g_utf8_casefold(norm ? norm : text, -1);
++        g_free(norm);
++    }
++    gtk_entry_set_icon_sensitive(GTK_ENTRY(editable), GTK_ENTRY_ICON_SECONDARY,
++                                 text && *text);
++    uca_icon_rebuild_store(ch);
++}
++
++static void uca_icon_search_clear(GtkEntry *entry, GtkEntryIconPosition icon_pos,
++                                  GdkEvent *event, gpointer data)
++{
++    (void)event;
++    (void)data;
++    if (icon_pos == GTK_ENTRY_ICON_SECONDARY)
++        gtk_entry_set_text(entry, "");
++}
++
++static void uca_icon_context_changed(GtkComboBox *combo, UcaIconChooser *ch)
++{
++    (void)combo;
++    uca_icon_rebuild_store(ch);
++}
++
++static void uca_icon_selection_changed(GtkIconView *view, UcaIconChooser *ch)
++{
++    GList *items = gtk_icon_view_get_selected_items(view);
++    GtkTreeModel *model = gtk_icon_view_get_model(view);
++    GtkTreeIter iter;
++    GtkTreePath *path;
++
++    if (!items)
++        return;
++    path = items->data;
++    if (gtk_tree_model_get_iter(model, &iter, path))
++    {
++        gchar *name = NULL;
++        gtk_tree_model_get(model, &iter, UCA_ICON_COL_NAME, &name, -1);
++        if (name && *name)
++            gtk_entry_set_text(GTK_ENTRY(ch->name_entry), name);
++        g_free(name);
++    }
++    g_list_free_full(items, (GDestroyNotify)gtk_tree_path_free);
++}
++
++static void uca_icon_item_activated(GtkIconView *view, GtkTreePath *path,
++                                    UcaIconChooser *ch)
++{
++    (void)view;
++    (void)path;
++    gtk_dialog_response(GTK_DIALOG(ch->dialog), GTK_RESPONSE_OK);
++}
++
++static gboolean uca_icon_separator_func(GtkTreeModel *model, GtkTreeIter *iter,
++                                        gpointer data)
++{
++    gchar *title = NULL;
++    gboolean sep;
++
++    (void)data;
++    gtk_tree_model_get(model, iter, 0, &title, -1);
++    sep = (title != NULL && title[0] == '#' && title[1] == '\0');
++    g_free(title);
++    return sep;
++}
++
++static void uca_icon_browse_clicked(GtkButton *btn, UcaIconChooser *ch)
++{
++    GtkWidget *chooser;
++    GtkFileFilter *filter;
++
++    (void)btn;
++    chooser = gtk_file_chooser_dialog_new(U_("Select an Icon File"),
++                                          GTK_WINDOW(ch->dialog),
++                                          GTK_FILE_CHOOSER_ACTION_OPEN,
++                                          GTK_STOCK_CANCEL, GTK_RESPONSE_CANCEL,
++                                          GTK_STOCK_OPEN, GTK_RESPONSE_ACCEPT,
++                                          NULL);
++    gtk_file_chooser_set_local_only(GTK_FILE_CHOOSER(chooser), TRUE);
++    filter = gtk_file_filter_new();
++    gtk_file_filter_set_name(filter, U_("Image Files"));
++    gtk_file_filter_add_pixbuf_formats(filter);
++    gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(chooser), filter);
++    filter = gtk_file_filter_new();
++    gtk_file_filter_set_name(filter, U_("All Files"));
++    gtk_file_filter_add_pattern(filter, "*");
++    gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(chooser), filter);
++    if (gtk_dialog_run(GTK_DIALOG(chooser)) == GTK_RESPONSE_ACCEPT)
++    {
++        gchar *filename = gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(chooser));
++        if (filename)
++        {
++            gtk_entry_set_text(GTK_ENTRY(ch->name_entry), filename);
++            g_free(filename);
++        }
++    }
++    gtk_widget_destroy(chooser);
++}
++
++static void uca_icon_entry_free(gpointer data)
++{
++    UcaIconEntry *e = data;
++    if (e)
++    {
++        g_free(e->name);
++        g_free(e);
++    }
++}
++
++static void uca_icon_fill_entries(UcaIconChooser *ch)
++{
++    GtkIconTheme *theme = gtk_icon_theme_get_default();
++    GHashTable *map = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
++    GList *icons, *l;
++    guint ctx;
++
++    ch->entries = g_ptr_array_new_with_free_func(uca_icon_entry_free);
++
++    /* 全部图标先标为 Other，再按 context 列表覆盖（同 exo 模型思路） */
++    icons = gtk_icon_theme_list_icons(theme, NULL);
++    for (l = icons; l; l = l->next)
++    {
++        const gchar *name = l->data;
++        if (name && *name)
++            g_hash_table_replace(map, g_strdup(name),
++                                 GINT_TO_POINTER(UCA_ICON_CONTEXT_OTHER + 1));
++    }
++    g_list_free_full(icons, g_free);
++
++    for (ctx = 0; ctx < G_N_ELEMENTS(uca_icon_context_names); ctx++)
++    {
++        icons = gtk_icon_theme_list_icons(theme, uca_icon_context_names[ctx]);
++        for (l = icons; l; l = l->next)
++        {
++            const gchar *name = l->data;
++            if (name && *name)
++                g_hash_table_replace(map, g_strdup(name),
++                                     GINT_TO_POINTER((gint)ctx + 1));
++            g_free(l->data);
++        }
++        g_list_free(icons);
++    }
++
++    icons = g_hash_table_get_keys(map);
++    icons = g_list_sort(icons, (GCompareFunc)g_strcmp0);
++    for (l = icons; l; l = l->next)
++    {
++        const gchar *name = l->data;
++        UcaIconEntry *e = g_new0(UcaIconEntry, 1);
++        e->name = g_strdup(name);
++        e->ctx = GPOINTER_TO_INT(g_hash_table_lookup(map, name)) - 1;
++        g_ptr_array_add(ch->entries, e);
++    }
++    g_list_free(icons);
++    g_hash_table_destroy(map);
++}
++
++static void uca_icon_select_name(UcaIconChooser *ch, const gchar *name)
++{
++    GtkTreeModel *store;
++    GtkTreeIter iter;
++
++    if (!ch->store || !name || !*name)
++        return;
++    store = GTK_TREE_MODEL(ch->store);
++    if (gtk_tree_model_get_iter_first(store, &iter))
++    {
++        do
++        {
++            gchar *value = NULL;
++            gtk_tree_model_get(store, &iter, UCA_ICON_COL_NAME, &value, -1);
++            if (value && strcmp(value, name) == 0)
++            {
++                GtkTreePath *path = gtk_tree_model_get_path(store, &iter);
++                gtk_icon_view_select_path(GTK_ICON_VIEW(ch->icon_view), path);
++                /* 仅在已完成布局时滚动：未布局时 scroll_to_path 会建
++                 * GtkTreeRowReference 挂到 model；后续整体换 model 前妥善释放。 */
++                if (gtk_widget_get_realized(ch->icon_view))
++                    gtk_icon_view_scroll_to_path(GTK_ICON_VIEW(ch->icon_view), path,
++                                                 FALSE, 0.0f, 0.0f);
++                gtk_tree_path_free(path);
++                g_free(value);
++                break;
++            }
++            g_free(value);
++        }
++        while (gtk_tree_model_iter_next(store, &iter));
++    }
++}
++
++gchar *uca_icon_chooser_run(GtkWindow *parent, const gchar *current)
++{
++    UcaIconChooser ch;
++    GtkWidget *vbox, *table, *swin, *hbox, *label, *btn;
++    GtkCellRenderer *icon_renderer, *text_renderer;
++    guint i;
++    gchar *result = NULL;
++
++    memset(&ch, 0, sizeof(ch));
++    ch.dialog = gtk_dialog_new_with_buttons(U_("Select an Icon"),
++                                            parent,
++                                            GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT,
++                                            GTK_STOCK_CANCEL, GTK_RESPONSE_CANCEL,
++                                            GTK_STOCK_OK, GTK_RESPONSE_OK,
++                                            NULL);
++    gtk_dialog_set_alternative_button_order(GTK_DIALOG(ch.dialog),
++                                            GTK_RESPONSE_OK, GTK_RESPONSE_CANCEL, -1);
++    gtk_dialog_set_default_response(GTK_DIALOG(ch.dialog), GTK_RESPONSE_OK);
++    gtk_window_set_default_size(GTK_WINDOW(ch.dialog), 720, 520);
++
++    vbox = gtk_vbox_new(FALSE, 6);
++    gtk_container_set_border_width(GTK_CONTAINER(vbox), 6);
++    gtk_box_pack_start(GTK_BOX(GTK_DIALOG(ch.dialog)->vbox), vbox, TRUE, TRUE, 0);
++    gtk_widget_show(vbox);
++
++    /* 顶部：分类下拉 + 搜索框 */
++    table = gtk_table_new(2, 2, FALSE);
++    gtk_table_set_col_spacings(GTK_TABLE(table), 12);
++    gtk_table_set_row_spacings(GTK_TABLE(table), 6);
++    gtk_box_pack_start(GTK_BOX(vbox), table, FALSE, FALSE, 0);
++    gtk_widget_show(table);
++
++    label = gtk_label_new_with_mnemonic(U_("Select _icon from:"));
++    gtk_misc_set_alignment(GTK_MISC(label), 0.0f, 0.5f);
++    gtk_table_attach(GTK_TABLE(table), label, 0, 1, 0, 1, GTK_FILL, GTK_FILL, 0, 0);
++    gtk_widget_show(label);
++
++    ch.combo = gtk_combo_box_new_text();
++    for (i = 0; i < G_N_ELEMENTS(uca_icon_context_titles); i++)
++        gtk_combo_box_append_text(GTK_COMBO_BOX(ch.combo), U_(uca_icon_context_titles[i]));
++    gtk_combo_box_set_row_separator_func(GTK_COMBO_BOX(ch.combo),
++                                         uca_icon_separator_func, NULL, NULL);
++    gtk_table_attach(GTK_TABLE(table), ch.combo, 1, 2, 0, 1,
++                     GTK_FILL | GTK_EXPAND, GTK_FILL, 0, 0);
++    gtk_label_set_mnemonic_widget(GTK_LABEL(label), ch.combo);
++    gtk_widget_show(ch.combo);
++
++    label = gtk_label_new_with_mnemonic(U_("_Search icon:"));
++    gtk_misc_set_alignment(GTK_MISC(label), 0.0f, 0.5f);
++    gtk_table_attach(GTK_TABLE(table), label, 0, 1, 1, 2, GTK_FILL, GTK_FILL, 0, 0);
++    gtk_widget_show(label);
++
++    ch.search_entry = gtk_entry_new();
++    gtk_entry_set_icon_from_stock(GTK_ENTRY(ch.search_entry), GTK_ENTRY_ICON_SECONDARY,
++                                  GTK_STOCK_CLEAR);
++    gtk_entry_set_icon_sensitive(GTK_ENTRY(ch.search_entry), GTK_ENTRY_ICON_SECONDARY, FALSE);
++    gtk_table_attach(GTK_TABLE(table), ch.search_entry, 1, 2, 1, 2,
++                     GTK_FILL | GTK_EXPAND, GTK_FILL, 0, 0);
++    gtk_label_set_mnemonic_widget(GTK_LABEL(label), ch.search_entry);
++    gtk_widget_show(ch.search_entry);
++
++    /* 图标网格：模型只存名称；icon renderer 布局期不加载，render 时懒加载。
++     * 可见行由 uca_icon_rebuild_store 生成独立 store 后整体 set_model。 */
++
++    swin = gtk_scrolled_window_new(NULL, NULL);
++    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(swin),
++                                   GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
++    gtk_scrolled_window_set_shadow_type(GTK_SCROLLED_WINDOW(swin), GTK_SHADOW_ETCHED_IN);
++    gtk_box_pack_start(GTK_BOX(vbox), swin, TRUE, TRUE, 0);
++    gtk_widget_show(swin);
++
++    ch.swin = swin;
++    ch.icon_view = gtk_icon_view_new();
++    gtk_icon_view_set_item_width(GTK_ICON_VIEW(ch.icon_view), UCA_ICON_ITEM_WIDTH);
++    gtk_icon_view_set_columns(GTK_ICON_VIEW(ch.icon_view), -1);
++    gtk_icon_view_set_selection_mode(GTK_ICON_VIEW(ch.icon_view), GTK_SELECTION_SINGLE);
++
++    icon_renderer = g_object_new(UCA_TYPE_CELL_RENDERER_ICON,
++                                 "icon-size", UCA_ICON_RENDER_SIZE,
++                                 "xalign", 0.5, "yalign", 0.5,
++                                 "xpad", 0, "ypad", 0, NULL);
++    gtk_cell_layout_pack_start(GTK_CELL_LAYOUT(ch.icon_view), icon_renderer, FALSE);
++    gtk_cell_layout_set_attributes(GTK_CELL_LAYOUT(ch.icon_view), icon_renderer,
++                                   "icon", UCA_ICON_COL_NAME, NULL);
++
++    text_renderer = g_object_new(UCA_TYPE_CELL_RENDERER_LABEL, NULL);
++    g_object_set(text_renderer,
++                 "wrap-mode", PANGO_WRAP_WORD_CHAR,
++                 "wrap-width", UCA_ICON_TEXT_WIDTH,
++                 "alignment", PANGO_ALIGN_CENTER,
++                 "xalign", 0.5f,
++                 "yalign", 0.0f,
++                 NULL);
++    gtk_cell_renderer_set_fixed_size(text_renderer, UCA_ICON_TEXT_WIDTH,
++                                     UCA_ICON_TEXT_HEIGHT);
++    gtk_cell_layout_pack_start(GTK_CELL_LAYOUT(ch.icon_view), text_renderer, FALSE);
++    gtk_cell_layout_set_attributes(GTK_CELL_LAYOUT(ch.icon_view), text_renderer,
++                                   "text", UCA_ICON_COL_NAME, NULL);
++
++    g_signal_connect(ch.icon_view, "selection-changed", G_CALLBACK(uca_icon_selection_changed), &ch);
++    g_signal_connect(ch.icon_view, "item-activated", G_CALLBACK(uca_icon_item_activated), &ch);
++    gtk_container_add(GTK_CONTAINER(swin), ch.icon_view);
++    gtk_widget_show(ch.icon_view);
++
++    /* 底部：名称/文件路径输入 + Browse */
++    hbox = gtk_hbox_new(FALSE, 6);
++    gtk_box_pack_start(GTK_BOX(vbox), hbox, FALSE, FALSE, 0);
++    gtk_widget_show(hbox);
++
++    label = gtk_label_new(U_("Icon name or file:"));
++    gtk_box_pack_start(GTK_BOX(hbox), label, FALSE, FALSE, 0);
++    gtk_widget_show(label);
++
++    ch.name_entry = gtk_entry_new();
++    if (current && *current)
++        gtk_entry_set_text(GTK_ENTRY(ch.name_entry), current);
++    gtk_box_pack_start(GTK_BOX(hbox), ch.name_entry, TRUE, TRUE, 0);
++    gtk_widget_show(ch.name_entry);
++
++    btn = gtk_button_new_with_label(U_("Browse..."));
++    g_signal_connect(btn, "clicked", G_CALLBACK(uca_icon_browse_clicked), &ch);
++    gtk_box_pack_start(GTK_BOX(hbox), btn, FALSE, FALSE, 0);
++    gtk_widget_show(btn);
++
++    /* 先建全量主表（只列名字/分类），默认 All Icons，再生成可见行模型 */
++    uca_icon_fill_entries(&ch);
++    gtk_combo_box_set_active(GTK_COMBO_BOX(ch.combo), UCA_ICON_CONTEXT_ALL);
++    g_signal_connect(ch.combo, "changed", G_CALLBACK(uca_icon_context_changed), &ch);
++    g_signal_connect(ch.search_entry, "changed", G_CALLBACK(uca_icon_search_changed), &ch);
++    g_signal_connect(ch.search_entry, "icon-release", G_CALLBACK(uca_icon_search_clear), NULL);
++    uca_icon_rebuild_store(&ch);
++
++    /* 先完成显示+首轮布局（icon view 算出 item 尺寸）再选中当前图标，
++     * 避免未布局时 scroll_to_path 创建 GtkTreeRowReference（见 select_name 注释）。 */
++    gtk_widget_show_all(ch.dialog);
++    while (gtk_events_pending())
++        gtk_main_iteration();
++    uca_icon_select_name(&ch, current);
++
++    if (gtk_dialog_run(GTK_DIALOG(ch.dialog)) == GTK_RESPONSE_OK)
++    {
++        const gchar *text = gtk_entry_get_text(GTK_ENTRY(ch.name_entry));
++        if (text && *text)
++            result = g_strdup(text);
++    }
++    gtk_widget_destroy(ch.dialog);
++    if (ch.store)
++        g_object_unref(ch.store);
++    if (ch.entries)
++        g_ptr_array_free(ch.entries, TRUE);
++    g_free(ch.search_norm);
++    return result;
++}
+diff --git a/src/uca-menu.c b/src/uca-menu.c
+new file mode 100644
+index 0000000..f38f98e
+--- /dev/null
++++ b/src/uca-menu.c
+@@ -0,0 +1,252 @@
++/* uca-menu.c - menu injection for UCA items into existing libfm placeholders */
++#include "uca.h"
++#include "main-win.h"
++#include <string.h>
++
++typedef struct {
++    const UcaItem *item;
++    FmFileInfoList *files;
++    gboolean folder_action;
++    GtkWindow *window;
++} UcaActionData;
++
++static void uca_action_data_free(gpointer data, GClosure *closure)
++{
++    UcaActionData *d = data;
++    if (!d)
++        return;
++    if (d->files)
++        fm_file_info_list_unref(d->files);
++    g_free(d);
++}
++
++static void uca_action_activate(GtkAction *action, gpointer user_data)
++{
++    UcaActionData *d = user_data;
++    if (d && d->item)
++        uca_run_item(d->item, d->files, d->folder_action, d->window);
++}
++
++GIcon *uca_icon_from_name(const gchar *icon_name)
++{
++    if (!icon_name || !*icon_name)
++        return NULL;
++    if (g_path_is_absolute(icon_name))
++    {
++        GFile *gf = g_file_new_for_path(icon_name);
++        GIcon *icon = g_file_icon_new(gf);
++        g_object_unref(gf);
++        return icon;
++    }
++    return g_icon_new_for_string(icon_name, NULL);
++}
++
++GdkPixbuf *uca_icon_load_pixbuf(const gchar *icon_name, gint size)
++{
++    if (!icon_name || !*icon_name)
++        return NULL;
++    if (g_path_is_absolute(icon_name))
++        return gdk_pixbuf_new_from_file_at_size(icon_name, size, size, NULL);
++    return gtk_icon_theme_load_icon(gtk_icon_theme_get_default(), icon_name, size, 0, NULL);
++}
++
++static GtkAction *uca_create_action(const gchar *act_name, const UcaItem *item,
++                                    FmFileInfoList *files, gboolean folder_action,
++                                    GtkWindow *window)
++{
++    GtkAction *action;
++    UcaActionData *d;
++    GIcon *gicon;
++
++    action = gtk_action_new(act_name, item->name ? item->name : "",
++                            item->description ? item->description : NULL, NULL);
++    gicon = uca_icon_from_name(item->icon_name);
++    if (gicon)
++    {
++        gtk_action_set_gicon(action, gicon);
++        g_object_unref(gicon);
++    }
++    d = g_new0(UcaActionData, 1);
++    d->item = item;
++    d->files = files ? fm_file_info_list_ref(files) : NULL;
++    d->folder_action = folder_action;
++    d->window = window;
++    g_signal_connect_data(G_OBJECT(action), "activate",
++                          G_CALLBACK(uca_action_activate), d,
++                          (GClosureNotify)uca_action_data_free, 0);
++    return action;
++}
++
++static gchar *uca_action_name(guint index)
++{
++    return g_strdup_printf("UcaAction_%u", index);
++}
++
++/* inject matched items into placeholder of a popup UI manager */
++static gboolean uca_inject_popup(GtkUIManager *ui, GtkActionGroup *act_grp,
++                                 FmFileInfoList *files, gboolean folder_action,
++                                 GtkWindow *window, const gchar *placeholder)
++{
++    GList *matched, *l;
++    GString *xml;
++    GError *err = NULL;
++    guint idx = 0;
++
++    if (!ui || !act_grp || !files)
++        return FALSE;
++    matched = uca_match_items(files);
++    if (!matched)
++        return FALSE;
++
++    xml = g_string_new(NULL);
++    g_string_append_printf(xml, "<popup><placeholder name='%s'>", placeholder);
++    for (l = matched; l; l = l->next, idx++)
++    {
++        UcaItem *item = l->data;
++        gchar *act_name = uca_action_name(idx);
++        GtkAction *action = uca_create_action(act_name, item, files,
++                                              folder_action, window);
++        gtk_action_group_add_action(act_grp, action);
++        g_object_unref(action);
++        g_string_append_printf(xml, "<menuitem action='%s'/>", act_name);
++        g_free(act_name);
++    }
++    g_string_append(xml, "</placeholder></popup>");
++
++    if (!gtk_ui_manager_add_ui_from_string(ui, xml->str, xml->len, &err))
++    {
++        g_warning("uca: failed to inject menu items: %s", err ? err->message : "?");
++        if (err)
++            g_error_free(err);
++    }
++    g_string_free(xml, TRUE);
++    g_list_free(matched);
++    return TRUE;
++}
++
++void uca_menu_add_file_items(GtkUIManager *ui, GtkActionGroup *act_grp,
++                             FmFileInfoList *files, GtkWindow *window)
++{
++    uca_inject_popup(ui, act_grp, files, FALSE, window, "ph3");
++}
++
++void uca_menu_add_folder_items(GtkUIManager *ui, GtkActionGroup *act_grp,
++                               FmFileInfo *folder_info, GtkWindow *window)
++{
++    FmFileInfoList *files;
++    if (!folder_info)
++        return;
++    files = fm_file_info_list_new();
++    fm_file_info_list_push_tail(files, folder_info);
++    uca_inject_popup(ui, act_grp, files, TRUE, window, "CustomFolderOps");
++    fm_file_info_list_unref(files);
++}
++
++void uca_menu_add_sidepane_items(GtkUIManager *ui, GtkActionGroup *act_grp,
++                                 FmFileInfo *folder_info, GtkWindow *window)
++{
++    FmFileInfoList *files;
++    if (!folder_info)
++        return;
++    files = fm_file_info_list_new();
++    fm_file_info_list_push_tail(files, folder_info);
++    uca_inject_popup(ui, act_grp, files, TRUE, window, "ph1");
++    fm_file_info_list_unref(files);
++}
++
++/* FmFolderViewUpdatePopup callback for blank-area (folder) menus */
++void uca_folder_popup_update(FmFolderView *fv, GtkWindow *window,
++                             GtkUIManager *ui, GtkActionGroup *act_grp,
++                             FmFileInfoList *files)
++{
++    FmFileInfo *cwd;
++    if (!fv)
++        return;
++    cwd = fm_folder_view_get_cwd_info(fv);
++    if (cwd)
++        uca_menu_add_folder_items(ui, act_grp, cwd, window);
++}
++
++/* ------------------------------------------------------------------ */
++/* Main window File menu (dynamic)                                     */
++/* ------------------------------------------------------------------ */
++
++void uca_mainwin_update_menu(FmMainWin *win)
++{
++    FmFileInfoList *files = NULL;
++    gboolean folder_action = FALSE;
++    GList *matched, *l;
++    guint idx = 0;
++
++    if (!win || !win->ui)
++        return;
++
++    if (win->uca_merge_id)
++    {
++        gtk_ui_manager_remove_ui(win->ui, win->uca_merge_id);
++        win->uca_merge_id = 0;
++    }
++    if (win->uca_actions)
++    {
++        gtk_ui_manager_remove_action_group(win->ui, win->uca_actions);
++        g_object_unref(win->uca_actions);
++        win->uca_actions = NULL;
++    }
++
++    if (win->folder_view)
++    {
++        files = fm_folder_view_dup_selected_files(win->folder_view);
++        if (!files || fm_file_info_list_is_empty(files))
++        {
++            if (files)
++            {
++                fm_file_info_list_unref(files);
++                files = NULL;
++            }
++            {
++                FmFileInfo *cwd = fm_folder_view_get_cwd_info(win->folder_view);
++                if (cwd)
++                {
++                    files = fm_file_info_list_new();
++                    fm_file_info_list_push_tail(files, cwd);
++                    folder_action = TRUE;
++                }
++            }
++        }
++    }
++    if (!files)
++    {
++        gtk_ui_manager_ensure_update(win->ui);
++        return;
++    }
++
++    matched = uca_match_items(files);
++    if (!matched)
++    {
++        fm_file_info_list_unref(files);
++        gtk_ui_manager_ensure_update(win->ui);
++        return;
++    }
++
++    win->uca_actions = gtk_action_group_new("UcaMain");
++    gtk_ui_manager_insert_action_group(win->ui, win->uca_actions, 0);
++    win->uca_merge_id = gtk_ui_manager_new_merge_id(win->ui);
++
++    for (l = matched; l; l = l->next, idx++)
++    {
++        UcaItem *item = l->data;
++        gchar *act_name = uca_action_name(idx);
++        GtkAction *action = uca_create_action(act_name, item, files,
++                                              folder_action, GTK_WINDOW(win));
++        gtk_action_group_add_action(win->uca_actions, action);
++        g_object_unref(action);
++        gtk_ui_manager_add_ui(win->ui, win->uca_merge_id,
++                              "/menubar/FileMenu/UcaCategory",
++                              act_name, act_name,
++                              GTK_UI_MANAGER_MENUITEM, FALSE);
++        g_free(act_name);
++    }
++    g_list_free(matched);
++    fm_file_info_list_unref(files);
++    gtk_ui_manager_ensure_update(win->ui);
++}
+diff --git a/src/uca-model.c b/src/uca-model.c
+new file mode 100644
+index 0000000..4bba475
+--- /dev/null
++++ b/src/uca-model.c
+@@ -0,0 +1,920 @@
++/* uca-model.c - uca.xml load/save, matching and command execution */
++#include "uca.h"
++#include <string.h>
++#include <errno.h>
++#include <glib/gstdio.h>
++#include <glib/gi18n.h>
++
++static GPtrArray *uca_items = NULL;      /* UcaItem* */
++static gchar     *uca_loaded_path = NULL;
++
++static void uca_item_clear(UcaItem *item)
++{
++    g_free(item->name);
++    g_free(item->description);
++    g_free(item->icon_name);
++    g_free(item->command);
++    g_free(item->unique_id);
++    g_free(item->patterns_str);
++    g_strfreev(item->patterns);
++    memset(item, 0, sizeof(*item));
++}
++
++UcaItem *uca_item_new(void)
++{
++    return g_new0(UcaItem, 1);
++}
++
++void uca_item_free(UcaItem *item)
++{
++    if (!item)
++        return;
++    uca_item_clear(item);
++    g_free(item);
++}
++
++gchar *uca_model_get_unique_id(void)
++{
++    static guint counter = 0;
++    return g_strdup_printf("%" G_GINT64_FORMAT "-%d", g_get_real_time(), ++counter);
++}
++
++void uca_init(void)
++{
++    bindtextdomain(UCA_DOMAIN, PACKAGE_LOCALE_DIR);
++    bind_textdomain_codeset(UCA_DOMAIN, "UTF-8");
++    uca_model_reload();
++}
++
++/* ------------------------------------------------------------------ */
++/* XML parsing                                                         */
++/* ------------------------------------------------------------------ */
++
++enum {
++    UCA_PS_START = 0,
++    UCA_PS_ACTIONS,
++    UCA_PS_ACTION,
++    UCA_PS_NAME,
++    UCA_PS_DESCRIPTION,
++    UCA_PS_ICON,
++    UCA_PS_COMMAND,
++    UCA_PS_PATTERNS,
++    UCA_PS_UNIQUE_ID,
++    UCA_PS_IGNORE
++};
++
++typedef struct {
++    GArray    *stack;
++    GString   *name;
++    GString   *description;
++    GString   *icon;
++    GString   *command;
++    GString   *patterns;
++    GString   *unique_id;
++    UcaItem   *item;
++    gint       name_best;
++    gint       desc_best;
++    gboolean   name_use;
++    gboolean   desc_use;
++    gboolean   startup_notify;
++    guint      types;
++    GPtrArray *out;
++} UcaParser;
++
++static void uca_parser_push(UcaParser *p, guint state)
++{
++    g_array_append_val(p->stack, state);
++}
++
++static guint uca_parser_top(UcaParser *p)
++{
++    if (p->stack->len == 0)
++        return UCA_PS_IGNORE;
++    return g_array_index(p->stack, guint, p->stack->len - 1);
++}
++
++static const gchar *uca_attr_get(const gchar **names, const gchar **values, const gchar *key)
++{
++    guint i;
++    if (!names || !values)
++        return NULL;
++    for (i = 0; names[i] != NULL; i++)
++        if (strcmp(names[i], key) == 0)
++            return values[i];
++    return NULL;
++}
++
++static gint uca_locale_match(const gchar *lang)
++{
++    gchar **names;
++    gchar *norm;
++    gchar *p;
++    gint i, best = 0;
++
++    if (!lang || !*lang)
++        return 0;
++    norm = g_strdup(lang);
++    for (p = norm; *p; p++)
++        if (*p == '-')
++            *p = '_';
++    names = g_get_language_names();
++    for (i = 0; names && names[i]; i++)
++    {
++        if (g_ascii_strcasecmp(names[i], norm) == 0)
++        {
++            best = 3;
++            break;
++        }
++        if (strchr(norm, '_') == NULL && g_ascii_strncasecmp(names[i], norm, strlen(norm)) == 0
++            && (names[i][strlen(norm)] == '_' || names[i][strlen(norm)] == '\0') && best < 2)
++            best = 2;
++    }
++    g_free(norm);
++    return best;
++}
++
++static void uca_start_element(GMarkupParseContext *context, const gchar *element_name,
++                              const gchar **attribute_names, const gchar **attribute_values,
++                              gpointer user_data, GError **error)
++{
++    UcaParser *p = user_data;
++    guint top = uca_parser_top(p);
++
++    switch (top)
++    {
++    case UCA_PS_START:
++        if (strcmp(element_name, "actions") == 0)
++        {
++            uca_parser_push(p, UCA_PS_ACTIONS);
++            return;
++        }
++        break;
++    case UCA_PS_ACTIONS:
++        if (strcmp(element_name, "action") == 0)
++        {
++            p->item = uca_item_new();
++            p->name_best = -1;
++            p->desc_best = -1;
++            p->name_use = FALSE;
++            p->desc_use = FALSE;
++            p->startup_notify = FALSE;
++            p->types = 0;
++            g_string_truncate(p->name, 0);
++            g_string_truncate(p->description, 0);
++            g_string_truncate(p->icon, 0);
++            g_string_truncate(p->command, 0);
++            g_string_truncate(p->patterns, 0);
++            g_string_truncate(p->unique_id, 0);
++            uca_parser_push(p, UCA_PS_ACTION);
++            return;
++        }
++        break;
++    case UCA_PS_ACTION:
++        if (strcmp(element_name, "name") == 0 || strcmp(element_name, "_name") == 0)
++        {
++            const gchar *lang = uca_attr_get(attribute_names, attribute_values, "xml:lang");
++            gint q = (lang == NULL) ? 1 : uca_locale_match(lang);
++            p->name_use = (q > p->name_best);
++            if (p->name_use)
++            {
++                p->name_best = q;
++                g_string_truncate(p->name, 0);
++            }
++            uca_parser_push(p, UCA_PS_NAME);
++            return;
++        }
++        if (strcmp(element_name, "description") == 0 || strcmp(element_name, "_description") == 0)
++        {
++            const gchar *lang = uca_attr_get(attribute_names, attribute_values, "xml:lang");
++            gint q = (lang == NULL) ? 1 : uca_locale_match(lang);
++            p->desc_use = (q > p->desc_best);
++            if (p->desc_use)
++            {
++                p->desc_best = q;
++                g_string_truncate(p->description, 0);
++            }
++            uca_parser_push(p, UCA_PS_DESCRIPTION);
++            return;
++        }
++        if (strcmp(element_name, "icon") == 0)
++        {
++            g_string_truncate(p->icon, 0);
++            uca_parser_push(p, UCA_PS_ICON);
++            return;
++        }
++        if (strcmp(element_name, "command") == 0)
++        {
++            g_string_truncate(p->command, 0);
++            uca_parser_push(p, UCA_PS_COMMAND);
++            return;
++        }
++        if (strcmp(element_name, "patterns") == 0)
++        {
++            g_string_truncate(p->patterns, 0);
++            uca_parser_push(p, UCA_PS_PATTERNS);
++            return;
++        }
++        if (strcmp(element_name, "unique-id") == 0)
++        {
++            g_string_truncate(p->unique_id, 0);
++            uca_parser_push(p, UCA_PS_UNIQUE_ID);
++            return;
++        }
++        if (strcmp(element_name, "startup-notify") == 0)
++        {
++            p->startup_notify = TRUE;
++            uca_parser_push(p, UCA_PS_IGNORE);
++            return;
++        }
++        if (strcmp(element_name, "directories") == 0)
++        {
++            p->types |= UCA_TYPE_DIRECTORIES;
++            uca_parser_push(p, UCA_PS_IGNORE);
++            return;
++        }
++        if (strcmp(element_name, "audio-files") == 0)
++        {
++            p->types |= UCA_TYPE_AUDIO_FILES;
++            uca_parser_push(p, UCA_PS_IGNORE);
++            return;
++        }
++        if (strcmp(element_name, "image-files") == 0)
++        {
++            p->types |= UCA_TYPE_IMAGE_FILES;
++            uca_parser_push(p, UCA_PS_IGNORE);
++            return;
++        }
++        if (strcmp(element_name, "text-files") == 0)
++        {
++            p->types |= UCA_TYPE_TEXT_FILES;
++            uca_parser_push(p, UCA_PS_IGNORE);
++            return;
++        }
++        if (strcmp(element_name, "video-files") == 0)
++        {
++            p->types |= UCA_TYPE_VIDEO_FILES;
++            uca_parser_push(p, UCA_PS_IGNORE);
++            return;
++        }
++        if (strcmp(element_name, "other-files") == 0)
++        {
++            p->types |= UCA_TYPE_OTHER_FILES;
++            uca_parser_push(p, UCA_PS_IGNORE);
++            return;
++        }
++        break;
++    default:
++        break;
++    }
++    uca_parser_push(p, UCA_PS_IGNORE);
++}
++
++static void uca_text(GMarkupParseContext *context, const gchar *text, gsize text_len,
++                     gpointer user_data, GError **error)
++{
++    UcaParser *p = user_data;
++    switch (uca_parser_top(p))
++    {
++    case UCA_PS_NAME:
++        if (p->name_use)
++            g_string_append_len(p->name, text, text_len);
++        break;
++    case UCA_PS_DESCRIPTION:
++        if (p->desc_use)
++            g_string_append_len(p->description, text, text_len);
++        break;
++    case UCA_PS_ICON:
++        g_string_append_len(p->icon, text, text_len);
++        break;
++    case UCA_PS_COMMAND:
++        g_string_append_len(p->command, text, text_len);
++        break;
++    case UCA_PS_PATTERNS:
++        g_string_append_len(p->patterns, text, text_len);
++        break;
++    case UCA_PS_UNIQUE_ID:
++        g_string_append_len(p->unique_id, text, text_len);
++        break;
++    default:
++        break;
++    }
++}
++
++static void uca_finalize_item(UcaParser *p)
++{
++    UcaItem *item = p->item;
++    const gchar *pat;
++    gchar **parts;
++    gint n, m;
++
++    if (!item)
++        return;
++    p->item = NULL;
++    item->name = g_strdup(p->name->str);
++    item->description = g_strdup(p->description->str);
++    item->icon_name = g_strdup(p->icon->str);
++    item->command = g_strdup(p->command->str);
++    item->unique_id = g_strdup(p->unique_id->str);
++    item->patterns_str = g_strdup(p->patterns->str);
++    item->types = p->types;
++    item->startup_notify = p->startup_notify;
++    if (item->unique_id == NULL || item->unique_id[0] == '\0')
++    {
++        g_free(item->unique_id);
++        item->unique_id = uca_model_get_unique_id();
++    }
++    pat = (item->patterns_str && item->patterns_str[0]) ? item->patterns_str : "*";
++    parts = g_strsplit(pat, ";", -1);
++    item->patterns = g_new0(gchar *, g_strv_length(parts) + 1);
++    for (n = m = 0; parts[n] != NULL; n++)
++    {
++        gchar *s = g_strstrip(g_strdup(parts[n]));
++        if (s[0] == '\0')
++            g_free(s);
++        else
++            item->patterns[m++] = s;
++    }
++    item->patterns[m] = NULL;
++    g_strfreev(parts);
++    if (m == 0)
++    {
++        g_strfreev(item->patterns);
++        item->patterns = g_new0(gchar *, 2);
++        item->patterns[0] = g_strdup("*");
++    }
++    item->multiple_selection = (item->command != NULL &&
++        (strstr(item->command, "%F") != NULL || strstr(item->command, "%D") != NULL ||
++         strstr(item->command, "%N") != NULL || strstr(item->command, "%U") != NULL));
++    g_ptr_array_add(p->out, item);
++}
++
++static void uca_end_element(GMarkupParseContext *context, const gchar *element_name,
++                            gpointer user_data, GError **error)
++{
++    UcaParser *p = user_data;
++    guint state;
++    if (p->stack->len == 0)
++        return;
++    state = g_array_index(p->stack, guint, p->stack->len - 1);
++    g_array_set_size(p->stack, p->stack->len - 1);
++    if (state == UCA_PS_ACTION)
++        uca_finalize_item(p);
++}
++
++static const GMarkupParser uca_markup_parser = {
++    uca_start_element,
++    uca_end_element,
++    uca_text,
++    NULL,
++    NULL
++};
++
++static gboolean uca_parse_file(const gchar *filename, GPtrArray *out, GError **error)
++{
++    gchar *content = NULL;
++    gsize content_len = 0;
++    UcaParser p;
++    GMarkupParseContext *context;
++    gboolean ok;
++
++    if (!g_file_get_contents(filename, &content, &content_len, error))
++        return FALSE;
++
++    memset(&p, 0, sizeof(p));
++    p.stack = g_array_new(FALSE, FALSE, sizeof(guint));
++    p.name = g_string_new(NULL);
++    p.description = g_string_new(NULL);
++    p.icon = g_string_new(NULL);
++    p.command = g_string_new(NULL);
++    p.patterns = g_string_new(NULL);
++    p.unique_id = g_string_new(NULL);
++    p.out = out;
++    uca_parser_push(&p, UCA_PS_START);
++
++    context = g_markup_parse_context_new(&uca_markup_parser, 0, &p, NULL);
++    ok = g_markup_parse_context_parse(context, content, content_len, error)
++         && g_markup_parse_context_end_parse(context, error);
++    g_markup_parse_context_free(context);
++
++    g_string_free(p.name, TRUE);
++    g_string_free(p.description, TRUE);
++    g_string_free(p.icon, TRUE);
++    g_string_free(p.command, TRUE);
++    g_string_free(p.patterns, TRUE);
++    g_string_free(p.unique_id, TRUE);
++    g_array_free(p.stack, TRUE);
++    if (p.item)
++        uca_item_free(p.item);
++    g_free(content);
++    return ok;
++}
++
++static void uca_free_array(GPtrArray *arr)
++{
++    guint i;
++    for (i = 0; i < arr->len; i++)
++        uca_item_free(g_ptr_array_index(arr, i));
++    g_ptr_array_set_size(arr, 0);
++}
++
++void uca_model_reload(void)
++{
++    gchar *candidates[6];
++    gint i;
++    const gchar *xdg;
++
++    if (!uca_items)
++        uca_items = g_ptr_array_new();
++    uca_free_array(uca_items);
++    g_free(uca_loaded_path);
++    uca_loaded_path = NULL;
++
++    xdg = g_get_user_config_dir();
++    candidates[0] = g_build_filename(xdg, "pcmanfm", "uca.xml", NULL);
++    candidates[1] = g_build_filename(xdg, "Thunar", "uca.xml", NULL);
++    candidates[2] = g_strdup("/etc/xdg/pcmanfm/uca.xml");
++    candidates[3] = g_strdup("/etc/xdg/Thunar/uca.xml");
++    candidates[4] = g_strdup(PACKAGE_DATA_DIR "/uca.xml");
++    candidates[5] = NULL;
++
++    for (i = 0; candidates[i] != NULL; i++)
++    {
++        GPtrArray *tmp;
++        GError *err = NULL;
++        gboolean ok;
++        if (!g_file_test(candidates[i], G_FILE_TEST_IS_REGULAR))
++            continue;
++        tmp = g_ptr_array_new();
++        ok = uca_parse_file(candidates[i], tmp, &err);
++        if (ok)
++        {
++            guint j;
++            for (j = 0; j < tmp->len; j++)
++                g_ptr_array_add(uca_items, g_ptr_array_index(tmp, j));
++            g_ptr_array_free(tmp, TRUE);
++            uca_loaded_path = g_strdup(candidates[i]);
++            break;
++        }
++        if (err)
++        {
++            g_warning("uca: failed to parse %s: %s", candidates[i], err->message);
++            g_error_free(err);
++        }
++        uca_free_array(tmp);
++        g_ptr_array_free(tmp, TRUE);
++    }
++    for (i = 0; i < 5; i++)
++        g_free(candidates[i]);
++}
++
++GPtrArray *uca_model_get_items(void)
++{
++    if (!uca_items)
++        uca_items = g_ptr_array_new();
++    return uca_items;
++}
++
++void uca_model_append(UcaItem *item)
++{
++    g_ptr_array_add(uca_model_get_items(), item);
++}
++
++void uca_model_remove(guint index)
++{
++    GPtrArray *arr = uca_model_get_items();
++    if (index >= arr->len)
++        return;
++    uca_item_free(g_ptr_array_index(arr, index));
++    g_ptr_array_remove_index(arr, index);
++}
++
++void uca_model_exchange(guint a, guint b)
++{
++    GPtrArray *arr = uca_model_get_items();
++    gpointer tmp;
++    if (a >= arr->len || b >= arr->len)
++        return;
++    tmp = g_ptr_array_index(arr, a);
++    arr->pdata[a] = arr->pdata[b];
++    arr->pdata[b] = tmp;
++}
++
++/* ------------------------------------------------------------------ */
++/* Saving                                                              */
++/* ------------------------------------------------------------------ */
++
++static gchar *uca_xml_escape(const gchar *s)
++{
++    return g_markup_escape_text(s ? s : "", -1);
++}
++
++gboolean uca_model_save(GError **error)
++{
++    GPtrArray *arr = uca_model_get_items();
++    gchar *dir, *path, *tmp_path;
++    FILE *fp;
++    gint fd;
++    guint i;
++    gboolean result = FALSE;
++
++    dir = g_build_filename(g_get_user_config_dir(), "pcmanfm", NULL);
++    g_mkdir_with_parents(dir, 0755);
++    path = g_build_filename(dir, "uca.xml", NULL);
++    g_free(dir);
++
++    tmp_path = g_strconcat(path, ".XXXXXX", NULL);
++    fd = g_mkstemp(tmp_path);
++    if (fd < 0)
++    {
++        g_set_error(error, G_FILE_ERROR, g_file_error_from_errno(errno),
++                    "%s", g_strerror(errno));
++        g_free(tmp_path);
++        g_free(path);
++        return FALSE;
++    }
++    fp = fdopen(fd, "w");
++    if (!fp)
++    {
++        g_set_error(error, G_FILE_ERROR, g_file_error_from_errno(errno),
++                    "%s", g_strerror(errno));
++        g_close(fd, NULL);
++        g_unlink(tmp_path);
++        g_free(tmp_path);
++        g_free(path);
++        return FALSE;
++    }
++
++    fprintf(fp, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<actions>\n");
++    for (i = 0; i < arr->len; i++)
++    {
++        UcaItem *it = g_ptr_array_index(arr, i);
++        gchar *n = uca_xml_escape(it->name);
++        gchar *d = uca_xml_escape(it->description);
++        gchar *ic = uca_xml_escape(it->icon_name);
++        gchar *cmd = uca_xml_escape(it->command);
++        gchar *uid = uca_xml_escape(it->unique_id);
++        gchar *pats = uca_xml_escape(it->patterns_str);
++        fprintf(fp, "<action>\n");
++        fprintf(fp, "\t<icon>%s</icon>\n", ic);
++        fprintf(fp, "\t<name>%s</name>\n", n);
++        fprintf(fp, "\t<unique-id>%s</unique-id>\n", uid);
++        fprintf(fp, "\t<command>%s</command>\n", cmd);
++        fprintf(fp, "\t<description>%s</description>\n", d);
++        fprintf(fp, "\t<patterns>%s</patterns>\n", pats);
++        g_free(n); g_free(d); g_free(ic); g_free(cmd); g_free(uid); g_free(pats);
++        if (it->startup_notify)
++            fprintf(fp, "\t<startup-notify/>\n");
++        if (it->types & UCA_TYPE_DIRECTORIES)
++            fprintf(fp, "\t<directories/>\n");
++        if (it->types & UCA_TYPE_AUDIO_FILES)
++            fprintf(fp, "\t<audio-files/>\n");
++        if (it->types & UCA_TYPE_IMAGE_FILES)
++            fprintf(fp, "\t<image-files/>\n");
++        if (it->types & UCA_TYPE_OTHER_FILES)
++            fprintf(fp, "\t<other-files/>\n");
++        if (it->types & UCA_TYPE_TEXT_FILES)
++            fprintf(fp, "\t<text-files/>\n");
++        if (it->types & UCA_TYPE_VIDEO_FILES)
++            fprintf(fp, "\t<video-files/>\n");
++        fprintf(fp, "</action>\n");
++    }
++    fprintf(fp, "</actions>\n");
++    fclose(fp);
++
++    if (g_rename(tmp_path, path) < 0)
++    {
++        g_set_error(error, G_FILE_ERROR, g_file_error_from_errno(errno),
++                    "%s", g_strerror(errno));
++        g_unlink(tmp_path);
++    }
++    else
++    {
++        result = TRUE;
++        g_free(uca_loaded_path);
++        uca_loaded_path = g_strdup(path);
++    }
++    g_free(tmp_path);
++    g_free(path);
++    return result;
++}
++
++/* ------------------------------------------------------------------ */
++/* Matching                                                            */
++/* ------------------------------------------------------------------ */
++
++static guint uca_types_from_mime(const gchar *mime_type)
++{
++    if (mime_type == NULL)
++        return 0;
++    if (strcmp(mime_type, "inode/directory") == 0)
++        return UCA_TYPE_DIRECTORIES;
++    else if (strncmp(mime_type, "audio/", 6) == 0)
++        return UCA_TYPE_AUDIO_FILES;
++    else if (strncmp(mime_type, "image/", 6) == 0)
++        return UCA_TYPE_IMAGE_FILES;
++    else if (strncmp(mime_type, "text/", 5) == 0)
++        return UCA_TYPE_TEXT_FILES;
++    else if (strncmp(mime_type, "video/", 6) == 0)
++        return UCA_TYPE_VIDEO_FILES;
++    else if (strncmp(mime_type, "application/", 12) == 0)
++    {
++        mime_type += 12;
++        if (strcmp(mime_type, "javascript") == 0 ||
++            strcmp(mime_type, "x-awk") == 0 ||
++            strcmp(mime_type, "x-csh") == 0 ||
++            strcmp(mime_type, "xhtml+xml") == 0 ||
++            strcmp(mime_type, "xml") == 0)
++            return UCA_TYPE_TEXT_FILES;
++        else if (strcmp(mime_type, "ogg") == 0)
++            return UCA_TYPE_AUDIO_FILES;
++    }
++    return 0;
++}
++
++gboolean uca_item_matches(const UcaItem *item, FmFileInfoList *files)
++{
++    GList *l;
++    gint n_files;
++
++    if (!item || !files)
++        return FALSE;
++    n_files = g_list_length(fm_file_info_list_peek_head_link(files));
++    if (n_files == 0)
++        return FALSE;
++    if (!item->multiple_selection && n_files > 1)
++        return FALSE;
++
++    for (l = fm_file_info_list_peek_head_link(files); l != NULL; l = l->next)
++    {
++        FmFileInfo *fi = l->data;
++        FmPath *path = fi ? fm_file_info_get_path(fi) : NULL;
++        FmMimeType *mime;
++        const gchar *mime_type;
++        const gchar *name;
++        guint types;
++        gboolean matched = FALSE;
++        gint m;
++
++        if (!fi || !path || !fm_path_is_native(path))
++            return FALSE;
++        name = fm_file_info_get_name(fi);
++        if (!name)
++            return FALSE;
++        mime = fm_file_info_get_mime_type(fi);
++        mime_type = mime ? fm_mime_type_get_type(mime) : NULL;
++        types = uca_types_from_mime(mime_type);
++        if (types == 0)
++            types = UCA_TYPE_OTHER_FILES;
++        if ((types & item->types) == 0)
++            return FALSE;
++        for (m = 0; item->patterns != NULL && item->patterns[m] != NULL; m++)
++        {
++            if (g_pattern_match_simple(item->patterns[m], name))
++            {
++                matched = TRUE;
++                break;
++            }
++        }
++        if (!matched)
++            return FALSE;
++    }
++    return TRUE;
++}
++
++GList *uca_match_items(FmFileInfoList *files)
++{
++    GPtrArray *arr = uca_model_get_items();
++    GList *res = NULL;
++    guint i;
++
++    if (!files)
++        return NULL;
++    for (i = 0; i < arr->len; i++)
++    {
++        UcaItem *it = g_ptr_array_index(arr, i);
++        if (uca_item_matches(it, files))
++            res = g_list_append(res, it);
++    }
++    return res;
++}
++
++/* ------------------------------------------------------------------ */
++/* Execution                                                           */
++/* ------------------------------------------------------------------ */
++
++static gchar *uca_build_command_line(const UcaItem *item, FmFileInfoList *files,
++                                     gboolean folder_action, gchar **workdir_out,
++                                     GError **error)
++{
++    GString *cmd;
++    const gchar *p;
++    GList *l;
++    FmFileInfo *first;
++    gchar *first_path = NULL;
++
++    if (item->command == NULL || item->command[0] == '\0')
++    {
++        g_set_error(error, G_FILE_ERROR, G_FILE_ERROR_INVAL, "%s", U_("Command not configured"));
++        return NULL;
++    }
++    first = fm_file_info_list_peek_head(files);
++    if (first)
++    {
++        FmPath *fp = fm_file_info_get_path(first);
++        first_path = fp ? fm_path_to_str(fp) : NULL;
++        if (!first_path)
++        {
++            g_set_error(error, G_FILE_ERROR, G_FILE_ERROR_INVAL,
++                        "%s", U_("Cannot handle non-local files"));
++            return NULL;
++        }
++    }
++    if (workdir_out)
++    {
++        if (!first_path)
++            *workdir_out = NULL;
++        else if (folder_action)
++            *workdir_out = g_strdup(first_path);
++        else
++            *workdir_out = g_path_get_dirname(first_path);
++    }
++
++    cmd = g_string_new(NULL);
++    for (p = item->command; *p != '\0'; p++)
++    {
++        if (p[0] == '%' && p[1] != '\0')
++        {
++            switch (*++p)
++            {
++            case 'f':
++                if (first && first_path)
++                {
++                    gchar *q = g_shell_quote(first_path);
++                    g_string_append(cmd, q);
++                    g_free(q);
++                }
++                break;
++            case 'F':
++                for (l = fm_file_info_list_peek_head_link(files); l; l = l->next)
++                {
++                    FmPath *fp = fm_file_info_get_path(l->data);
++                    gchar *path = fp ? fm_path_to_str(fp) : NULL;
++                    if (!path)
++                        break;
++                    if (l != fm_file_info_list_peek_head_link(files))
++                        g_string_append_c(cmd, ' ');
++                    {
++                        gchar *q = g_shell_quote(path);
++                        g_string_append(cmd, q);
++                        g_free(q);
++                    }
++                    g_free(path);
++                }
++                break;
++            case 'u':
++                if (first)
++                {
++                    FmPath *fp = fm_file_info_get_path(first);
++                    gchar *uri = fp ? fm_path_to_uri(fp) : NULL;
++                    if (uri)
++                    {
++                        gchar *q = g_shell_quote(uri);
++                        g_string_append(cmd, q);
++                        g_free(q);
++                        g_free(uri);
++                    }
++                }
++                break;
++            case 'U':
++                for (l = fm_file_info_list_peek_head_link(files); l; l = l->next)
++                {
++                    FmPath *fp = fm_file_info_get_path(l->data);
++                    gchar *uri = fp ? fm_path_to_uri(fp) : NULL;
++                    if (!uri)
++                        break;
++                    if (l != fm_file_info_list_peek_head_link(files))
++                        g_string_append_c(cmd, ' ');
++                    {
++                        gchar *q = g_shell_quote(uri);
++                        g_string_append(cmd, q);
++                        g_free(q);
++                    }
++                    g_free(uri);
++                }
++                break;
++            case 'd':
++                if (first_path)
++                {
++                    gchar *dn = g_path_get_dirname(first_path);
++                    gchar *q = g_shell_quote(dn);
++                    g_string_append(cmd, q);
++                    g_free(q);
++                    g_free(dn);
++                }
++                break;
++            case 'D':
++                for (l = fm_file_info_list_peek_head_link(files); l; l = l->next)
++                {
++                    FmPath *fp = fm_file_info_get_path(l->data);
++                    gchar *path = fp ? fm_path_to_str(fp) : NULL;
++                    if (!path)
++                        break;
++                    if (l != fm_file_info_list_peek_head_link(files))
++                        g_string_append_c(cmd, ' ');
++                    {
++                        gchar *dn = g_path_get_dirname(path);
++                        gchar *q = g_shell_quote(dn);
++                        g_string_append(cmd, q);
++                        g_free(q);
++                        g_free(dn);
++                    }
++                    g_free(path);
++                }
++                break;
++            case 'n':
++                if (first)
++                {
++                    const gchar *name = fm_file_info_get_name(first);
++                    if (name)
++                    {
++                        gchar *q = g_shell_quote(name);
++                        g_string_append(cmd, q);
++                        g_free(q);
++                    }
++                }
++                break;
++            case 'N':
++                for (l = fm_file_info_list_peek_head_link(files); l; l = l->next)
++                {
++                    const gchar *name = fm_file_info_get_name(l->data);
++                    if (!name)
++                        break;
++                    if (l != fm_file_info_list_peek_head_link(files))
++                        g_string_append_c(cmd, ' ');
++                    {
++                        gchar *q = g_shell_quote(name);
++                        g_string_append(cmd, q);
++                        g_free(q);
++                    }
++                }
++                break;
++            case '%':
++                g_string_append_c(cmd, '%');
++                break;
++            default:
++                break;
++            }
++        }
++        else
++        {
++            g_string_append_c(cmd, *p);
++        }
++    }
++    g_free(first_path);
++    return g_string_free(cmd, FALSE);
++}
++
++void uca_run_item(const UcaItem *item, FmFileInfoList *files,
++                  gboolean folder_action, GtkWindow *parent)
++{
++    gchar *cmdline = NULL;
++    gchar *workdir = NULL;
++    gchar *argv[4];
++    GError *error = NULL;
++    gboolean ok;
++
++    cmdline = uca_build_command_line(item, files, folder_action, &workdir, &error);
++    if (!cmdline)
++        goto fail;
++
++    argv[0] = (gchar *) "/bin/sh";
++    argv[1] = (gchar *) "-c";
++    argv[2] = cmdline;
++    argv[3] = NULL;
++    ok = g_spawn_async(workdir, argv, NULL, G_SPAWN_SEARCH_PATH,
++                       NULL, NULL, NULL, &error);
++    if (!ok)
++    {
++        g_free(cmdline);
++        goto fail;
++    }
++    g_free(cmdline);
++    g_free(workdir);
++    return;
++
++fail:
++    if (error)
++    {
++        GtkWidget *dlg = gtk_message_dialog_new(parent,
++                                GTK_DIALOG_DESTROY_WITH_PARENT | GTK_DIALOG_MODAL,
++                                GTK_MESSAGE_ERROR, GTK_BUTTONS_CLOSE,
++                                U_("Failed to launch action \"%s\"."),
++                                item->name ? item->name : "");
++        gtk_message_dialog_format_secondary_text(GTK_MESSAGE_DIALOG(dlg), "%s.", error->message);
++        gtk_dialog_run(GTK_DIALOG(dlg));
++        gtk_widget_destroy(dlg);
++        g_error_free(error);
++    }
++    g_free(cmdline);
++    g_free(workdir);
++}
+diff --git a/src/uca.h b/src/uca.h
+new file mode 100644
+index 0000000..b57eeb1
+--- /dev/null
++++ b/src/uca.h
+@@ -0,0 +1,92 @@
++/* uca.h - Custom actions (Thunar-compatible uca.xml) for pcmanfm
++ *
++ * Part of the pcmanfm build (compile/src/v-pcmanfm/uca).  Zero libfm changes:
++ * menus are extended through the existing update_popup callbacks and the
++ * placeholders already shipped by libfm (ph3, CustomFolderOps, ph1).
++ */
++#ifndef __PCMANFM_UCA_H__
++#define __PCMANFM_UCA_H__
++
++#include <gtk/gtk.h>
++#include <gdk/gdkkeysyms.h>
++#include <glib/gi18n.h>
++#include <libfm/fm-gtk.h>
++
++G_BEGIN_DECLS
++
++#define UCA_DOMAIN "pcmanfm-uca"
++#define U_(s) dgettext(UCA_DOMAIN, (s))
++
++/* Appearance condition types (bitmask, same as Thunar uca.xml) */
++enum {
++    UCA_TYPE_DIRECTORIES = 1 << 0,
++    UCA_TYPE_AUDIO_FILES = 1 << 1,
++    UCA_TYPE_IMAGE_FILES = 1 << 2,
++    UCA_TYPE_OTHER_FILES = 1 << 3,
++    UCA_TYPE_TEXT_FILES  = 1 << 4,
++    UCA_TYPE_VIDEO_FILES = 1 << 5,
++};
++
++typedef struct _UcaItem UcaItem;
++
++struct _UcaItem
++{
++    gchar   *name;
++    gchar   *description;
++    gchar   *icon_name;
++    gchar   *command;
++    gchar   *unique_id;
++    gchar   *patterns_str;
++    gchar  **patterns;
++    guint    types;
++    gboolean startup_notify;
++    gboolean multiple_selection;
++};
++
++/* model (global singleton, loaded from XDG config / system default) */
++void       uca_init(void);
++void       uca_model_reload(void);
++GPtrArray *uca_model_get_items(void);
++void       uca_model_append(UcaItem *item);
++void       uca_model_remove(guint index);
++void       uca_model_exchange(guint a, guint b);
++gboolean   uca_model_save(GError **error);
++gchar     *uca_model_get_unique_id(void);
++
++/* item helpers */
++UcaItem   *uca_item_new(void);
++void       uca_item_free(UcaItem *item);
++
++/* matching / running */
++gboolean   uca_item_matches(const UcaItem *item, FmFileInfoList *files);
++GList     *uca_match_items(FmFileInfoList *files);
++void       uca_run_item(const UcaItem *item, FmFileInfoList *files,
++                        gboolean folder_action, GtkWindow *parent);
++
++/* menu injection (existing libfm placeholders) */
++void       uca_menu_add_file_items(GtkUIManager *ui, GtkActionGroup *act_grp,
++                                   FmFileInfoList *files, GtkWindow *window);
++void       uca_menu_add_folder_items(GtkUIManager *ui, GtkActionGroup *act_grp,
++                                     FmFileInfo *folder_info, GtkWindow *window);
++void       uca_menu_add_sidepane_items(GtkUIManager *ui, GtkActionGroup *act_grp,
++                                       FmFileInfo *folder_info, GtkWindow *window);
++
++/* folder (blank area) popup updater: pass to fm_folder_view_add_popup() */
++void       uca_folder_popup_update(FmFolderView *fv, GtkWindow *window,
++                                   GtkUIManager *ui, GtkActionGroup *act_grp,
++                                   FmFileInfoList *files);
++
++/* main window File menu (dynamic, driven by selection / cwd) */
++struct _FmMainWin;
++void       uca_mainwin_update_menu(struct _FmMainWin *win);
++
++/* UI */
++void       uca_show_chooser(GtkWindow *parent);
++GIcon     *uca_icon_from_name(const gchar *icon_name);
++GdkPixbuf *uca_icon_load_pixbuf(const gchar *icon_name, gint size);
++gboolean   uca_show_editor(GtkWindow *parent, UcaItem *item);
++gchar     *uca_icon_chooser_run(GtkWindow *parent, const gchar *current);
++
++G_END_DECLS
++
++#endif /* __PCMANFM_UCA_H__ */
