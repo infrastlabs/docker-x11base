@@ -7,12 +7,41 @@ source /src/common.sh
 # 产物（全静态，xx-clang，musl）:
 #   librime 1.9.0        -> /usr/local/static/deps/lib/librime.a + share/rime-data
 #   ibus 1.5.35          -> /usr/local/static/ibus/{bin,libexec,lib,include,share}
-#                           (bin/ibus-daemon ibus-setup; libexec/ibus-x11 ibus-engine-simple;
-#                            lib/libibus-1.0.a; client/gtk2/.libs/im_ibus_la-*.o 供 u-gtk A2 合并)
+#                           (bin/ibus-daemon ibus-setup; libexec/ibus-x11 ibus-memconf;
+#                            lib/libibus-1.0.a; client/gtk2/im_ibus_la-*.o 供 u-gtk A2 合并)
+#                           注: engine-simple/vala 绑定/gtk3 portal 需 GIR(--disable-introspection 下不可建)，已裁剪
 #   panel (方案 B, 自定义) -> /usr/local/static/ibus/libexec/ibus-panel
 #   ibus-rime 1.6.1      -> /usr/local/static/ibus-rime/libexec/ibus-rime/ibus-engine-rime
 # 依赖: x-dbus(静态 dbus/dbus-glib), u-gtk 基座 libgtk(供 panel 链), librime 数据。
 # A2(把 ibus im 模块静态注册进 libgtk)由 u-gtk/build.sh 的 gtk_ibus_a2() 负责，本脚本只出 ibus 侧。
+
+# ---- cross 编译支持（2026-12-18 参照 u-misc/w-tint2 方案二；native 零影响）----
+# xx_cross_init 由 common.sh 末尾自动调用：is-cross 时导出 XX_CROSS_FILE/XX_SYSROOT/XX_TRIPLE/XX_MARCH。
+#   ROOT="": native → 所有路径原样(/usr/local/static、/usr/lib)；cross → ROOT=$XX_SYSROOT，读写落 sysroot。
+#   PREFIX/CMAKE_INSTALL_PREFIX/RIME_DATA_DIR 保持目标运行时路径(/usr/local/static)，install 用 DESTDIR=$XX_SYSROOT。
+#   apk 一律改 xx-apk(同一行: native root=/、cross root=sysroot)；pkg-config 走 sysroot(LIBDIR+SYSROOT_DIR)。
+ROOT="${XX_SYSROOT:-}"
+CROSS_HOST=""; XX_DESTDIR=""; CMAKE_CROSS=""
+if [ -n "$XX_CROSS_FILE" ]; then
+  CROSS_HOST="--host=$(xx-info triple)"
+  XX_DESTDIR="DESTDIR=$XX_SYSROOT"
+  CMAKE_CROSS="-DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=$XX_MARCH"
+  export CC=xx-clang CXX=xx-clang++
+  export PKG_CONFIG=/usr/bin/pkg-config
+  export PKG_CONFIG_LIBDIR="$XX_SYSROOT/usr/local/static/deps/lib/pkgconfig:$XX_SYSROOT/usr/local/static/ibus/lib/pkgconfig:$XX_SYSROOT/usr/local/static/dbus/lib/pkgconfig:$XX_SYSROOT/usr/local/lib/pkgconfig:$XX_SYSROOT/usr/lib/pkgconfig:$XX_SYSROOT/usr/share/pkgconfig"
+  export PKG_CONFIG_SYSROOT_DIR="$XX_SYSROOT"
+  unset PKG_CONFIG_PATH
+  log "v-ibus: CROSS ($XX_TRIPLE, sysroot=$XX_SYSROOT)"
+fi
+
+# 2026-12-18: libtool 的 postdeps 会显式注入 -lgcc_s(autoconf 探测 gcc 默认库时捕获)，
+#   而 Alpine 的 gcc 运行时只有 libgcc_s.so(动态)、无 libgcc_s.a → 静态链报 "cannot find -lgcc_s"。
+#   静态 unwinder 符号在 libgcc_eh.a 里，复制为 libgcc_s.a 放 gcc 库目录(编译器默认搜索路径)即可。
+#   native/cross 通用(手工直链 daemon/memconf 的 -lgcc_s 也依赖它)。
+_GCCDIR=$(dirname "$(xx-clang -print-file-name=libgcc_eh.a 2>/dev/null)")
+if [ -n "$_GCCDIR" ] && [ -f "$_GCCDIR/libgcc_eh.a" ] && [ ! -f "$_GCCDIR/libgcc_s.a" ]; then
+  cp -f "$_GCCDIR/libgcc_eh.a" "$_GCCDIR/libgcc_s.a" && log "补 libgcc_s.a(=$_GCCDIR/libgcc_eh.a 复制，静态 -lgcc_s 用)"
+fi
 
 # ---- librime 依赖（源码构建到 /usr/local/static/deps）----
 # librime 需要 glog/leveldb/yaml-cpp/marisa/opencc 静态库 + Boost(apk boost1.77-static)。
@@ -30,10 +59,10 @@ function deps_glog(){
     -DCMAKE_INSTALL_PREFIX=/usr/local/static/deps \
     -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTING=OFF \
     -DCMAKE_C_COMPILER=xx-clang -DCMAKE_CXX_COMPILER=xx-clang++ \
-    ..
+    $CMAKE_CROSS ..
   make -j$(nproc)
-  make install
-  [ -f /usr/local/static/deps/lib/libglog.a ] || { log "libglog.a MISSING"; exit 1; }
+  make install $XX_DESTDIR
+  [ -f $ROOT/usr/local/static/deps/lib/libglog.a ] || { log "libglog.a MISSING"; exit 1; }
 }
 
 function deps_leveldb(){
@@ -42,13 +71,20 @@ function deps_leveldb(){
     gitclone $GITHUB/google/leveldb $SRCROOT/leveldb-1.20 --branch=v1.20
   fi
   cd $SRCROOT/leveldb-1.20
+  # 2026-12-18 cross: build_detect_platform 的 SSE 探测用 `int main(){}` + -msse4.2，aarch64 的 xx-clang
+  #   对 -msse4.2 只警告不报错(rc=0) → 误判支持 SSE → 编 port_posix_sse.cc 用 x86 intrinsic 失败。
+  #   改探测为真实 SSE intrinsic（aarch64 编译必失败→不启用 SSE；native x86 仍成功→行为不变）。幂等。
+  if ! grep -q "_mm_crc32_u8(0,0)" build_detect_platform 2>/dev/null; then
+    sed -i 's|^      int main() {}$|      #include <nmmintrin.h>\n      int main(){return _mm_crc32_u8(0,0);}|' build_detect_platform
+    rm -f build_config.mk
+  fi
   log "Make leveldb (static archive, xx-clang++)..."
   # 仅构建静态归档 out-static/libleveldb.a；默认 all 会链共享库+db_bench，被容器全局 -static LDFLAGS 打断
   make out-static/libleveldb.a CC=xx-clang CXX=xx-clang++ OPT="-O2 -DNDEBUG"
-  mkdir -p /usr/local/static/deps/lib /usr/local/static/deps/include/leveldb
-  cp out-static/libleveldb.a /usr/local/static/deps/lib/
-  cp include/leveldb/*.h /usr/local/static/deps/include/leveldb/
-  [ -f /usr/local/static/deps/lib/libleveldb.a ] || { log "libleveldb.a MISSING"; exit 1; }
+  mkdir -p $ROOT/usr/local/static/deps/lib $ROOT/usr/local/static/deps/include/leveldb
+  cp out-static/libleveldb.a $ROOT/usr/local/static/deps/lib/
+  cp include/leveldb/*.h $ROOT/usr/local/static/deps/include/leveldb/
+  [ -f $ROOT/usr/local/static/deps/lib/libleveldb.a ] || { log "libleveldb.a MISSING"; exit 1; }
 }
 
 function deps_yaml(){
@@ -63,10 +99,10 @@ function deps_yaml(){
     -DCMAKE_INSTALL_PREFIX=/usr/local/static/deps \
     -DYAML_CPP_BUILD_CONTRIB=OFF -DYAML_CPP_BUILD_TESTS=OFF -DYAML_CPP_BUILD_TOOLS=OFF \
     -DCMAKE_CXX_COMPILER=xx-clang++ \
-    ..
+    $CMAKE_CROSS ..
   make -j$(nproc)
-  make install
-  [ -f /usr/local/static/deps/lib/libyaml-cpp.a ] || { log "libyaml-cpp.a MISSING"; exit 1; }
+  make install $XX_DESTDIR
+  [ -f $ROOT/usr/local/static/deps/lib/libyaml-cpp.a ] || { log "libyaml-cpp.a MISSING"; exit 1; }
 }
 
 function deps_marisa(){
@@ -77,10 +113,10 @@ function deps_marisa(){
   cd $SRCROOT/marisa-trie-0.2.6
   log "Autoreconf + configure marisa..."
   autoreconf -i || true
-  ./configure CC=xx-clang --prefix=/usr/local/static/deps
+  ./configure CC=xx-clang --prefix=/usr/local/static/deps $CROSS_HOST
   make -j$(nproc)
-  make install
-  [ -f /usr/local/static/deps/lib/libmarisa.a ] || { log "libmarisa.a MISSING"; exit 1; }
+  make install $XX_DESTDIR
+  [ -f $ROOT/usr/local/static/deps/lib/libmarisa.a ] || { log "libmarisa.a MISSING"; exit 1; }
 }
 
 function deps_opencc(){
@@ -91,19 +127,40 @@ function deps_opencc(){
   cd $SRCROOT/OpenCC-ver.1.1.9
   log "CMake OpenCC (static, 内含 marisa)..."
   mkdir -p build && cd build
+  # 2026-12-18 cross: OpenCC 构建期要运行 opencc_dict(aarch64 二进制)生成 .ocd2 词典，x64 宿主跑不了
+  #   (Error 127)。cross 时加 CMAKE_CROSSCOMPILING_EMULATOR=qemu-aarch64 -L <sysroot> 让其经 qemu 执行。
+  #   qemu-aarch64 由 deps() 里 native apk 装(宿主工具)。native 时不设 emulator(CMake 直接跑本机二进制)。
+  local OPENCC_EMU=""
+  if [ -n "$XX_CROSS_FILE" ]; then
+    OPENCC_EMU="-DCMAKE_CROSSCOMPILING_EMULATOR=/usr/bin/qemu-${XX_MARCH};-L;$XX_SYSROOT"
+  fi
   cmake -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX=/usr/local/static/deps \
     -DBUILD_DOCUMENTATION=OFF -DBUILD_SHARED_LIBS=OFF \
     -DCMAKE_CXX_COMPILER=xx-clang++ \
-    ..
+    "$OPENCC_EMU" \
+    $CMAKE_CROSS ..
   make -j$(nproc)
-  make install
-  [ -f /usr/local/static/deps/lib/libopencc.a ] || { log "libopencc.a MISSING"; exit 1; }
+  make install $XX_DESTDIR
+  [ -f $ROOT/usr/local/static/deps/lib/libopencc.a ] || { log "libopencc.a MISSING"; exit 1; }
 }
 
 function deps(){
   # Boost 静态库为 librime 所需（filesystem/regex/system），apk boost1.77-static 已装
-  apk info -e boost1.77-static >/dev/null 2>&1 || apk add boost1.77-static
+  # boost1.77-static(librime 需要) + iso-codes/-dev(ibus configure 无条件必需, ibusA L230)。
+  # xx-apk 同一行兼容 native(root=/)与 cross(root=sysroot)。
+  # boost: boost1.77-static 提供 .a(filesystem/regex/system)；boost-dev 提供头文件(Boost_INCLUDE_DIR,
+  #   librime cmake find_package(Boost) 需要, ibusA L282「头文件需装 boost-dev」)。缺一 cmake 即报
+  #   "Could NOT find Boost (missing: Boost_INCLUDE_DIR ...)"。
+  xx-apk info -e boost1.77-static >/dev/null 2>&1 || xx-apk add boost1.77-static
+  xx-apk info -e boost-dev >/dev/null 2>&1 || xx-apk add boost-dev
+  xx-apk info -e iso-codes-dev >/dev/null 2>&1 || xx-apk add iso-codes iso-codes-dev
+  # cross: OpenCC 构建期要运行 aarch64 opencc_dict 生成词典 → 装 qemu-user 在 x64 宿主模拟执行。
+  #   qemu 是「宿主工具」(要跑在 build 机 x64 上)，必须用 native apk(装根文件系统)，不能用 xx-apk
+  #   (xx-apk cross 会把包装进 sysroot=aarch64 版，x64 宿主无法执行)。
+  if [ -n "$XX_CROSS_FILE" ]; then
+    apk info -e qemu-${XX_MARCH} >/dev/null 2>&1 || apk add qemu-${XX_MARCH}
+  fi
   deps_glog
   deps_leveldb
   deps_yaml
@@ -113,6 +170,14 @@ function deps(){
 
 # ---- librime 1.9.0（rime 引擎核心，C++；含 rime-data）----
 function librime(){
+  # 2026-12-18 cross: cmake find_package(Boost) 在 cross 下不搜 sysroot → 需 CMAKE_FIND_ROOT_PATH=sysroot
+  #   + BOOST_ROOT(syroot/usr) + Boost_NO_SYSTEM_PATHS。native 留空(直接找根文件系统 /usr)。
+  local CMAKE_LIBRIME_EXTRA=""
+  if [ -n "$XX_CROSS_FILE" ]; then
+    # CMAKE_FIND_ROOT_PATH 会让 cmake 在 sysroot 找到 aarch64 的 ar/ranlib（x64 宿主无法执行 →
+    #   "Exec format error"），须显式指定宿主 x64 的 ar/ranlib。
+    CMAKE_LIBRIME_EXTRA="-DCMAKE_FIND_ROOT_PATH=$XX_SYSROOT -DBOOST_ROOT=$XX_SYSROOT/usr -DBoost_NO_SYSTEM_PATHS=ON -DCMAKE_AR=/usr/bin/ar -DCMAKE_RANLIB=/usr/bin/ranlib"
+  fi
   log "Downloading librime 1.9.0..."
   if [ ! -d $SRCROOT/librime-1.9.0 ]; then
     gitclone $GITHUB/rime/librime $SRCROOT/librime-1.9.0 --branch=1.9.0
@@ -126,13 +191,14 @@ function librime(){
     -DBUILD_TEST=OFF -DENABLE_ASAN=OFF -DENABLE_LOGGING=ON \
     -DENABLE_THREADING=ON -DENABLE_EXTERNAL_PLUGINS=OFF \
     -DBUILD_STATIC=ON -DBUILD_SHARED_LIBS=OFF \
-    -DCMAKE_PREFIX_PATH=/usr/local/static/deps \
+    -DCMAKE_PREFIX_PATH=$ROOT/usr/local/static/deps \
     -DCMAKE_C_COMPILER=xx-clang -DCMAKE_CXX_COMPILER=xx-clang++ \
-    ..
+    $CMAKE_LIBRIME_EXTRA \
+    $CMAKE_CROSS ..
   make -j$(nproc)
-  make install
-  [ -f /usr/local/static/deps/lib/librime.a ] || { log "librime.a MISSING"; exit 1; }
-  log "librime done: $(ls -la /usr/local/static/deps/lib/librime.a | awk '{print $5}') bytes"
+  make install $XX_DESTDIR
+  [ -f $ROOT/usr/local/static/deps/lib/librime.a ] || { log "librime.a MISSING"; exit 1; }
+  log "librime done: $(ls -la $ROOT/usr/local/static/deps/lib/librime.a | awk '{print $5}') bytes"
 }
 
 # ---- ibus 1.5.35（daemon + libibus + gtk2 im 模块）----
@@ -163,14 +229,17 @@ function ibus(){
   fi
   log "Configuring ibus (gtk2 开, 其余关)..."
   # gtk2 必须开(client/gtk2 出 A2 用 im_ibus_la-*.o); gtk3/4/wayland/emoji-dict/unicode-dict 关。
-  export PKG_CONFIG_PATH="/usr/local/static/dbus/lib/pkgconfig:/usr/local/lib/pkgconfig"
+  # --disable-dconf 时配置服务只能由 memconf(内存后端)提供 → --enable-memconf，否则 daemon 无 IBusConfigService。
+  export PKG_CONFIG_PATH="$ROOT/usr/local/static/dbus/lib/pkgconfig:$ROOT/usr/local/lib/pkgconfig"
   # autogen.sh 默认会跑一次 ./configure --enable-gtk-doc（无 --disable-gtk3），须 NOCONFIGURE 跳过
   NOCONFIGURE=1 ./autogen.sh
   ./configure --enable-gtk2 \
     --disable-gtk3 --disable-gtk4 --disable-libnotify --disable-introspection \
     --disable-vala --disable-appindicator --disable-systemd-services --disable-dconf \
+    --enable-memconf \
     --disable-wayland --disable-emoji-dict --disable-unicode-dict --enable-xim \
-    --prefix=/usr/local/static/ibus
+    --enable-static --disable-shared --disable-tests \
+    --prefix=/usr/local/static/ibus $CROSS_HOST
   log "Compiling ibus..."
   # emoji/unicode-dict 关闭时 Makefile 仍引用 ibusemojigen.h/ibusunicodegen.h（生成规则被注释），建空占位
   [ -f src/ibusemojigen.h ] || echo '/* empty (emoji-dict disabled) */' > src/ibusemojigen.h
@@ -179,14 +248,59 @@ function ibus(){
   # 会漏静态闭包。故用与 panel 相同的已验证静态 GTK2 全链路（start-group 处理循环依赖）+ xcb 注入 LIBS。
   # ⚠️已知限制: libtool 会吞 --start-group 且静态依赖闭包不全，导致 ibus-x11 的静态链不能由 make
   #   复现（此前误判为 libgdk 缺 gdk_drag_context_*；实测 libgdk 含全部拖拽符号）。
-  #   daemon/engine-simple 可链；ibus-x11 需手工直链（见下方 x11() 函数）。
-  IBUS_LIBS="-Wl,--start-group -lXinerama -lXfixes -lXrandr -lgdk-x11-2.0 -lgtk-x11-2.0 -latk-1.0 -lgdk_pixbuf-2.0 -lrsvg-2 -lcroco-0.6 -lpangocairo-1.0 -lpangoft2-1.0 -lpango-1.0 -lfontconfig -lX11 -lxcb -lXdmcp -lXau -lXext -lXft -lfreetype -lpng -lXrender -lXcursor -lexpat -lxml2 -lz -lbz2 -llzma -lbrotlidec -lbrotlicommon -lintl -lfribidi -lharfbuzz -lgio-2.0 -lgobject-2.0 -lglib-2.0 -lpcre -lgraphite2 -lffi -lgmodule-2.0 -lgpg-error -lpixman-1 -ljpeg -luuid -lmount -lblkid -lXcomposite -lcairo -lXdamage -Wl,--end-group"
-  make -j$(nproc) LIBS="$IBUS_LIBS"
+  #   daemon/memconf 的静态链同样受 libtool 吞 group 影响 → 手工直链补齐；ibus-x11 见下方 x11() 函数。
+  # cross: 补 sysroot 库搜索路径（librsvg/croco 等装在 sysroot/usr/local/lib，子目录 make 链接需 -L 才找得到）
+  IBUS_LIBS="-L$ROOT/usr/local/lib -L$ROOT/usr/lib -Wl,--start-group -lXinerama -lXfixes -lXrandr -lgdk-x11-2.0 -lgtk-x11-2.0 -latk-1.0 -lgdk_pixbuf-2.0 -lrsvg-2 -lcroco-0.6 -lpangocairo-1.0 -lpangoft2-1.0 -lpango-1.0 -lfontconfig -lX11 -lxcb -lXdmcp -lXau -lXext -lXft -lfreetype -lpng -lXrender -lXcursor -lexpat -lxml2 -lz -lbz2 -llzma -lbrotlidec -lbrotlicommon -lintl -lfribidi -lharfbuzz -lgio-2.0 -lgobject-2.0 -lglib-2.0 -lpcre -lgraphite2 -lffi -lgmodule-2.0 -lgpg-error -lpixman-1 -ljpeg -luuid -lmount -lblkid -lXcomposite -lcairo -lXdamage -Wl,--end-group"
+  # 2026-12-18: gen-internal-compose-table 等 noinst_PROGRAMS 是「构建期宿主工具」（生成 C 源码，非产品），
+  #   被容器全局 -static LDFLAGS 波及 → 静态链缺 glib 传递闭包(g_scanner/libintl/inflate)。改走动态 gcc
+  #   （Makefile 内建 CC_FOR_BUILD 机制，原被注释）。native/cross 通用：host tool 永远跑在 build 机。
+  sed -i 's|^#\$(noinst_PROGRAMS): CC=\$(CC_FOR_BUILD)|$(noinst_PROGRAMS): CC=$(CC_FOR_BUILD)|; s|^#\$(noinst_PROGRAMS): CCLD=\$(CC_FOR_BUILD)|$(noinst_PROGRAMS): CCLD=$(CC_FOR_BUILD)|; s|^#\$(noinst_PROGRAMS): CFLAGS=\$(CFLAGS_FOR_BUILD)|$(noinst_PROGRAMS): CFLAGS=$(CFLAGS_FOR_BUILD)|; s|^#\$(noinst_PROGRAMS): CPPFLAGS=\$(CPPFLAGS_FOR_BUILD)|$(noinst_PROGRAMS): CPPFLAGS=$(CPPFLAGS_FOR_BUILD)|; s|^#\$(noinst_PROGRAMS): LDFLAGS=\$(LDFLAGS_FOR_BUILD)|$(noinst_PROGRAMS): LDFLAGS=$(LDFLAGS_FOR_BUILD)|' src/Makefile
+  # 2026-12-18 cross: glib 构建期工具(glib-compile-resources/genmarshal/mkenums)在 sysroot 里是 target(aarch64)
+  #   版，x64 宿主无法执行 → 指宿主 /usr/bin 版(生成 C 源码的工具永远跑在 build 机)。native 用本机版，无需处理。
+  #   同时 _FOR_BUILD 库路径去掉 sysroot -L(host gcc 要链宿主 glib，不能链 target 库)。
+  if [ -n "$XX_CROSS_FILE" ]; then
+    local _SR="${XX_SYSROOT%/}"   # 去尾斜杠，否则 -L 模式双斜杠不匹配 Makefile 单斜杠
+    sed -i \
+      -e 's|^GLIB_COMPILE_RESOURCES = .*|GLIB_COMPILE_RESOURCES = /usr/bin/glib-compile-resources|' \
+      -e 's|^GLIB_GENMARSHAL = .*|GLIB_GENMARSHAL = /usr/bin/glib-genmarshal|' \
+      -e 's|^GLIB_MKENUMS = .*|GLIB_MKENUMS = /usr/bin/glib-mkenums|' \
+      -e "s|-L${_SR}/usr/lib ||g" -e "s|-L${_SR}/usr/local/lib ||g" \
+      src/Makefile
+  fi
+  # 去 LDFLAGS 里的 --as-needed（与 --start-group 冲突，会丢弃 -lz/-lintl/-lffi 等传递静态依赖，ibusA L242）。
+  # ⚠️用 export 而非 `make LDFLAGS=...`：命令行变量会覆盖 target-specific 的
+  #   `$(noinst_PROGRAMS): LDFLAGS=$(LDFLAGS_FOR_BUILD)`，把构建期宿主工具(gen-internal-compose-table)
+  #   也静态化→缺 glib 传递闭包失败。export 让 host tool 仍走空 LDFLAGS_FOR_BUILD(动态 host gcc)、
+  #   主库对象走静态 LDFLAGS。native/cross 通用。
+  export LDFLAGS="${LDFLAGS//--as-needed /}"
+  # 2026-12-18: Vala 侧(engine-simple 引擎 / bindings/vala 绑定 / tools 的 Vala CLI)与 gtk3 门户模块
+  #   (portal)在 --disable-introspection 下必然失败(valac 找不到 ibus-1.0.vapi / ibus-immodule-1.0.vapi)；
+  #   ibus-x11 由 x11() 手工直链、不依赖 client/x11 的 make。摘出 SUBDIRS，避免无关目标中断构建。
+  sed -i '/^[[:space:]]*bindings[[:space:]]*\\$/d; /^[[:space:]]*portal[[:space:]]*\\$/d; /^[[:space:]]*tools[[:space:]]*\\$/d' Makefile
+  sed -i 's|^ENGINE_DIR = .*|ENGINE_DIR =|' Makefile
+  sed -i 's|^X11 = .*|X11 =|' client/Makefile
+  # 静态闭包: libtool 会剥离 --start-group，bus/ibus-daemon 与 conf/memconf/ibus-memconf 的静态链
+  #   (gmodule↔glib↔pcre↔intl 循环) 无法由 make 复现 → make -k 只建对象，随后手工直链这两个程序。
+  make -k -j$(nproc) LIBS="$IBUS_LIBS" || log "ibus: make -k 有目标链接失败(预期: daemon/memconf 由手工直链补齐)"
+  log "Direct-linking ibus-daemon / ibus-memconf (single --start-group)..."
+  IBUS_DL_LIBS="-L$ROOT/usr/local/static/dbus/lib $IBUS_LIBS -ldbus-1 -lgcc_s -lgcc"
+  xx-clang $LDFLAGS -o bus/ibus-daemon bus/*.o \
+    -Wl,--start-group src/.libs/libibus-1.0.a $IBUS_DL_LIBS -Wl,--end-group \
+    || { log "IBUS-DAEMON link FAILED"; exit 1; }
+  xx-clang $LDFLAGS -o conf/memconf/ibus-memconf conf/memconf/*.o \
+    -Wl,--start-group src/.libs/libibus-1.0.a $IBUS_DL_LIBS -Wl,--end-group \
+    || { log "IBUS-MEMCONF link FAILED"; exit 1; }
   log "Installing ibus..."
-  make install
-  [ -f /usr/local/static/ibus/lib/libibus-1.0.a ] || { log "libibus-1.0.a MISSING"; exit 1; }
-  [ -f $SRCROOT/ibus/client/gtk2/.libs/im_ibus_la-ibusim.o ] || { log "ibus gtk2 im module MISSING"; exit 1; }
-  log "ibus done (libibus + daemon + gtk2 im module objects)"
+  # 手工直链产物已就位(时间戳新于 .o)，make install 不会再触发 libtool 重链
+  make -k install $XX_DESTDIR || log "ibus: make -k install 有目标失败(已由手工直链产物补齐)"
+  [ -f $ROOT/usr/local/static/ibus/lib/libibus-1.0.a ] || { log "libibus-1.0.a MISSING"; exit 1; }
+  [ -x $ROOT/usr/local/static/ibus/bin/ibus-daemon ] || { log "ibus-daemon MISSING"; exit 1; }
+  [ -x $ROOT/usr/local/static/ibus/libexec/ibus-memconf ] || { log "ibus-memconf MISSING"; exit 1; }
+  # gtk2 im 模块对象: --enable-static --disable-shared 时 libtool 把 .o 放 build 目录(非 .libs/)；
+  #   .libs/ 只剩合并的 im-ibus.a。两处都认，供 u-gtk A2 合并。
+  [ -f $SRCROOT/ibus/client/gtk2/im_ibus_la-ibusim.o ] || [ -f $SRCROOT/ibus/client/gtk2/.libs/im_ibus_la-ibusim.o ] \
+    || { log "ibus gtk2 im module MISSING"; exit 1; }
+  log "ibus done (libibus + daemon + memconf + gtk2 im module objects; engine-simple/vala/portal 按需裁剪)"
 }
 
 # ---- ibus-x11（XIM 模块，全静态直链：libtool 吞 --start-group 故绕开 make 手工链）----
@@ -201,7 +315,7 @@ function x11(){
     SRC=$SRCROOT/ibx11/ibus-1.5.35
   fi
   BUILD=$SRCROOT/ibus-x11-build
-  OUT=/usr/local/static/ibus/libexec/ibus-x11
+  OUT=$ROOT/usr/local/static/ibus/libexec/ibus-x11
   [ -f "$SRC/client/x11/main.c" ] || { log "NO ibus x11 source"; exit 1; }
   if ! grep -q "_context_update_lookup_table_cb" "$SRC/client/x11/main.c"; then
     patch -p1 -d "$SRC" < /src/v-ibus/ibus-1.5.35-main-c.patch
@@ -226,15 +340,15 @@ function x11(){
 #define VERSION "1.5.35"
 CFG
   GCFLAGS="-I$BUILD $(pkg-config --cflags gtk+-2.0) \
-    $(PKG_CONFIG_PATH=/usr/local/static/ibus/lib/pkgconfig pkg-config --cflags ibus-1.0) \
-    -I/usr/local/static/dbus/include/dbus-1.0 -I/usr/local/static/dbus/lib/dbus-1.0/include \
+    $(PKG_CONFIG_PATH=$ROOT/usr/local/static/ibus/lib/pkgconfig pkg-config --cflags ibus-1.0) \
+    -I$ROOT/usr/local/static/dbus/include/dbus-1.0 -I$ROOT/usr/local/static/dbus/lib/dbus-1.0/include \
     -DDBUS_STATIC_BUILD -I$SRC/util/IMdkit -I$SRC/src -pthread"
   cd "$SRC/client/x11"
   xx-clang -c main.c -o "$BUILD/main.o" $GCFLAGS
   xx-clang -c gdk-private.c -o "$BUILD/gdk-private.o" $GCFLAGS
   xx-clang -static -Wl,--strip-all -o "$BUILD/ibus-x11" \
     "$BUILD/main.o" "$BUILD/gdk-private.o" "$BUILD/libIMdkit.a" \
-    /usr/local/static/ibus/lib/libibus-1.0.a \
+    $ROOT/usr/local/static/ibus/lib/libibus-1.0.a \
     -Wl,--start-group -lXinerama -lXfixes -lXrandr -lgdk-x11-2.0 -lgtk-x11-2.0 -latk-1.0 \
     -lgdk_pixbuf-2.0 -lrsvg-2 -lcroco-0.6 -lpangocairo-1.0 -lpangoft2-1.0 -lpango-1.0 -lfontconfig \
     -lX11 -lxcb -lXdmcp -lXau -lXext -lXft -lfreetype -lpng -lXrender -lXcursor -lexpat -lxml2 -lz \
@@ -252,13 +366,13 @@ function setup(){
   cd /tmp
   rm -rf $SRCROOT/ibus-setup-build && mkdir -p $SRCROOT/ibus-setup-build
   GCFLAGS="$(pkg-config --cflags gtk+-2.0) \
-    $(PKG_CONFIG_PATH=/usr/local/static/ibus/lib/pkgconfig pkg-config --cflags ibus-1.0) \
-    -I/usr/local/static/dbus/include/dbus-1.0 -I/usr/local/static/dbus/lib/dbus-1.0/include \
+    $(PKG_CONFIG_PATH=$ROOT/usr/local/static/ibus/lib/pkgconfig pkg-config --cflags ibus-1.0) \
+    -I$ROOT/usr/local/static/dbus/include/dbus-1.0 -I$ROOT/usr/local/static/dbus/lib/dbus-1.0/include \
     -DDBUS_STATIC_BUILD -pthread"
   xx-clang -c /src/v-ibus/ibus-setup-gtk2.c -o $SRCROOT/ibus-setup-build/setup.o $GCFLAGS \
     || { log "SETUP compile FAILED"; exit 1; }
-  xx-clang -static -Wl,--strip-all -o /usr/local/static/ibus/bin/ibus-setup \
-    $SRCROOT/ibus-setup-build/setup.o /usr/local/static/ibus/lib/libibus-1.0.a \
+  xx-clang -static -Wl,--strip-all -o $ROOT/usr/local/static/ibus/bin/ibus-setup \
+    $SRCROOT/ibus-setup-build/setup.o $ROOT/usr/local/static/ibus/lib/libibus-1.0.a \
     -Wl,--start-group -lXinerama -lXfixes -lXrandr -lgdk-x11-2.0 -lgtk-x11-2.0 -latk-1.0 \
     -lgdk_pixbuf-2.0 -lrsvg-2 -lcroco-0.6 -lpangocairo-1.0 -lpangoft2-1.0 -lpango-1.0 -lfontconfig \
     -lX11 -lxcb -lXdmcp -lXau -lXext -lXft -lfreetype -lpng -lXrender -lXcursor -lexpat -lxml2 -lz \
@@ -266,7 +380,7 @@ function setup(){
     -lglib-2.0 -lpcre -lgraphite2 -lffi -lgmodule-2.0 -lgpg-error -lpixman-1 -ljpeg -luuid -lmount \
     -lblkid -lXcomposite -lcairo -lXdamage -Wl,--end-group \
     || { log "SETUP link FAILED"; exit 1; }
-  file /usr/local/static/ibus/bin/ibus-setup | head -1
+  file $ROOT/usr/local/static/ibus/bin/ibus-setup | head -1
 }
 
 # ---- 方案 B panel（自定义 GTK2 候选窗，静态链）----
@@ -276,14 +390,14 @@ function panel(){
   rm -rf $SRCROOT/ibus-panel-build && mkdir -p $SRCROOT/ibus-panel-build
   # CFLAGS: gtk2 + dbus 静态 + ibus 头（用安装产物 pkg-config，不依赖构建树）
   GCFLAGS="$(pkg-config --cflags gtk+-2.0) \
-    $(PKG_CONFIG_PATH=/usr/local/static/ibus/lib/pkgconfig pkg-config --cflags ibus-1.0) \
-    -I/usr/local/static/dbus/include/dbus-1.0 -I/usr/local/static/dbus/lib/dbus-1.0/include \
+    $(PKG_CONFIG_PATH=$ROOT/usr/local/static/ibus/lib/pkgconfig pkg-config --cflags ibus-1.0) \
+    -I$ROOT/usr/local/static/dbus/include/dbus-1.0 -I$ROOT/usr/local/static/dbus/lib/dbus-1.0/include \
     -DDBUS_STATIC_BUILD -pthread"
   xx-clang -c /src/v-ibus/panel-gtk2-ibus-panel.c -o $SRCROOT/ibus-panel-build/panel.o $GCFLAGS \
     || { log "PANEL compile FAILED"; exit 1; }
   # 链: libibus-1.0.a + u-gtk 静态库集（与 gtkibustest 同套路）
-  xx-clang -static -Wl,--strip-all -o /usr/local/static/ibus/libexec/ibus-panel \
-    $SRCROOT/ibus-panel-build/panel.o /usr/local/static/ibus/lib/libibus-1.0.a \
+  xx-clang -static -Wl,--strip-all -o $ROOT/usr/local/static/ibus/libexec/ibus-panel \
+    $SRCROOT/ibus-panel-build/panel.o $ROOT/usr/local/static/ibus/lib/libibus-1.0.a \
     -Wl,--start-group -lXinerama -lXfixes -lXrandr -lgdk-x11-2.0 -lgtk-x11-2.0 -latk-1.0 \
     -lgdk_pixbuf-2.0 -lrsvg-2 -lcroco-0.6 -lpangocairo-1.0 -lpangoft2-1.0 -lpango-1.0 -lfontconfig \
     -lX11 -lxcb -lXdmcp -lXau -lXext -lXft -lfreetype -lpng -lXrender -lXcursor -lexpat -lxml2 -lz \
@@ -291,7 +405,7 @@ function panel(){
     -lglib-2.0 -lpcre -lgraphite2 -lffi -lgmodule-2.0 -lgpg-error -lpixman-1 -ljpeg -luuid -lmount \
     -lblkid -lXcomposite -lcairo -lXdamage -Wl,--end-group \
     || { log "PANEL link FAILED"; exit 1; }
-  file /usr/local/static/ibus/libexec/ibus-panel | head -1
+  file $ROOT/usr/local/static/ibus/libexec/ibus-panel | head -1
 }
 
 # ---- ibus-rime 1.6.1（rime 引擎接入 ibus，静态链 librime+libibus）----
@@ -325,20 +439,20 @@ EOF
   # RIME_DEPS 引相对名 .a（link_directories 指向不存在的 lib/）→ 链接失败/漏闭包。用已验证的
   # 全 .a 绝对路径闭包替换该行，单处 --start-group 处理 boost/icu/glib 循环依赖（对应 §6.2/§6.3）。
   local STATIC_LIBS="\
-/usr/local/static/ibus/lib/libibus-1.0.a \
-/usr/local/static/deps/lib/librime.a \
+$ROOT/usr/local/static/ibus/lib/libibus-1.0.a \
+$ROOT/usr/local/static/deps/lib/librime.a \
 $STUBDIR/lib/libboost_signals.a \
-/usr/lib/libicuuc.a /usr/lib/libicui18n.a \
-/usr/lib/libboost_filesystem.a /usr/lib/libboost_locale.a /usr/lib/libboost_regex.a \
-/usr/lib/libboost_system.a /usr/lib/libboost_thread.a \
-/usr/local/static/deps/lib/libglog.a /usr/local/static/deps/lib/libgflags.a \
-/usr/local/static/deps/lib/libnotify.a /usr/local/static/deps/lib/libleveldb.a \
-/usr/local/static/deps/lib/libmarisa.a /usr/local/static/deps/lib/libopencc.a \
-/usr/local/static/deps/lib/libyaml-cpp.a \
-/usr/lib/libglib-2.0.a /usr/lib/libgobject-2.0.a /usr/lib/libgio-2.0.a \
-/usr/lib/libgdk_pixbuf-2.0.a /usr/lib/libintl.a \
-/usr/lib/libgmodule-2.0.a /usr/lib/libpcre.a /lib/libz.a /usr/lib/libmount.a \
-/usr/lib/libblkid.a /usr/lib/libffi.a \
+$ROOT/usr/lib/libicuuc.a $ROOT/usr/lib/libicui18n.a \
+$ROOT/usr/lib/libboost_filesystem.a $ROOT/usr/lib/libboost_locale.a $ROOT/usr/lib/libboost_regex.a \
+$ROOT/usr/lib/libboost_system.a $ROOT/usr/lib/libboost_thread.a \
+$ROOT/usr/local/static/deps/lib/libglog.a $ROOT/usr/local/static/deps/lib/libgflags.a \
+$ROOT/usr/local/static/deps/lib/libnotify.a $ROOT/usr/local/static/deps/lib/libleveldb.a \
+$ROOT/usr/local/static/deps/lib/libmarisa.a $ROOT/usr/local/static/deps/lib/libopencc.a \
+$ROOT/usr/local/static/deps/lib/libyaml-cpp.a \
+$ROOT/usr/lib/libglib-2.0.a $ROOT/usr/lib/libgobject-2.0.a $ROOT/usr/lib/libgio-2.0.a \
+$ROOT/usr/lib/libgdk_pixbuf-2.0.a $ROOT/usr/lib/libintl.a \
+$ROOT/usr/lib/libgmodule-2.0.a $ROOT/usr/lib/libpcre.a $ROOT/lib/libz.a $ROOT/usr/lib/libmount.a \
+$ROOT/usr/lib/libblkid.a $ROOT/usr/lib/libffi.a \
 -lm -lstdc++ -lpthread"
   if ! grep -q 'target_link_libraries(ibus-engine-rime.*--start-group' CMakeLists.txt; then
     sed -i "s|^target_link_libraries(ibus-engine-rime .*|target_link_libraries(ibus-engine-rime -Wl,--start-group ${STATIC_LIBS} -Wl,--end-group)|" CMakeLists.txt
@@ -347,26 +461,26 @@ $STUBDIR/lib/libboost_signals.a \
 
   log "CMake ibus-rime (static librime + libibus)..."
   mkdir -p build && cd build
-  export PKG_CONFIG_PATH="/usr/local/static/ibus/lib/pkgconfig:/usr/local/static/deps/lib/pkgconfig:/usr/local/static/dbus/lib/pkgconfig"
+  export PKG_CONFIG_PATH="$ROOT/usr/local/static/ibus/lib/pkgconfig:$ROOT/usr/local/static/deps/lib/pkgconfig:$ROOT/usr/local/static/dbus/lib/pkgconfig"
   # 条件1: Rime_DIR 指向 librime 安装前缀 /usr/local/static/deps 下的 cmake 包目录（RimeConfig.cmake）
   # 条件3: ICU 强制 .a（禁用动态，指定静态 .a 路径）；-static 全静态链（§6.3 LINK_FLAGS）
   cmake -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX=/usr/local/static/ibus-rime \
     -DRIME_DATA_DIR=/usr/local/static/deps/share/rime-data \
     -DBUILD_STATIC=ON \
-    -DRime_DIR=/usr/local/static/deps/share/cmake/rime \
-    -DCMAKE_PREFIX_PATH=/usr/local/static/deps \
+    -DRime_DIR=$ROOT/usr/local/static/deps/share/cmake/rime \
+    -DCMAKE_PREFIX_PATH=$ROOT/usr/local/static/deps \
     -DICU_ROOT=/usr -DICU_INCLUDE_DIR=/usr/include \
-    -DICU_UC_LIBRARY=/usr/lib/libicuuc.a \
-    -DICU_I18N_LIBRARY=/usr/lib/libicui18n.a \
-    -DICU_DATA_LIBRARY=/usr/lib/libicudata.a \
+    -DICU_UC_LIBRARY=$ROOT/usr/lib/libicuuc.a \
+    -DICU_I18N_LIBRARY=$ROOT/usr/lib/libicui18n.a \
+    -DICU_DATA_LIBRARY=$ROOT/usr/lib/libicudata.a \
     -DCMAKE_EXE_LINKER_FLAGS="-static -static-libstdc++ -static-libgcc" \
     -DCMAKE_C_COMPILER=xx-clang -DCMAKE_CXX_COMPILER=xx-clang++ \
-    ..
+    $CMAKE_CROSS ..
   make -j$(nproc)
-  make install
-  [ -f /usr/local/static/ibus-rime/libexec/ibus-rime/ibus-engine-rime ] || { log "ibus-engine-rime MISSING"; exit 1; }
-  log "ibus-rime done: $(file /usr/local/static/ibus-rime/libexec/ibus-rime/ibus-engine-rime | head -1)"
+  make install $XX_DESTDIR
+  [ -f $ROOT/usr/local/static/ibus-rime/libexec/ibus-rime/ibus-engine-rime ] || { log "ibus-engine-rime MISSING"; exit 1; }
+  log "ibus-rime done: $(file $ROOT/usr/local/static/ibus-rime/libexec/ibus-rime/ibus-engine-rime | head -1)"
 }
 
 case "$1" in
@@ -399,7 +513,7 @@ ibus_rime)
   ;;
 b_deps)
   # 依赖盘点：dbus/dbus-glib/gtk2 静态库 + cmake/git 工具
-  find /usr/lib /usr/local/static/dbus /usr/local/lib | egrep "libdbus|libgtk|libgdk|pango|libatk|libpixbuf|\.a$" | sort | head -40
+  find /usr/lib $ROOT/usr/local/static/dbus $ROOT/usr/local/lib | egrep "libdbus|libgtk|libgdk|pango|libatk|libpixbuf|\.a$" | sort | head -40
   which cmake git xx-clang xx-clang++ pkg-config patch
   ;;
 *) #compile
