@@ -24,9 +24,32 @@ THUNAR_VER=1.6.18
 SRC=$SRCROOT/xfce-build/Thunar-$THUNAR_VER
 PATCH_DIR=$(dirname "$0")
 
+# 261218: 交叉编译环境（照 v-geany geany_cross / v-pcmanfm fm_cross）。
+# is-cross 时：CROSS_HOST/XX_DESTDIR/XX_LIBS_PREFIX + pkg-config 走 sysroot；native 留空零影响。
+bulk_cross(){
+  CROSS_HOST=""; XX_DESTDIR=""; XX_LIBS_PREFIX=""
+  if [ -n "$XX_CROSS_FILE" ]; then
+    CROSS_HOST="--host=$(xx-info triple)"
+    export CC=xx-clang
+    export CXX=xx-clang++
+    export PKG_CONFIG=/usr/bin/pkg-config
+    export PKG_CONFIG_LIBDIR="$XX_SYSROOT/usr/local/lib/pkgconfig:$XX_SYSROOT/usr/lib/pkgconfig:$XX_SYSROOT/usr/share/pkgconfig"
+    export PKG_CONFIG_SYSROOT_DIR="$XX_SYSROOT"
+    unset PKG_CONFIG_PATH
+    # 交叉 configure run-test 缓存（同 v-geany）
+    export ac_cv_func_mmap_fixed_mapped=yes
+    export ac_cv_func_realloc_0_nonnull=yes
+    export ac_cv_func_malloc_0_nonnull=yes
+    export ac_cv_prog_cc_cross=yes
+    XX_DESTDIR="DESTDIR=$XX_SYSROOT"
+    XX_LIBS_PREFIX="$XX_SYSROOT"
+    log "bulkrename: CROSS ($XX_TRIPLE)"
+  fi
+}
+
 # 静态链库集（照 v-xfce4 static_gtk_libs 精简：去掉 exo/xfce 系）
 static_gtk_libs() {
-  LIBS="-L${XX_LIBS_PREFIX:-}/usr/local/lib"
+  LIBS="-L${XX_LIBS_PREFIX:-}/usr/local/lib -L${XX_LIBS_PREFIX:-}/usr/lib"
   LIBS="$LIBS -Wl,--start-group -lgtk-x11-2.0 -lgdk-x11-2.0 -latk-1.0 -lgdk_pixbuf-2.0 -lpangocairo-1.0 -lpangoft2-1.0 -lpango-1.0"
   LIBS="$LIBS -lgio-2.0 -lgobject-2.0 -lglib-2.0 -lgthread-2.0 -lgmodule-2.0 -lcairo -lfontconfig -lfreetype"
   LIBS="$LIBS -lXrender -lX11 -lXft -lXrandr -lintl -lfribidi -lharfbuzz -lexpat -lpthread -ldl -lm"
@@ -48,14 +71,18 @@ fetch_thunar() {
   fi
 }
 
-fetch_libexif() {
-  # 261218: 干净 base（alpine-builder-gtk224-3）无 libexif（apk 只有 .so 无 .a）→ 源码自建静态
-  # 头 + /usr/local/lib/libexif.a（照 v-xfce4 libexif；有则跳过）。sbr date-renamer 需要 exif-data.h/-lexif。
+function libexif(){
+  # 261218: b_deps 依赖——干净 base（alpine-builder-gtk224-3）无 libexif（apk 只有 .so 无 .a）→ 源码自建静态
+  # 头 + libexif.a（照 v-xfce4 libexif；有则跳过）。sbr date-renamer 需要 exif-data.h/-lexif。
+  # 交叉时经 CROSS_HOST/XX_DESTDIR 落 sysroot；native 落 /usr/local。
+  bulk_cross
   local VER=0.6.23
   local LSRC=$SRCROOT/xfce-build/libexif-$VER
-  if [ -f /usr/local/include/libexif/exif-data.h ] && \
-     { [ -f /usr/local/lib/libexif.a ] || [ -f /usr/lib/libexif.a ]; }; then
-    log "libexif static present, skip"
+  local ROOT="${XX_SYSROOT:-}"
+  local EXIF_H="$ROOT/usr/local/include/libexif/exif-data.h"
+  local EXIF_A="$ROOT/usr/local/lib/libexif.a"
+  if [ -f "$EXIF_H" ] && { [ -f "$EXIF_A" ] || [ -f "$ROOT/usr/lib/libexif.a" ]; }; then
+    log "libexif static present ($ROOT), skip"
     return
   fi
   if test -d $LSRC; then
@@ -69,13 +96,13 @@ fetch_libexif() {
   fi
   log "Build libexif static (headers + libexif.a -> /usr/local)..."
   cd $LSRC
-  CC=xx-clang CFLAGS="$CFLAGS" ./configure --prefix=/usr/local --enable-static --disable-shared --disable-nls \
+  CC=xx-clang CFLAGS="$CFLAGS" ./configure --prefix=/usr/local --enable-static --disable-shared --disable-nls $CROSS_HOST \
     || { log "LIBEXIF CONFIGURE FAILED"; exit 1; }
-  make 2>&1 || { log "LIBEXIF BUILD FAILED"; exit 1; }
-  make install 2>&1 || { log "LIBEXIF INSTALL FAILED"; exit 1; }
-  test -f /usr/local/include/libexif/exif-data.h && test -f /usr/local/lib/libexif.a \
-    || { log "LIBEXIF install incomplete"; exit 1; }
-  log "libexif static installed"
+  make -j$(nproc) 2>&1 || { log "LIBEXIF BUILD FAILED"; exit 1; }
+  make install $XX_DESTDIR 2>&1 || { log "LIBEXIF INSTALL FAILED"; exit 1; }
+  test -f "$EXIF_H" && test -f "$EXIF_A" \
+    || { log "LIBEXIF install incomplete ($ROOT)"; exit 1; }
+  log "libexif static installed ($ROOT)"
 }
 
 # 先应用 v-xfce4 的 thunar 补丁（用户拍板：复用已有改造，再拆分）
@@ -102,20 +129,30 @@ apply_standalone_patch() {
   fi
 }
 
-function bulkrename(){
-  fetch_libexif
+# b_deps 依赖组：Thunar 源码下载/解包 → 6 个 v-xfce4 补丁 → standalone 补丁（串行链）
+function prepare_thunar(){
   fetch_thunar
   apply_xfce4_patches
   apply_standalone_patch
+}
+
+function bulkrename(){
+  bulk_cross
+  local ROOT="${XX_SYSROOT:-}"
+  test -f "$ROOT/usr/local/include/libexif/exif-data.h" && \
+    { test -f "$ROOT/usr/local/lib/libexif.a" || test -f "$ROOT/usr/lib/libexif.a"; } \
+    || { log "libexif static missing ($ROOT), run: build.sh b_deps"; exit 1; }
+  grep -q "bulk-rename standalone" $SRC/thunar/thunar-renamer-dialog.c 2>/dev/null \
+    || { log "Thunar source/patches missing ($SRC), run: build.sh b_deps"; exit 1; }
 
   log "Compile (compat shim + 上游 renamer/sbr/thunarx 源码)..."
   local OBJDIR=$SRCROOT/bulk-rename-obj
   rm -rf $OBJDIR && mkdir -p $OBJDIR
 
   # 编译参数：compat 头目录（含 config.h / exo shim / thunar-file shim）+ 上游源码树
-  local CFLAGS_BR="-DHAVE_CONFIG_H -DTHUNARX_COMPILATION -include $PATCH_DIR/compat/br-prelude.h -I$PATCH_DIR/compat -I$PATCH_DIR/include -I$SRC -I$SRC/plugins -I/usr/local/include \
+  local CFLAGS_BR="-DHAVE_CONFIG_H -DTHUNARX_COMPILATION -include $PATCH_DIR/compat/br-prelude.h -I$PATCH_DIR/compat -I$PATCH_DIR/include -I$SRC -I$SRC/plugins -I${XX_LIBS_PREFIX:-}/usr/local/include \
     -DPACKAGE_LOCALE_DIR=\"$TARGETPATH/share/locale\" \
-    $(PKG_CONFIG_PATH="$PKGCONF" pkg-config --cflags gtk+-2.0 gio-2.0)"
+    $(pkg-config --cflags gtk+-2.0 gio-2.0)"
 
   local OBJS=""
 
@@ -197,12 +234,31 @@ EOF
   rm -f $SRC/bulk-rename.desktop.in
   log "desktop installed: $TARGETPATH/share/applications/bulk-rename.desktop ($(grep -c '^Name\[' $TARGETPATH/share/applications/bulk-rename.desktop 2>/dev/null) translated names)"
 
-  log "Verify (xx-verify --static)..."
-  xx-verify --static $TARGETPATH/bin/bulk-rename || { log "xx-verify FAILED: bulk-rename"; exit 1; }
+  log "Verify (static)..."
+  file $TARGETPATH/bin/bulk-rename
+  if [ -n "$XX_CROSS_FILE" ]; then
+    # 交叉真验: xx-verify 按 build 架构(amd64) 校验, 交叉产物(ARM) 必报 mismatch——用 file 判 static + 目标架构
+    file $TARGETPATH/bin/bulk-rename | grep -qE "ARM.*statically linked" \
+      || { log "file 非 ARM static"; exit 1; }
+  else
+    xx-verify --static $TARGETPATH/bin/bulk-rename || { log "xx-verify FAILED: bulk-rename"; exit 1; }
+  fi
   log "All 1 binary static verified"
 }
 
 case "$1" in
-  bulkrename|"") bulkrename ;;
-  *) log "unknown target: $1 (use: bulkrename)"; exit 1 ;;
+  cache)
+    ;;
+  b_deps)
+    # 依赖两条独立链并行：A) libexif 源码静态构建  B) Thunar 下载/解包 + 补丁（内部串行）
+    bulk_cross
+    doExec_mark "bulkrename b_deps: libexif + thunar source/patches (parallel)"
+    doExec libexif &
+    doExec prepare_thunar &
+    wait
+    doExec_check || exit 1
+    ;;
+  *) #compile
+    oneBuild $1
+    ;;
 esac
