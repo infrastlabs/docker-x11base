@@ -208,7 +208,17 @@ function a2_prereq(){
     ( export TARGETPATH=/usr/local/static/dbus; doExec /src/x-dbus/build.sh dbus ) \
       || { log "A2: dbus static MISSING"; exit 1; }
   fi
-  xx-apk info -e iso-codes-dev >/dev/null 2>&1 || xx-apk add iso-codes iso-codes-dev || { log "A2: iso-codes MISSING"; exit 1; }
+  # iso-codes：先看 .pc 文件，避免无谓调用 apk（并行构建时 apk 数据库常被其它架构进程锁住，
+  #   `apk` 会报 "Unable to lock database: temporary error (try again later)"）。
+  if [ ! -f "$ROOT/usr/share/pkgconfig/iso-codes.pc" ] && [ ! -f "$ROOT/usr/lib/pkgconfig/iso-codes.pc" ]; then
+    _i=0
+    until xx-apk add iso-codes iso-codes-dev >/dev/null 2>&1; do
+      _i=$((_i+1))
+      [ $_i -ge 40 ] && { log "A2: iso-codes MISSING (apk add 重试 40 次仍失败，多为 apk 锁冲突)"; exit 1; }
+      sleep 3
+    done
+    log "A2: iso-codes installed (apk retry=$_i)"
+  fi
 }
 
 # ---- ibus 构建树（2026-12-18 A2 复用点：只出树，不链 daemon/memconf、不 install）----
