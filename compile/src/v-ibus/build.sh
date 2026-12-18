@@ -211,8 +211,11 @@ function a2_prereq(){
   # iso-codes：先看 .pc 文件，避免无谓调用 apk（并行构建时 apk 数据库常被其它架构进程锁住，
   #   `apk` 会报 "Unable to lock database: temporary error (try again later)"）。
   if [ ! -f "$ROOT/usr/share/pkgconfig/iso-codes.pc" ] && [ ! -f "$ROOT/usr/lib/pkgconfig/iso-codes.pc" ]; then
+    # native 走 common.sh 的 apk() 包装器（并行时 flock /tmp/apk-parallel.lock，与各架构 apkdeps 同一把锁）；
+    #   cross 走 xx-apk（自带 /var/lock/xx-apk flock）。此前一律用 xx-apk → 与 native apk 两把不同的锁，撞 DB 锁。
+    _apk_cmd=apk; [ -n "$XX_CROSS_FILE" ] && _apk_cmd=xx-apk
     _i=0
-    until xx-apk add iso-codes iso-codes-dev >/dev/null 2>&1; do
+    until $_apk_cmd add iso-codes iso-codes-dev >/dev/null 2>&1; do
       _i=$((_i+1))
       [ $_i -ge 40 ] && { log "A2: iso-codes MISSING (apk add 重试 40 次仍失败，多为 apk 锁冲突)"; exit 1; }
       sleep 3
