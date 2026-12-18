@@ -532,10 +532,10 @@ index 0000000..30bd70d
 +}
 diff --git a/src/uca-editor.c b/src/uca-editor.c
 new file mode 100644
-index 0000000..eb1c6d6
+index 0000000..4f9e78e
 --- /dev/null
 +++ b/src/uca-editor.c
-@@ -0,0 +1,463 @@
+@@ -0,0 +1,464 @@
 +/* uca-editor.c - add/edit custom action dialog (2 tabs: Basic / Appearance Conditions) */
 +#include "uca.h"
 +#include <string.h>
@@ -829,7 +829,8 @@ index 0000000..eb1c6d6
 +    label = uca_editor_make_label(U_("_Icon:"));
 +    gtk_table_attach(GTK_TABLE(table), label, 0, 1, 4, 5, GTK_FILL, GTK_FILL, 0, 0);
 +    gtk_widget_show(label);
-+    align = g_object_new(GTK_TYPE_ALIGNMENT, "xalign", 0.0f, NULL);
++    /* 2026-12-18: xscale/yscale=0（同原版 Thunar）——按钮按图片实际宽度，不铺满整行 */
++    align = gtk_alignment_new(0.0f, 0.5f, 0.0f, 0.0f);
 +    gtk_table_attach(GTK_TABLE(table), align, 1, 2, 4, 5,
 +                     GTK_EXPAND | GTK_FILL, GTK_FILL, 0, 0);
 +    gtk_widget_show(align);
@@ -1001,49 +1002,192 @@ index 0000000..eb1c6d6
 +}
 diff --git a/src/uca-icon-chooser.c b/src/uca-icon-chooser.c
 new file mode 100644
-index 0000000..89f6ed0
+index 0000000..328c838
 --- /dev/null
 +++ b/src/uca-icon-chooser.c
-@@ -0,0 +1,210 @@
-+/* uca-icon-chooser.c - self-contained icon picker (theme icons + custom file) */
+@@ -0,0 +1,488 @@
++/* uca-icon-chooser.c - self-contained icon picker (theme icons + custom file)
++ *
++ * 2026-12-18 性能修复 + 分类选择：
++ *   旧实现启动时 gtk_icon_theme_load_icon 同步预加载主题全部图标 pixbuf（数千个 SVG，
++ *   每个经 librsvg 渲染）→ 点图标按钮要等 20~30 秒才弹出对话框。
++ *   现改为模型只存 icon-name + context（不存 pixbuf），GtkCellRendererPixbuf 固定
++ *   尺寸 + cell data func 在渲染可见单元格时按需加载图标（带缓存）→ 打开即时、滚动增量加载。
++ *   分类下拉/搜索过滤/布局参考 libexo exo-icon-chooser-dialog 的思路，但完全自实现，
++ *   不引入 libexo 依赖。
++ */
 +#include "uca.h"
 +#include <string.h>
 +
++#define UCA_ICON_RENDER_SIZE 48
++#define UCA_ICON_ITEM_WIDTH  104
++
++enum {
++    UCA_ICON_COL_NAME = 0,
++    UCA_ICON_COL_CONTEXT,
++    UCA_ICON_N_COLS
++};
++
++enum {
++    UCA_ICON_CONTEXT_ACTIONS = 0,
++    UCA_ICON_CONTEXT_ANIMATIONS,
++    UCA_ICON_CONTEXT_APPLICATIONS,
++    UCA_ICON_CONTEXT_CATEGORIES,
++    UCA_ICON_CONTEXT_DEVICES,
++    UCA_ICON_CONTEXT_EMBLEMS,
++    UCA_ICON_CONTEXT_EMOTES,
++    UCA_ICON_CONTEXT_INTERNATIONAL,
++    UCA_ICON_CONTEXT_MIME_TYPES,
++    UCA_ICON_CONTEXT_PLACES,
++    UCA_ICON_CONTEXT_STATUS,
++    UCA_ICON_CONTEXT_OTHER,
++    UCA_ICON_N_CONTEXTS,
++    /* combo entries (含分隔符) */
++    UCA_ICON_CONTEXT_SEPARATOR = UCA_ICON_N_CONTEXTS,
++    UCA_ICON_CONTEXT_ALL
++};
++
++static const gchar *uca_icon_context_names[] = {
++    "Actions",
++    "Animations",
++    "Applications",
++    "Categories",
++    "Devices",
++    "Emblems",
++    "Emotes",
++    "International",
++    "MimeTypes",
++    "Places",
++    "Status"
++};
++
++static const gchar *uca_icon_context_titles[] = {
++    N_("Action Icons"),
++    N_("Animations"),
++    N_("Application Icons"),
++    N_("Menu Icons"),
++    N_("Device Icons"),
++    N_("Emblems"),
++    N_("Emoticons"),
++    N_("International Denominations"),
++    N_("File Type Icons"),
++    N_("Location Icons"),
++    N_("Status Icons"),
++    N_("Uncategorized Icons"),
++    "#",
++    N_("All Icons")
++};
++
 +typedef struct {
-+    GtkWidget   *dialog;
-+    GtkWidget   *icon_view;
-+    GtkWidget   *search_entry;
-+    GtkWidget   *name_entry;
++    GtkWidget    *dialog;
++    GtkWidget    *combo;
++    GtkWidget    *search_entry;
++    GtkWidget    *icon_view;
++    GtkWidget    *name_entry;
 +    GtkListStore *store;
 +    GtkTreeModel *filter;
++    gchar        *search_norm;
++    GHashTable   *pix_cache;   /* icon-name -> GdkPixbuf* */
 +} UcaIconChooser;
++
++/* ------------------------------------------------------------------ */
++/* 自写 icon cell renderer：固定单元格尺寸，按需加载可见图标并缓存       */
++/* 图标按需加载：GtkCellRendererPixbuf + cell data func（仅可见项才加载并缓存） */
++static void uca_icon_cell_data_func(GtkCellLayout *layout, GtkCellRenderer *cell,
++                                    GtkTreeModel *model, GtkTreeIter *iter, gpointer data)
++{
++    UcaIconChooser *ch = data;
++    gchar *name = NULL;
++    GdkPixbuf *pb = NULL;
++
++    (void)layout;
++    gtk_tree_model_get(model, iter, UCA_ICON_COL_NAME, &name, -1);
++    if (name && *name)
++    {
++        pb = g_hash_table_lookup(ch->pix_cache, name);
++        if (!pb)
++        {
++            GtkIconTheme *theme = gtk_icon_theme_get_default();
++            pb = gtk_icon_theme_load_icon(theme, name, UCA_ICON_RENDER_SIZE, 0, NULL);
++            if (!pb && g_path_is_absolute(name))
++                pb = gdk_pixbuf_new_from_file_at_size(name, UCA_ICON_RENDER_SIZE,
++                                                      UCA_ICON_RENDER_SIZE, NULL);
++            if (pb)
++                g_hash_table_insert(ch->pix_cache, g_strdup(name), pb);
++        }
++    }
++    g_object_set(cell, "pixbuf", pb, NULL);
++    g_free(name);
++}
++/* 过滤 / 交互                                                          */
++/* ------------------------------------------------------------------ */
 +
 +static gboolean uca_icon_filter_func(GtkTreeModel *model, GtkTreeIter *iter,
 +                                     gpointer data)
 +{
 +    UcaIconChooser *ch = data;
-+    const gchar *needle;
-+    gchar *name = NULL;
-+    gboolean visible;
++    gint ctx;
++    gint item_ctx;
 +
-+    needle = gtk_entry_get_text(GTK_ENTRY(ch->search_entry));
-+    if (!needle || !*needle)
-+        return TRUE;
-+    gtk_tree_model_get(model, iter, 0, &name, -1);
-+    if (!name)
-+        return FALSE;
++    ctx = gtk_combo_box_get_active(GTK_COMBO_BOX(ch->combo));
++    if (ctx >= 0 && ctx < UCA_ICON_N_CONTEXTS)
 +    {
-+        gchar *hname = g_utf8_casefold(name, -1);
-+        gchar *hneedle = g_utf8_casefold(needle, -1);
-+        visible = (strstr(hname, hneedle) != NULL);
-+        g_free(hname);
-+        g_free(hneedle);
++        gtk_tree_model_get(model, iter, UCA_ICON_COL_CONTEXT, &item_ctx, -1);
++        if (ctx != item_ctx)
++            return FALSE;
 +    }
-+    g_free(name);
-+    return visible;
++
++    if (ch->search_norm && *ch->search_norm)
++    {
++        gchar *name = NULL;
++        gchar *norm, *fold, *needle, *fold_needle;
++        gboolean visible;
++
++        gtk_tree_model_get(model, iter, UCA_ICON_COL_NAME, &name, -1);
++        if (!name)
++            return FALSE;
++        norm = g_utf8_normalize(name, -1, G_NORMALIZE_ALL);
++        fold = g_utf8_casefold(norm ? norm : name, -1);
++        needle = g_utf8_normalize(ch->search_norm, -1, G_NORMALIZE_ALL);
++        fold_needle = g_utf8_casefold(needle ? needle : ch->search_norm, -1);
++        visible = (fold && fold_needle && strstr(fold, fold_needle) != NULL);
++        g_free(name);
++        g_free(norm);
++        g_free(fold);
++        g_free(needle);
++        g_free(fold_needle);
++        return visible;
++    }
++    return TRUE;
 +}
 +
 +static void uca_icon_search_changed(GtkEditable *editable, UcaIconChooser *ch)
++{
++    const gchar *text = gtk_entry_get_text(GTK_ENTRY(editable));
++
++    g_free(ch->search_norm);
++    ch->search_norm = NULL;
++    if (text && *text)
++    {
++        gchar *norm = g_utf8_normalize(text, -1, G_NORMALIZE_ALL);
++        ch->search_norm = g_utf8_casefold(norm ? norm : text, -1);
++        g_free(norm);
++    }
++    gtk_entry_set_icon_sensitive(GTK_ENTRY(editable), GTK_ENTRY_ICON_SECONDARY,
++                                 text && *text);
++    gtk_tree_model_filter_refilter(GTK_TREE_MODEL_FILTER(ch->filter));
++}
++
++static void uca_icon_search_clear(GtkEntry *entry, GtkEntryIconPosition icon_pos,
++                                  GdkEvent *event, gpointer data)
++{
++    (void)event;
++    (void)data;
++    if (icon_pos == GTK_ENTRY_ICON_SECONDARY)
++        gtk_entry_set_text(entry, "");
++}
++
++static void uca_icon_context_changed(GtkComboBox *combo, UcaIconChooser *ch)
 +{
 +    gtk_tree_model_filter_refilter(GTK_TREE_MODEL_FILTER(ch->filter));
 +}
@@ -1061,8 +1205,7 @@ index 0000000..89f6ed0
 +    if (gtk_tree_model_get_iter(model, &iter, path))
 +    {
 +        gchar *name = NULL;
-+        /* the view model is the filter wrapping the store: columns same */
-+        gtk_tree_model_get(model, &iter, 0, &name, -1);
++        gtk_tree_model_get(model, &iter, UCA_ICON_COL_NAME, &name, -1);
 +        if (name && *name)
 +            gtk_entry_set_text(GTK_ENTRY(ch->name_entry), name);
 +        g_free(name);
@@ -1073,7 +1216,22 @@ index 0000000..89f6ed0
 +static void uca_icon_item_activated(GtkIconView *view, GtkTreePath *path,
 +                                    UcaIconChooser *ch)
 +{
++    (void)view;
++    (void)path;
 +    gtk_dialog_response(GTK_DIALOG(ch->dialog), GTK_RESPONSE_OK);
++}
++
++static gboolean uca_icon_separator_func(GtkTreeModel *model, GtkTreeIter *iter,
++                                        gpointer data)
++{
++    gchar *title = NULL;
++    gboolean sep;
++
++    (void)data;
++    gtk_tree_model_get(model, iter, 0, &title, -1);
++    sep = (title != NULL && title[0] == '#' && title[1] == '\0');
++    g_free(title);
++    return sep;
 +}
 +
 +static void uca_icon_browse_clicked(GtkButton *btn, UcaIconChooser *ch)
@@ -1081,6 +1239,7 @@ index 0000000..89f6ed0
 +    GtkWidget *chooser;
 +    GtkFileFilter *filter;
 +
++    (void)btn;
 +    chooser = gtk_file_chooser_dialog_new(U_("Select an Icon File"),
 +                                          GTK_WINDOW(ch->dialog),
 +                                          GTK_FILE_CHOOSER_ACTION_OPEN,
@@ -1111,29 +1270,90 @@ index 0000000..89f6ed0
 +static void uca_icon_fill_store(UcaIconChooser *ch)
 +{
 +    GtkIconTheme *theme = gtk_icon_theme_get_default();
-+    GList *icons = gtk_icon_theme_list_icons(theme, NULL);
-+    GList *l;
++    GHashTable *map = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
++    GList *icons, *l;
++    guint ctx;
 +
++    /* 全部图标先标为 Other，再按 context 列表覆盖（同 exo 模型思路） */
++    icons = gtk_icon_theme_list_icons(theme, NULL);
++    for (l = icons; l; l = l->next)
++    {
++        const gchar *name = l->data;
++        if (name && *name)
++            g_hash_table_replace(map, g_strdup(name),
++                                 GINT_TO_POINTER(UCA_ICON_CONTEXT_OTHER + 1));
++    }
++    g_list_free_full(icons, g_free);
++
++    for (ctx = 0; ctx < G_N_ELEMENTS(uca_icon_context_names); ctx++)
++    {
++        icons = gtk_icon_theme_list_icons(theme, uca_icon_context_names[ctx]);
++        for (l = icons; l; l = l->next)
++        {
++            const gchar *name = l->data;
++            if (name && *name)
++                g_hash_table_replace(map, g_strdup(name),
++                                     GINT_TO_POINTER((gint)ctx + 1));
++            g_free(l->data);
++        }
++        g_list_free(icons);
++    }
++
++    icons = g_hash_table_get_keys(map);
 +    icons = g_list_sort(icons, (GCompareFunc)g_strcmp0);
 +    for (l = icons; l; l = l->next)
 +    {
 +        const gchar *name = l->data;
-+        GdkPixbuf *pb = gtk_icon_theme_load_icon(theme, name, 24, 0, NULL);
++        gint icon_ctx = GPOINTER_TO_INT(g_hash_table_lookup(map, name)) - 1;
 +        GtkTreeIter iter;
-+        if (!pb)
-+            continue;
 +        gtk_list_store_append(ch->store, &iter);
-+        gtk_list_store_set(ch->store, &iter, 0, name, 1, pb, -1);
-+        g_object_unref(pb);
++        gtk_list_store_set(ch->store, &iter,
++                           UCA_ICON_COL_NAME, name,
++                           UCA_ICON_COL_CONTEXT, icon_ctx,
++                           -1);
 +    }
-+    g_list_free_full(icons, g_free);
++    g_list_free(icons);
++    g_hash_table_destroy(map);
++}
++
++static void uca_icon_select_name(UcaIconChooser *ch, const gchar *name)
++{
++    GtkTreeModel *model = ch->filter;
++    GtkTreeIter iter;
++
++    if (!name || !*name)
++        return;
++    if (gtk_tree_model_get_iter_first(model, &iter))
++    {
++        do
++        {
++            gchar *value = NULL;
++            gtk_tree_model_get(model, &iter, UCA_ICON_COL_NAME, &value, -1);
++            if (value && strcmp(value, name) == 0)
++            {
++                GtkTreePath *path = gtk_tree_model_get_path(model, &iter);
++                if (path)
++                {
++                    gtk_icon_view_select_path(GTK_ICON_VIEW(ch->icon_view), path);
++                    gtk_icon_view_scroll_to_path(GTK_ICON_VIEW(ch->icon_view), path,
++                                                 FALSE, 0.0f, 0.0f);
++                    gtk_tree_path_free(path);
++                }
++                g_free(value);
++                break;
++            }
++            g_free(value);
++        }
++        while (gtk_tree_model_iter_next(model, &iter));
++    }
 +}
 +
 +gchar *uca_icon_chooser_run(GtkWindow *parent, const gchar *current)
 +{
 +    UcaIconChooser ch;
-+    GtkWidget *vbox, *swin, *hbox, *label, *btn;
-+    GtkCellRenderer *renderer;
++    GtkWidget *vbox, *table, *swin, *hbox, *label, *btn;
++    GtkCellRenderer *icon_renderer, *text_renderer;
++    guint i;
 +    gchar *result = NULL;
 +
 +    memset(&ch, 0, sizeof(ch));
@@ -1146,20 +1366,54 @@ index 0000000..89f6ed0
 +    gtk_dialog_set_alternative_button_order(GTK_DIALOG(ch.dialog),
 +                                            GTK_RESPONSE_OK, GTK_RESPONSE_CANCEL, -1);
 +    gtk_dialog_set_default_response(GTK_DIALOG(ch.dialog), GTK_RESPONSE_OK);
-+    gtk_window_set_default_size(GTK_WINDOW(ch.dialog), 520, 420);
++    gtk_window_set_default_size(GTK_WINDOW(ch.dialog), 720, 520);
 +
 +    vbox = gtk_vbox_new(FALSE, 6);
 +    gtk_container_set_border_width(GTK_CONTAINER(vbox), 6);
 +    gtk_box_pack_start(GTK_BOX(GTK_DIALOG(ch.dialog)->vbox), vbox, TRUE, TRUE, 0);
 +    gtk_widget_show(vbox);
 +
++    /* 顶部：分类下拉 + 搜索框（照 exo 图标选择框） */
++    table = gtk_table_new(2, 2, FALSE);
++    gtk_table_set_col_spacings(GTK_TABLE(table), 12);
++    gtk_table_set_row_spacings(GTK_TABLE(table), 6);
++    gtk_box_pack_start(GTK_BOX(vbox), table, FALSE, FALSE, 0);
++    gtk_widget_show(table);
++
++    label = gtk_label_new_with_mnemonic(U_("Select _icon from:"));
++    gtk_misc_set_alignment(GTK_MISC(label), 0.0f, 0.5f);
++    gtk_table_attach(GTK_TABLE(table), label, 0, 1, 0, 1, GTK_FILL, GTK_FILL, 0, 0);
++    gtk_widget_show(label);
++
++    ch.combo = gtk_combo_box_new_text();
++    for (i = 0; i < G_N_ELEMENTS(uca_icon_context_titles); i++)
++        gtk_combo_box_append_text(GTK_COMBO_BOX(ch.combo), U_(uca_icon_context_titles[i]));
++    gtk_combo_box_set_row_separator_func(GTK_COMBO_BOX(ch.combo),
++                                         uca_icon_separator_func, NULL, NULL);
++    g_signal_connect(ch.combo, "changed", G_CALLBACK(uca_icon_context_changed), &ch);
++    gtk_table_attach(GTK_TABLE(table), ch.combo, 1, 2, 0, 1,
++                     GTK_FILL | GTK_EXPAND, GTK_FILL, 0, 0);
++    gtk_label_set_mnemonic_widget(GTK_LABEL(label), ch.combo);
++    gtk_widget_show(ch.combo);
++
++    label = gtk_label_new_with_mnemonic(U_("_Search icon:"));
++    gtk_misc_set_alignment(GTK_MISC(label), 0.0f, 0.5f);
++    gtk_table_attach(GTK_TABLE(table), label, 0, 1, 1, 2, GTK_FILL, GTK_FILL, 0, 0);
++    gtk_widget_show(label);
++
 +    ch.search_entry = gtk_entry_new();
-+    gtk_entry_set_icon_from_stock(GTK_ENTRY(ch.search_entry), GTK_ENTRY_ICON_PRIMARY, GTK_STOCK_FIND);
++    gtk_entry_set_icon_from_stock(GTK_ENTRY(ch.search_entry), GTK_ENTRY_ICON_SECONDARY,
++                                  GTK_STOCK_CLEAR);
++    gtk_entry_set_icon_sensitive(GTK_ENTRY(ch.search_entry), GTK_ENTRY_ICON_SECONDARY, FALSE);
 +    g_signal_connect(ch.search_entry, "changed", G_CALLBACK(uca_icon_search_changed), &ch);
-+    gtk_box_pack_start(GTK_BOX(vbox), ch.search_entry, FALSE, FALSE, 0);
++    g_signal_connect(ch.search_entry, "icon-release", G_CALLBACK(uca_icon_search_clear), NULL);
++    gtk_table_attach(GTK_TABLE(table), ch.search_entry, 1, 2, 1, 2,
++                     GTK_FILL | GTK_EXPAND, GTK_FILL, 0, 0);
++    gtk_label_set_mnemonic_widget(GTK_LABEL(label), ch.search_entry);
 +    gtk_widget_show(ch.search_entry);
 +
-+    ch.store = gtk_list_store_new(2, G_TYPE_STRING, GDK_TYPE_PIXBUF);
++    /* 图标网格：模型只存 name/context，pixbuf 由 renderer 按需加载 */
++    ch.store = gtk_list_store_new(UCA_ICON_N_COLS, G_TYPE_STRING, G_TYPE_UINT);
 +    ch.filter = gtk_tree_model_filter_new(GTK_TREE_MODEL(ch.store), NULL);
 +    gtk_tree_model_filter_set_visible_func(GTK_TREE_MODEL_FILTER(ch.filter),
 +                                           uca_icon_filter_func, &ch, NULL);
@@ -1167,22 +1421,41 @@ index 0000000..89f6ed0
 +    swin = gtk_scrolled_window_new(NULL, NULL);
 +    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(swin),
 +                                   GTK_POLICY_AUTOMATIC, GTK_POLICY_AUTOMATIC);
-+    gtk_scrolled_window_set_shadow_type(GTK_SCROLLED_WINDOW(swin), GTK_SHADOW_IN);
++    gtk_scrolled_window_set_shadow_type(GTK_SCROLLED_WINDOW(swin), GTK_SHADOW_ETCHED_IN);
 +    gtk_box_pack_start(GTK_BOX(vbox), swin, TRUE, TRUE, 0);
 +    gtk_widget_show(swin);
 +
 +    ch.icon_view = gtk_icon_view_new_with_model(ch.filter);
-+    gtk_icon_view_set_pixbuf_column(GTK_ICON_VIEW(ch.icon_view), 1);
-+    gtk_icon_view_set_text_column(GTK_ICON_VIEW(ch.icon_view), 0);
-+    gtk_icon_view_set_item_width(GTK_ICON_VIEW(ch.icon_view), 96);
++    gtk_icon_view_set_item_width(GTK_ICON_VIEW(ch.icon_view), UCA_ICON_ITEM_WIDTH);
 +    gtk_icon_view_set_columns(GTK_ICON_VIEW(ch.icon_view), -1);
 +    gtk_icon_view_set_selection_mode(GTK_ICON_VIEW(ch.icon_view), GTK_SELECTION_SINGLE);
-+    renderer = NULL; (void)renderer;
++
++    icon_renderer = gtk_cell_renderer_pixbuf_new();
++    g_object_set(icon_renderer, "xpad", 4, "ypad", 4, "xalign", 0.5, "yalign", 0.5, NULL);
++    gtk_cell_renderer_set_fixed_size(icon_renderer,
++                                     UCA_ICON_RENDER_SIZE + 8, UCA_ICON_RENDER_SIZE + 8);
++    gtk_cell_layout_pack_start(GTK_CELL_LAYOUT(ch.icon_view), icon_renderer, FALSE);
++    gtk_cell_layout_set_cell_data_func(GTK_CELL_LAYOUT(ch.icon_view), icon_renderer,
++                                       uca_icon_cell_data_func, &ch, NULL);
++
++    text_renderer = gtk_cell_renderer_text_new();
++    g_object_set(text_renderer,
++                 "wrap-mode", PANGO_WRAP_WORD_CHAR,
++                 "wrap-width", UCA_ICON_ITEM_WIDTH - 8,
++                 "alignment", PANGO_ALIGN_CENTER,
++                 "xalign", 0.5f,
++                 "yalign", 0.0f,
++                 NULL);
++    gtk_cell_layout_pack_start(GTK_CELL_LAYOUT(ch.icon_view), text_renderer, TRUE);
++    gtk_cell_layout_set_attributes(GTK_CELL_LAYOUT(ch.icon_view), text_renderer,
++                                   "text", UCA_ICON_COL_NAME, NULL);
++
 +    g_signal_connect(ch.icon_view, "selection-changed", G_CALLBACK(uca_icon_selection_changed), &ch);
 +    g_signal_connect(ch.icon_view, "item-activated", G_CALLBACK(uca_icon_item_activated), &ch);
 +    gtk_container_add(GTK_CONTAINER(swin), ch.icon_view);
 +    gtk_widget_show(ch.icon_view);
 +
++    /* 底部：名称/文件路径输入 + Browse */
 +    hbox = gtk_hbox_new(FALSE, 6);
 +    gtk_box_pack_start(GTK_BOX(vbox), hbox, FALSE, FALSE, 0);
 +    gtk_widget_show(hbox);
@@ -1202,7 +1475,11 @@ index 0000000..89f6ed0
 +    gtk_box_pack_start(GTK_BOX(hbox), btn, FALSE, FALSE, 0);
 +    gtk_widget_show(btn);
 +
++    /* 先建模型（只列名字，不加载 pixbuf），默认 All Icons + 选中当前图标 */
++    ch.pix_cache = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, g_object_unref);
 +    uca_icon_fill_store(&ch);
++    gtk_combo_box_set_active(GTK_COMBO_BOX(ch.combo), UCA_ICON_CONTEXT_ALL);
++    uca_icon_select_name(&ch, current);
 +
 +    if (gtk_dialog_run(GTK_DIALOG(ch.dialog)) == GTK_RESPONSE_OK)
 +    {
@@ -1213,6 +1490,8 @@ index 0000000..89f6ed0
 +    gtk_widget_destroy(ch.dialog);
 +    g_object_unref(ch.store);
 +    g_object_unref(ch.filter);
++    g_hash_table_destroy(ch.pix_cache);
++    g_free(ch.search_norm);
 +    return result;
 +}
 diff --git a/src/uca-menu.c b/src/uca-menu.c
