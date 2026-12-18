@@ -19,7 +19,7 @@ source /src/common.sh
 #
 # 产物：$TARGETPATH/bin/bulk-rename
 #
-TARGETPATH=${TARGETPATH:-/usr/local/static/bulk-rename}
+TARGETPATH=${TARGETPATH:-/usr/local/static/bulkrename}
 THUNAR_VER=1.6.18
 SRC=$SRCROOT/xfce-build/Thunar-$THUNAR_VER
 PATCH_DIR=$(dirname "$0")
