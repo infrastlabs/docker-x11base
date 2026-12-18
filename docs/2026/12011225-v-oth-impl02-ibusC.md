@@ -767,3 +767,55 @@ until $_apk_cmd add iso-codes iso-codes-dev >/dev/null 2>&1; do ... done
 | cross（arm64） | 仍走 `xx-apk`（其自带 `/var/lock/xx-apk` 串行化） |
 
 保留重试循环作为兜底（例如 xx-apk 的锁与 DB 锁不同源时）。
+
+#### 3.3、armv7 失败定位与修复：宿主工具用了 target 头文件（2026-12-19 06:30）
+
+##### 3.3.1、答复全文：现象、根因、修复、验证
+
+**现象**：最新 CI 镜像（hkccr `94980e404fed`）报告 armv7 失败：
+
+```
+FAIL_MODULE  bash /src/v-ibus/build.sh a2prep (rc=1)
+FAIL_LOG     /usr/local/static/.temp1/../.logs/armv7l/doExec/u-gtk/bash_src_v-ibus_build.sh_a2prep.log
+FAIL_LOG2    /tmp/ws-gtk224-arm-v7/logs/arm-v7.log
+```
+
+`arm-v7.log` 关键行：
+
+```
+undefined reference to `__stat_time64'
+undefined reference to `__lstat_time64'
+collect2: error: ld returned 1 exit status
+make[3]: *** [Makefile:1261: gen-internal-compose-table] Error 1
+>>> [armv7l] ibus tree: libibus-1.0.a MISSING
+```
+
+**根因**
+
+| 事实 | 证据 |
+|---|---|
+| 失败的是**宿主工具** `gen-internal-compose-table`（noinst_PROGRAMS，用 `CC_FOR_BUILD=gcc` 编） | 目标名在报错行里 |
+| 该对象是 **x86-64** | `file gen_internal_compose_table-ibuscomposetable.o` → `ELF 64-bit LSB relocatable, x86-64` |
+| 但它用 **armv7 sysroot 头文件**编译 | `src/Makefile` 的 `glib_cflags` 全是 `-I/armv7-alpine-linux-musleabihf/usr/include/...` |
+| armv7（32 位 musl）头文件把 `stat` 重定向到 `__stat_time64` | `/armv7-.../usr/include/sys/stat.h:114` `__REDIR(stat, __stat_time64);` |
+| 宿主 x86-64 musl 没有这些符号 | 链接报 undefined |
+
+arm64/x86_64 头文件没有 time64 重定向，所以只有 armv7 暴露。
+
+**修复**（`compile/src/v-ibus/build.sh`，commit `730818ba`）：cross 时给 noinst_PROGRAMS 覆盖宿主 glib cflags：
+
+```sh
+_HGLIBC=$(env -u PKG_CONFIG_LIBDIR -u PKG_CONFIG_SYSROOT_DIR -u PKG_CONFIG_PATH pkg-config --cflags glib-2.0)
+sed -i "/^\$(noinst_PROGRAMS): LDFLAGS=\$(LDFLAGS_FOR_BUILD)/a \$(noinst_PROGRAMS): glib_cflags=$_HGLIBC" src/Makefile
+```
+
+（`glib_libs` 的 sysroot `-L` 早已由既有 sed 去掉，宿主链接自然用宿主 glib。）
+
+**验证**：新镜像里 `TARGETPLATFORM=linux/arm/v7` 整跑 `v-ibus/build.sh a2prep`：
+
+| 检查 | 结果 |
+|---|---|
+| RC | 0，日志 `ibus tree ready` |
+| `src/.libs/libibus-1.0.a` | 749KB，ar 内含 `libibus_1_0_la-ibuscomposetable.o` |
+| `client/gtk2/im_ibus_la-ibusim.o` | 2.3KB（A2 所需） |
+| `__stat_time64` 报错 | 0 次 |
