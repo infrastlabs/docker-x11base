@@ -5,7 +5,7 @@
 
 #define GETTEXT_PACKAGE "Thunar"
 #define PACKAGE_VERSION_STRING "1.6.18"
-#define PACKAGE_LOCALE_DIR "/usr/local/static/bulk-rename/share/locale"
+#define PACKAGE_LOCALE_DIR "/usr/local/static/bulkrename/share/locale"
 #define DATADIR "/usr/share"
 
 #define HAVE_MEMORY_H 1
