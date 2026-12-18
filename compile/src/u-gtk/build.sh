@@ -136,8 +136,11 @@ function gtk_ibus_a2(){
   # 其余 ibus 对象/libibus.a 直接取自 IBUS_BUILD 构建产物, ar r 按名合并。
   local IBUS="${IBUS_BUILD:-$SRCROOT/ibus}"
   local OBJ=$SRCROOT/ibus-a2-merge
+  local IMD=$IBUS/client/gtk2/.libs
   git config --global --add safe.directory "$IBUS" 2>/dev/null || true
-  [ -f "$IBUS/client/gtk2/.libs/im_ibus_la-ibusim.o" ] || { log "A2 SKIP: ibus module objects NOT found ($IBUS)"; return 0; }
+  [ -f "$IBUS/client/gtk2/.libs/im_ibus_la-ibusim.o" ] || IMD=$IBUS/client/gtk2
+  # --enable-static --disable-shared(2026-12-18) 时 libtool 把对象编到 build 目录、.libs/ 只剩 im-ibus.a
+  [ -f "$IMD/im_ibus_la-ibusim.o" ] || { log "A2 SKIP: ibus module objects NOT found ($IBUS)"; return 0; }
   [ -f "$IBUS/src/.libs/libibus-1.0.a" ] || { log "A2 SKIP: libibus-1.0.a NOT found ($IBUS)"; return 0; }
   log "A2: merge ibus im module -> ./gtk/.libs/libgtk-x11-2.0.a (IBUS=$IBUS)"
   rm -rf "$OBJ"; mkdir -p "$OBJ"; cd $SRCROOT/gtk
@@ -160,8 +163,8 @@ function gtk_ibus_a2(){
   IBCMD=$(printf '%s' "$IBCMD" | sed "s#-o im_ibus_la-ibusim\.lo#-o $OBJ/ibusim.o#; s#-DHAVE_CONFIG_H#-DHAVE_CONFIG_H -DINCLUDE_IM_ibus#")
   [ -n "$IBCMD" ] || { log "A2 FAIL: ibusim compile cmd NOT captured"; exit 1; }
   ( cd "$IBUS/client/gtk2" && eval "$IBCMD" ) || { log "A2 FAIL: ibusim.o compile"; exit 1; }
-  cp "$IBUS/client/gtk2/.libs/im_ibus_la-ibusimcontext.o" "$OBJ/ibusimcontext.o"
-  cp "$IBUS/client/gtk2/.libs/im_ibus_la-iconwidget.o" "$OBJ/iconwidget.o"
+  cp "$IMD/im_ibus_la-ibusimcontext.o" "$OBJ/ibusimcontext.o"
+  cp "$IMD/im_ibus_la-iconwidget.o" "$OBJ/iconwidget.o"
   # 5) 解出 libibus-1.0.a 全部 .o
   ( cd "$OBJ" && ar x "$IBUS/src/.libs/libibus-1.0.a" )
   [ -n "$(ls "$OBJ"/libibus_1_0_la-*.o 2>/dev/null)" ] || { log "A2 FAIL: no libibus .o extracted"; exit 1; }
