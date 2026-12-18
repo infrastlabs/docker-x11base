@@ -1,0 +1,277 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Baurzhan Muftakhidinov <baurthefirst@gmail.com>, 2017
+# Xfce Bot <transifex@xfce.org>, 2018
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: Xfce Bot <transifex@xfce.org>, 2018\n"
+"Language-Team: Kazakh (https://www.transifex.com/xfce/teams/16840/kk/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: kk\n"
+"Plural-Forms: nplurals=2; plural=(n!=1);\n"
+
+msgid "Select an Application"
+msgstr "Қолданбаны таңдау"
+
+msgid "All Files"
+msgstr "Барлық файлдар"
+
+msgid "Executable Files"
+msgstr "Орындалатын файлдар"
+
+msgid "Perl Scripts"
+msgstr "Perl скриптері"
+
+msgid "Python Scripts"
+msgstr "Python скриптері"
+
+msgid "Ruby Scripts"
+msgstr "Ruby скриптері"
+
+msgid "Shell Scripts"
+msgstr "Shell скриптері"
+
+msgid "Unknown"
+msgstr "Белгісіз"
+
+msgid "_Name:"
+msgstr "_Аты:"
+
+msgid "Select an Icon for \"%s\""
+msgstr "\"%s\" үшін таңбашаны таңдаңыз"
+
+msgid "Custom Actions"
+msgstr "Пайдаланушы әрекеттері"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+"Файлдар басқарушысында файлдардың белгілі бір түрлері үшін\n"
+"көрсетілетін контекст мәзірлерін осында баптай аласыз."
+
+msgid "Add a new custom action."
+msgstr "Жаңа пайдаланушы әрекетін қосу."
+
+msgid "Edit the currently selected action."
+msgstr "Ерекшеленіп тұрған әрекетті түзету."
+
+msgid "Delete the currently selected action."
+msgstr "Ерекшеленіп тұрған әрекетті өшіру."
+
+msgid "Move the currently selected action up by one row."
+msgstr "Ерекшеленіп тұрған әрекетті бір жолға жоғары көтеру."
+
+msgid "Move the currently selected action down by one row."
+msgstr "Ерекшеленіп тұрған әрекетті бір жолға төмен түсіру."
+
+msgid "Edit Action"
+msgstr "Әрекетті түзету"
+
+msgid "Create Action"
+msgstr "Әрекетті жасау"
+
+msgid "Failed to save actions to disk."
+msgstr "Әрекеттерді дискіге сақтау сәтсіз."
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr ""
+"\"%s\" әрекетін өшіруді шынымен\n"
+"қалайсыз ба?"
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr "Пайдаланушы әрекетін өшірсеңіз, ол толығымен жойылады."
+
+msgid "Basic"
+msgstr "Қарапайым"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr "Контекст мәзірінде көрсетілетін әрекеттің аты."
+
+msgid "_Description:"
+msgstr "Ан_ықтамасы:"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr ""
+"Контекст мәзірінен ерекшеленіп тұрған мәні үшін қалып-күй жолағындағы "
+"көрсетілетін анықтамасы."
+
+msgid "_Command:"
+msgstr "Ко_манда:"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+"Әрекетті орындау командасы (керек параметрлерімен қоса). Мүмкін болатын "
+"параметрлерді төмендегі тізімнен қараңыз, команда орындалған кезде олардың "
+"орнына сәйкес мәндер беріледі. Үлкен әріппен көрсетілген параметрлер (мыс. "
+"%F, %D, %N) қолданылса, бірден көп файлдар ерекшеленген кезде әрекетті "
+"қолдануға болады. Басқа жағдайда, көрсетілген әрекет тек бір файл "
+"ерекшеленген кезде мәзірде көрсетіледі және іске асырылады."
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr ""
+"Бұл әрекетте қолданылатын қолданбаны файлдық жүйені шолып, көрсетіңіз."
+
+msgid "Use Startup Notification"
+msgstr "Қосылу ескертуін қолдану"
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr ""
+"Бұл опция әрекет жөнелтілген кезде күту курсорын көрсетеді. Әсіресе, "
+"терезелер басқарушысында фокусты ұрлауды болдырмау қосулы тұрса, қолдануға "
+"ұсынылады."
+
+msgid "_Icon:"
+msgstr "_Таңбаша:"
+
+msgid "No icon"
+msgstr "Таңбашасыз"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr ""
+"Көрсетілген әрекет атымен қатар мәзірде көрсетілетін таңбашаны таңдау үшін "
+"осында шертіңіз."
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr ""
+"Төмендегі параметрлер команда орындалған\n"
+"кезде келесі мәндерге ауысады:"
+
+msgid "the path to the first selected file"
+msgstr "бірінші ерекшеленген файлға дейін жол"
+
+msgid "the paths to all selected files"
+msgstr "барлық ерекшеленген файлдарға дейін жолдар"
+
+msgid "directory containing the file that is passed in %f"
+msgstr "%f ішінде берілген файлдың орналасқан бумасы"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "%F ішінде берілген файлдардың орналасқан бумалары"
+
+msgid "the first selected filename (without path)"
+msgstr "бірінші ерекшеленген файл аты (жолсыз)"
+
+msgid "the selected filenames (without paths)"
+msgstr "ерекшеленген файлдар аттары (жолдарсыз)"
+
+msgid "Appearance Conditions"
+msgstr "Көрсетілу шарттары"
+
+msgid "_File Pattern:"
+msgstr "_Файл үлгісі:"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr ""
+"Ерекшеленген файл үшін қай әрекетті орындауды анықтауға керек үлгілер "
+"тізімін енгізіңіз. Бірден көп үлгіні көрсетсеңіз, оларды нүктелі үтірмен "
+"ажыратыңыз (мыс. *.txt;*.doc)."
+
+msgid "Appears if selection contains:"
+msgstr "Көрсетіледі, ерекшеленген арасында келесілер болса:"
+
+msgid "_Directories"
+msgstr "_Бумалар"
+
+msgid "_Audio Files"
+msgstr "_Аудио файлдар"
+
+msgid "_Image Files"
+msgstr "_Сурет файлдар"
+
+msgid "_Text Files"
+msgstr "Мә_тіндік файлдар"
+
+msgid "_Video Files"
+msgstr "_Видео файлдар"
+
+msgid "_Other Files"
+msgstr "Баска _файлдар"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+"Файлдар басқарушысында көрсетілетін контекст\n"
+"мәзірлердің шарттар тізімі осында бар. Файл\n"
+"үлгілері қарапайым тізім ретінде берілген,\n"
+"(мыс. *.txt;*.doc), нүктелі үтірлермен ажыратылған.\n"
+"Файл не бума контекст мәзірінде әрекет көрсетілуі үшін,\n"
+"ол файл не бума атына кем дегенде бір шарт сәйкес\n"
+"келуі тиіс. Оған қоса, әрекет файлдардың тек кейбір\n"
+"түрлері үшін іске асатынын орната аласыз."
+
+msgid "Unknown element <%s>"
+msgstr "Белгісіз элемент <%s>"
+
+msgid "End element handler called while in root context"
+msgstr "Соңғы элемент өңдеуіші түбірлік бума контекстінде шақырылды"
+
+msgid "Unknown closing element <%s>"
+msgstr "Белгісіз жабатын элемент <%s>"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr "uca.xml файлын сақтау орнын анықтау сәтсіз"
+
+msgid "Command not configured"
+msgstr "Команда бапталмаған"
+
+msgid "Configure c_ustom actions..."
+msgstr "Па_йдаланушы әрекеттерін баптау..."
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr ""
+"Файлдар басқарушысының контекст мәзірі арқылы шақырылатын пайдаланушы "
+"әрекеттерін орнату"
+
+msgid "Failed to launch action \"%s\"."
+msgstr "\"%s\" әрекетін жөнелту сәтсіз."
+
+msgid "Open Terminal Here"
+msgstr "Терминалды осында ашу"
+
+msgid "Example for a custom action"
+msgstr "Пайдаланушы әрекетінің мысалы"

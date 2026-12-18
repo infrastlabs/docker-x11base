@@ -1,0 +1,271 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Xfce Bot <transifex@xfce.org>, 2017
+# Theppitak Karoonboonyanan <theppitak@gmail.com>, 2017
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: Theppitak Karoonboonyanan <theppitak@gmail.com>, 2017\n"
+"Language-Team: Thai (https://www.transifex.com/xfce/teams/16840/th/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: th\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Select an Application"
+msgstr "เลือกโปรแกรม"
+
+msgid "All Files"
+msgstr "ทุกแฟ้ม"
+
+msgid "Executable Files"
+msgstr "แฟ้มที่เรียกทำงานได้"
+
+msgid "Perl Scripts"
+msgstr "สคริปต์ Perl"
+
+msgid "Python Scripts"
+msgstr "สคริปต์ Python"
+
+msgid "Ruby Scripts"
+msgstr "สคริปต์ Ruby"
+
+msgid "Shell Scripts"
+msgstr "เชลล์สคริปต์"
+
+msgid "Unknown"
+msgstr "ไม่ทราบ"
+
+msgid "_Name:"
+msgstr "_ชื่อ:"
+
+msgid "Select an Icon for \"%s\""
+msgstr "เลือกไอคอนสำหรับ \"%s\""
+
+msgid "Custom Actions"
+msgstr "การกระทำที่กำหนดเอง"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+"คุณสามารถตั้งค่าการกระทำที่กำหนดเอง ซึ่งจะปรากฏใน\n"
+"เมนูบริบทของโปรแกรมจัดการแฟ้มสำหรับแฟ้มบางชนิด"
+
+msgid "Add a new custom action."
+msgstr "เพิ่มการกระทำใหม่"
+
+msgid "Edit the currently selected action."
+msgstr "แก้ไขการกระทำที่เลือกอยู่"
+
+msgid "Delete the currently selected action."
+msgstr "ลบการกระทำที่เลือกอยู่"
+
+msgid "Move the currently selected action up by one row."
+msgstr "เลื่อนการกระทำที่เลือกอยู่ขึ้นหนึ่งแถว"
+
+msgid "Move the currently selected action down by one row."
+msgstr "เลื่อนการกระทำที่เลือกอยู่ลงหนึ่งแถว"
+
+msgid "Edit Action"
+msgstr "แก้ไขการกระทำ"
+
+msgid "Create Action"
+msgstr "สร้างการกระทำ"
+
+msgid "Failed to save actions to disk."
+msgstr "บันทึกการกระทำลงในดิสก์ไม่สำเร็จ"
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr ""
+"คุณแน่ใจหรือไม่ว่าต้องการลบการกระทำ\n"
+"\"%s\"?"
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr "การลบการกระทำที่กำหนดเองจะเป็นการลบอย่างถาวร"
+
+msgid "Basic"
+msgstr "พื้นฐาน"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr "ชื่อของการกระทำ ซึ่งจะแสดงในเมนูบริบท"
+
+msgid "_Description:"
+msgstr "คำ_บรรยาย:"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr ""
+"คำบรรยายของการกระทำ "
+"ซึ่งจะแสดงเป็นคำแนะนำในแถบสถานะเมื่อเลือกการกระทำในเมนูบริบท"
+
+msgid "_Command:"
+msgstr "_คำสั่ง:"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+"คำสั่ง (รวมถึงพารามิเตอร์ที่จำเป็น) ที่จะดำเนินการการกระทำ "
+"ดูรายชื่อพารามิเตอร์ที่รองรับสำหรับใช้กับคำสั่งได้จากคำอธิบายด้านล่าง "
+"เมื่อใช้ตัวพิมพ์ใหญ่ (เช่น %F, %D, %N) "
+"การกระทำจะทำงานแม้เมื่อเลือกรายการมากกว่าหนึ่งรายการ มิฉะนั้น "
+"การกระทำก็จะทำงานก็ต่อเมื่อเลือกรายการเพียงรายการเดียวเท่านั้น"
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr "ท่องดูระบบแฟ้มเพื่อเลือกโปรแกรมที่จะใช้สำหรับการกระทำนี้"
+
+msgid "Use Startup Notification"
+msgstr "ใช้การแจ้งเหตุเมื่อเริ่มทำงาน"
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr ""
+"เปิดใช้ตัวเลือกนี้ถ้าคุณต้องการใช้เคอร์เซอร์แสดงการหยุดคอยขณะเรียกทำงานการกระทำ"
+" "
+"ขอแนะนำอย่างยิ่งถ้าคุณเปิดใช้การป้องกันการขโมยโฟกัสในโปรแกรมจัดการหน้าต่างของคุณ"
+
+msgid "_Icon:"
+msgstr "ไ_อคอน:"
+
+msgid "No icon"
+msgstr "ไม่มีไอคอน"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr ""
+"คลิกที่ปุ่มนี้เพื่อเลือกแฟ้มไอคอนที่จะใช้แสดงในเมนูบริบทประกอบกับชื่อการกระทำที่ตั้งข้างบนนี้"
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr ""
+"พารามิเตอร์ประกอบคำสั่งต่อไปนี้จะถูกแทนที่\n"
+"เมื่อเรียกทำงานการกระทำ:"
+
+msgid "the path to the first selected file"
+msgstr "พาธของแฟ้มแรกที่เลือก"
+
+msgid "the paths to all selected files"
+msgstr "พาธของแฟ้มทั้งหมดที่เลือก"
+
+msgid "directory containing the file that is passed in %f"
+msgstr "ไดเรกทอรีที่บรรจุแฟ้มที่ส่งมาใน %f"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "ไดเรกทอรีต่างๆ ที่บรรจุแฟ้มต่างๆ ที่ส่งมาใน %F"
+
+msgid "the first selected filename (without path)"
+msgstr "ชื่อของแฟ้มแรกที่เลือก (โดยไม่มีพาธ)"
+
+msgid "the selected filenames (without paths)"
+msgstr "ชื่อของแฟ้มทั้งหมดที่เลือก (โดยไม่มีพาธ)"
+
+msgid "Appearance Conditions"
+msgstr "เงื่อนไขการปรากฏ"
+
+msgid "_File Pattern:"
+msgstr "แ_พตเทิร์นของแฟ้ม:"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr ""
+"ป้อนรายชื่อของแพตเทิร์นที่จะใช้พิจารณาว่าจะแสดงการกระทำนี้สำหรับแฟ้มที่เลือกหรือไม่"
+" ถ้าคุณระบุแพตเทิร์นมากกว่าหนึ่งแพตเทิร์น ก็ให้คั่นด้วยอัฒภาค (เช่น "
+"*.txt;*.doc)"
+
+msgid "Appears if selection contains:"
+msgstr "ปรากฏถ้าสิ่งที่เลือกมี:"
+
+msgid "_Directories"
+msgstr "ไดเ_รกทอรี"
+
+msgid "_Audio Files"
+msgstr "แฟ้มเ_สียง"
+
+msgid "_Image Files"
+msgstr "แฟ้มรูป_ภาพ"
+
+msgid "_Text Files"
+msgstr "แฟ้ม_ข้อความ"
+
+msgid "_Video Files"
+msgstr "แฟ้มวีดิ_ทัศน์"
+
+msgid "_Other Files"
+msgstr "แฟ้ม_อื่นๆ"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+"หน้านี้แสดงเงื่อนไขต่างๆ ที่การกระทำนี้จะปรากฏในเมนูบริบท\n"
+"ของโปรแกรมจัดการแฟ้ม แพตเทิร์นของแฟ้มจะระบุในรูปรายชื่อ\n"
+"ของแพตเทิร์นอย่างง่ายของแฟ้ม คั่นด้วยอัฒภาค (เช่น *.txt;*.doc)\n"
+"การกระทำจะปรากฏในเมนูบริบทของแฟ้มหรือโฟลเดอร์\n"
+"ถ้าแพตเทิร์นดังกล่าวอย่างน้อยหนึ่งแพตเทิร์นตรงกับชื่อของแฟ้ม\n"
+"หรือโฟลเดอร์ นอกจากนี้ คุณยังสามารถระบุให้การกระทำปรากฏ\n"
+"กับแฟ้มบางชนิดเท่านั้นก็ได้"
+
+msgid "Unknown element <%s>"
+msgstr "พบอิลิเมนต์ <%s> ซึ่งไม่รู้จัก"
+
+msgid "End element handler called while in root context"
+msgstr "ตัวจัดการการจบอิลิเมนต์ถูกเรียกขณะที่ยังอยู่ในบริบทราก"
+
+msgid "Unknown closing element <%s>"
+msgstr "พบตัวปิดอิลิเมนต์ <%s> ซึ่งไม่รู้จัก"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr "ระบุตำแหน่งสำหรับบันทึก uca.xml ไม่สำเร็จ"
+
+msgid "Command not configured"
+msgstr "ไม่ได้ตั้งค่าคำสั่ง"
+
+msgid "Configure c_ustom actions..."
+msgstr "ตั้งค่าการกระทำที่กำห_นดเอง..."
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr "ตั้งค่าการกระทำที่กำหนดเองซึ่งจะปรากฏในเมนูบริบทของโปรแกรมจัดการแฟ้ม"
+
+msgid "Failed to launch action \"%s\"."
+msgstr "เรียกการกระทำ \"%s\" ไม่สำเร็จ"
+
+msgid "Open Terminal Here"
+msgstr "เปิดเทอร์มินัลที่นี่"
+
+msgid "Example for a custom action"
+msgstr "ตัวอย่างการกระทำที่กำหนดเอง"

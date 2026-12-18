@@ -1,0 +1,273 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Moo, 2017
+# Xfce Bot <transifex@xfce.org>, 2018
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: Xfce Bot <transifex@xfce.org>, 2018\n"
+"Language-Team: Lithuanian (https://www.transifex.com/xfce/teams/16840/lt/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: lt\n"
+"Plural-Forms: nplurals=4; plural=(n % 10 == 1 && (n % 100 > 19 || n % 100 < 11) ? 0 : (n % 10 >= 2 && n % 10 <=9) && (n % 100 > 19 || n % 100 < 11) ? 1 : n % 1 != 0 ? 2: 3);\n"
+
+msgid "Select an Application"
+msgstr "Pasirinkite programą"
+
+msgid "All Files"
+msgstr "Visi failai"
+
+msgid "Executable Files"
+msgstr "Vykdomieji failai"
+
+msgid "Perl Scripts"
+msgstr "Perl scenarijai"
+
+msgid "Python Scripts"
+msgstr "Python scenarijai"
+
+msgid "Ruby Scripts"
+msgstr "Ruby scenarijai"
+
+msgid "Shell Scripts"
+msgstr "Shell scenarijai"
+
+msgid "Unknown"
+msgstr "Nežinoma"
+
+msgid "_Name:"
+msgstr "_Pavadinimas:"
+
+msgid "Select an Icon for \"%s\""
+msgstr "Pasirinkti „%s“ piktogramą"
+
+msgid "Custom Actions"
+msgstr "Pasirenkami veiksmai"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+"Galite sukonfigūruoti pasirenkamus veiksmus, kurie bus\n"
+"rodomi kontekstiniuose meniu, atitinkamiems failų tipams."
+
+msgid "Add a new custom action."
+msgstr "Įkelti naują konfigūruojamą veiksmą."
+
+msgid "Edit the currently selected action."
+msgstr "Redaguoti šiuo metu pasirinktą veiksmą."
+
+msgid "Delete the currently selected action."
+msgstr "Ištrinti šiuo metu pasirinktą veiksmą."
+
+msgid "Move the currently selected action up by one row."
+msgstr "Perkelti pasirinktą veiksmą eilute aukštyn."
+
+msgid "Move the currently selected action down by one row."
+msgstr "Perkelti pasirinktą veiksmą eilute žemyn."
+
+msgid "Edit Action"
+msgstr "Keisti veiksmą"
+
+msgid "Create Action"
+msgstr "Sukurti veiksmą"
+
+msgid "Failed to save actions to disk."
+msgstr "Nepavyko įrašyti veiksmų į diską."
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr ""
+"Ar tikrai norite pašalinti\n"
+"veiksmą „%s“?"
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr "Jeigu ištrinsite pasirinktinį veiksmą, jis bus prarastas negrįžtamai."
+
+msgid "Basic"
+msgstr "Pagrindiniai"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr "Veiksmo pavadinimas, kuris bus matomas kontekstiniame meniu."
+
+msgid "_Description:"
+msgstr "_Aprašas:"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr ""
+"Veiksmo aprašymas, kuris bus rodomas kaip pagalbinis tekstas pasirinkus "
+"kontekstinio meniu punktą."
+
+msgid "_Command:"
+msgstr "_Komanda:"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+"Komanda (su reikiamais parametrais) veiksmui vykdyti. Apačioje yra "
+"pateikiami palaikomų komandos parametrų aprašai, kurie bus pakeisti vykdant "
+"programą. Norėdami, kad veiksmas būtų vykdomas net jei pasirinkti keli "
+"elementai, naudokite didžiąsias raides parametrų įvedimui (pvz. %F, %D, %N)."
+" Kitu atveju veiksmas bus vykdomas tik kai pasirinktas vienas elementas."
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr "Parinkti programą failų sistemoje šio veiksmo vykdymui."
+
+msgid "Use Startup Notification"
+msgstr "Paleidimo metu naudoti perspėjimą"
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr ""
+"Įjunkite šį parametrą, jei norite, kad paleidus veiksmą būtų rodomas "
+"žymeklis. Taipogi tai ypač rekomenduojama norint išsaugoti fokusą šiai "
+"programai."
+
+msgid "_Icon:"
+msgstr "_Piktograma:"
+
+msgid "No icon"
+msgstr "Nėra piktogramos"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr ""
+"Spustelėkite šį mygtuką norėdami pasirinkti piktogramą, kuri bus rodoma "
+"kontekstiniame meniu šalia veiksmo pavadinimo pasirinkto viršuje."
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr ""
+"Šie komandos parametrai bus pakeisti prieš\n"
+"veiksmo vykdymą:"
+
+msgid "the path to the first selected file"
+msgstr "kelias iki pirmo pasirinkto failo"
+
+msgid "the paths to all selected files"
+msgstr "keliai iki visų pasirinktų failų"
+
+msgid "directory containing the file that is passed in %f"
+msgstr "katalogas, kuriame yra failas, perduotas kaip %f parametras"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "katalogai, kuriuose yra failai perduoti kaip %F"
+
+msgid "the first selected filename (without path)"
+msgstr "pirmo pažymėto failo pavadinimas (be kelio)"
+
+msgid "the selected filenames (without paths)"
+msgstr "pažymėti failų pavadinimai (be kelio)"
+
+msgid "Appearance Conditions"
+msgstr "Rodymo sąlygos"
+
+msgid "_File Pattern:"
+msgstr "_Failo pavadinimo šablonas:"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr ""
+"Įveskite formų sąrašą, kurios bus naudojamos nustatyti, ar šis veiksmas turi"
+" būti rodomas pasirinktam failui. Jei čia nurodysite daugiau nei vieną "
+"formą, jos turi būti atskirtos kabliataškiais (pvz. *.txt;*.doc)."
+
+msgid "Appears if selection contains:"
+msgstr "Rodomas jei pasirinkime yra:"
+
+msgid "_Directories"
+msgstr "_Katalogai"
+
+msgid "_Audio Files"
+msgstr "_Garso failai"
+
+msgid "_Image Files"
+msgstr "_Paveikslų failai"
+
+msgid "_Text Files"
+msgstr "_Tekstiniai failai"
+
+msgid "_Video Files"
+msgstr "_Vaizdo failai"
+
+msgid "_Other Files"
+msgstr "_Kiti failai"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+"Šiame puslapyje nustatomos sąlygos, kuriomis vadovaujantis veiksmas bus "
+"rodomas failų tvarkytuvės kontekstiniuose meniu. Failų atrinkimas yra "
+"nurodomas pagal, kabliataškiais atskirtų, formų sąrašą (pvz., *.txt;*.doc). "
+"Tam, kad veiksmas būtų rodomas failo ar aplanko kontekstiniame meniu, bent "
+"viena iš šių formų privalo atitikti failo ar aplanko pavadinimą. Taip pat "
+"galima nurodyti, kad veiksmas būtų rodomas tik tam tikroms failų rūšims."
+
+msgid "Unknown element <%s>"
+msgstr "Nežinomas elementas <%s>"
+
+msgid "End element handler called while in root context"
+msgstr "Elemento valdiklis iškviestas šakninės (root) būsenos metu"
+
+msgid "Unknown closing element <%s>"
+msgstr "Nežinomas uždaromasis elementas <%s>"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr "Nepavyko nustatyti uca.xml įrašymo vietos"
+
+msgid "Command not configured"
+msgstr "Komanda nesukonfigūruota"
+
+msgid "Configure c_ustom actions..."
+msgstr "Konfigūruoti _pasirinktinius veiksmus..."
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr ""
+"Tvarkyti pasirinktinius veiksmus kurie bus rodomi failų tvarkytuvės "
+"kontekstiniuose meniu"
+
+msgid "Failed to launch action \"%s\"."
+msgstr "Nepavyko įvykdyti „%s“ veiksmo."
+
+msgid "Open Terminal Here"
+msgstr "Atverti terminalą čia"
+
+msgid "Example for a custom action"
+msgstr "Pasirinktinio veiksmo pavyzdys"

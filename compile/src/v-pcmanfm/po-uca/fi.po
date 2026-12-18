@@ -1,0 +1,278 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Xfce Bot <transifex@xfce.org>, 2017
+# Ammuu5, 2017
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: Ammuu5, 2017\n"
+"Language-Team: Finnish (https://www.transifex.com/xfce/teams/16840/fi/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: fi\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Select an Application"
+msgstr "Valitse sovellus"
+
+msgid "All Files"
+msgstr "Kaikki tiedostot"
+
+msgid "Executable Files"
+msgstr "Suoritettavat tiedostot"
+
+msgid "Perl Scripts"
+msgstr "Perl-skriptit"
+
+msgid "Python Scripts"
+msgstr "Python-skriptit"
+
+msgid "Ruby Scripts"
+msgstr "Ruby-skriptit"
+
+msgid "Shell Scripts"
+msgstr "Shell-skriptit"
+
+msgid "Unknown"
+msgstr "Tuntematon"
+
+msgid "_Name:"
+msgstr "_Nimi:"
+
+msgid "Select an Icon for \"%s\""
+msgstr "Valitse kuvake kohteelle \"%s\""
+
+msgid "Custom Actions"
+msgstr "Mukautetut toiminnot"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+"Voit asettaa mukautettuja toimintoja, jotka näytetään\n"
+"tiedostonhallinnan kontekstivalikoissa tietyille tiedostotyypeille."
+
+msgid "Add a new custom action."
+msgstr "Lisää mukautettu toiminto."
+
+msgid "Edit the currently selected action."
+msgstr "Muokkaa valittua toimintoa."
+
+msgid "Delete the currently selected action."
+msgstr "Poista valittu toiminto."
+
+msgid "Move the currently selected action up by one row."
+msgstr "Siirrä valittu toiminto rivin verran ylemmäs."
+
+msgid "Move the currently selected action down by one row."
+msgstr "Siirrä valittu toiminto rivin verran alemmas."
+
+msgid "Edit Action"
+msgstr "Muokkaa toimintoa"
+
+msgid "Create Action"
+msgstr "Luo toiminto"
+
+msgid "Failed to save actions to disk."
+msgstr "Toimintojen tallentaminen epäonnistui."
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr ""
+"Haluatko varmasti poistaa\n"
+"toiminnon \"%s\"?"
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr "Mukautetun toiminnon poistoa ei voi peruuttaa."
+
+msgid "Basic"
+msgstr "Perustiedot"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr "Kontekstivalikossa näytettävä toiminnon nimi."
+
+msgid "_Description:"
+msgstr "_Kuvaus:"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr ""
+"Toiminnon kuvaus, joka näytetään työkaluvihjeenä tilapalkissa valittaessa "
+"kohdetta kontekstivalikosta."
+
+msgid "_Command:"
+msgstr "_Komento:"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+"Komento (tarvittavine määreineen), jonka toiminto suorittaa. Alapuolella "
+"näet komennon määreiden selitteet tuetuille määremuuttujille, jotka "
+"korvataan komentoa suoritettaessa. Käytettäessä isoja kirjaimia (esim. %F, "
+"%D, %N) toiminnon voi suorittaa myös silloin, kun useita kohteita on "
+"valittuna. Muussa tapauksessa toiminto on käytettävissä silloin, kun "
+"valittuna on ainoastaan yksi tiedosto."
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr "Selaa tiedostojärjestelmää valitaksesi sovelluksen toiminnolle."
+
+msgid "Use Startup Notification"
+msgstr "Käytä käynnistysilmaisinta"
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr ""
+"Valitse tämä, jos haluat hiiren osoittimen muuttuvan toiminnon käynnistyksen"
+" ajaksi. Tämä on suositeltavaa myös, jos käytät ikkunamanagerisi "
+"kohdistuksen ryöstön estoa."
+
+msgid "_Icon:"
+msgstr "_Kuvake:"
+
+msgid "No icon"
+msgstr "Ei kuvaketta"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr ""
+"Napsauta tätä painiketta valitaksesi kuvaketiedoston, joka näytetään "
+"kontekstivalikossa toiminnon nimen lisäksi."
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr ""
+"Seuraavat komennon määreet korvataan\n"
+"toimintoa suoritettaessa:"
+
+msgid "the path to the first selected file"
+msgstr "polku ensimmäiseen valittuun tiedostoon"
+
+msgid "the paths to all selected files"
+msgstr "polut kaikkiin valittuihin tiedostoihin"
+
+msgid "directory containing the file that is passed in %f"
+msgstr "kansio, jossa muuttujan %f osoittama tiedosto sijaitsee"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "kansiot, joissa muuttujan %F osoittamat tiedostot sijaitsevat"
+
+msgid "the first selected filename (without path)"
+msgstr "ensimmäisen valitun tiedoston nimi (ilman polkua)"
+
+msgid "the selected filenames (without paths)"
+msgstr "valittujen tiedostojen nimet (ilman polkuja)"
+
+msgid "Appearance Conditions"
+msgstr "Näkyvyysehdot"
+
+msgid "_File Pattern:"
+msgstr "_Tiedostokaava:"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr ""
+"Syötä lista kaavoista, joita käytetään päättäessä, pitäisikö toiminto "
+"näyttää valitulle tiedostolle. Jos määrität useamman kuin yhden kaavan, "
+"listan erottimena käytetään puolipistettä (esim. *.txt;*.doc)."
+
+msgid "Appears if selection contains:"
+msgstr "Näytetään, jos valittuna on:"
+
+msgid "_Directories"
+msgstr "_Kansioita"
+
+msgid "_Audio Files"
+msgstr "_Äänitiedostoja"
+
+msgid "_Image Files"
+msgstr "_Kuvatiedostoja"
+
+msgid "_Text Files"
+msgstr "_Tekstitiedostoja"
+
+msgid "_Video Files"
+msgstr "_Videotiedostoja"
+
+msgid "_Other Files"
+msgstr "_Muita tiedostoja"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+"Tämä sivu listaa edellytykset, jolloin toiminto\n"
+"näkyy tiedostonhallinnan kontekstivalikossa.\n"
+"Tiedostosuodattimet määritetään yksinkertaisina\n"
+"listoina yksinkertaisin tiedostosuodattimin puolipilkuin\n"
+"erotettuina (esim. *.txt;*.doc). Jotta toiminto\n"
+"näkyisi tiedoston tai hakemiston kontekstivalikossa,\n"
+"vähintään yhden suodattimen tulee vastata\n"
+"tiedoston tai hakemiston nimeä. Voit lisäksi\n"
+"määrittää että toiminnon tulisi näkyä vain\n"
+"tietynlaisten tiedostojen valikossa."
+
+msgid "Unknown element <%s>"
+msgstr "Tuntematon elementti <%s>"
+
+msgid "End element handler called while in root context"
+msgstr "Sulkuelementin käsittelijää kutsuttiin juurikontekstissa."
+
+msgid "Unknown closing element <%s>"
+msgstr "Tuntematon sulkuelementti <%s>"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr "Tallennuskohteen selvittäminen tiedostolle uca.xml epäonnistui."
+
+msgid "Command not configured"
+msgstr "Komentoa ei ole asetettu"
+
+msgid "Configure c_ustom actions..."
+msgstr "_Mukautetut toiminnot..."
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr ""
+"Luo mukautettuja toimintoja, jotka näkyvät tiedostonhallinnan "
+"kontekstivalikoissa."
+
+msgid "Failed to launch action \"%s\"."
+msgstr "Toiminnon \"%s\" suorittaminen epäonnistui."
+
+msgid "Open Terminal Here"
+msgstr "Avaa pääte tässä kansiossa"
+
+msgid "Example for a custom action"
+msgstr "Esimerkki mukautetusta toiminnosta"

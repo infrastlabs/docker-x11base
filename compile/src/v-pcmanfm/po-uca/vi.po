@@ -1,0 +1,269 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Xfce Bot <transifex@xfce.org>, 2018
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: Xfce Bot <transifex@xfce.org>, 2018\n"
+"Language-Team: Vietnamese (https://www.transifex.com/xfce/teams/16840/vi/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: vi\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Select an Application"
+msgstr "Lựa chọn ứng dụng"
+
+msgid "All Files"
+msgstr "Tất cả tập tin"
+
+msgid "Executable Files"
+msgstr "Các tập tin có thể thực thi được"
+
+msgid "Perl Scripts"
+msgstr "Kịch bản Perl"
+
+msgid "Python Scripts"
+msgstr "Kịch bản Python"
+
+msgid "Ruby Scripts"
+msgstr "Kịch bản Ruby"
+
+msgid "Shell Scripts"
+msgstr "Kịch bản shell"
+
+msgid "Unknown"
+msgstr "Không rõ"
+
+msgid "_Name:"
+msgstr "Tên:"
+
+msgid "Select an Icon for \"%s\""
+msgstr "Chọn biểu tượng cho \"%s\""
+
+msgid "Custom Actions"
+msgstr "Tùy chỉnh tác vụ"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+"Bạn có thể tùy chỉnh các tác vụ hiện ở menu ngữ cảnh\n"
+"của trình quản lí tập tin cho loại tập tin nhất định"
+
+msgid "Add a new custom action."
+msgstr "Thêm tác vụ tùy chọn."
+
+msgid "Edit the currently selected action."
+msgstr "Sửa tác vụ đang chọn."
+
+msgid "Delete the currently selected action."
+msgstr "Xóa tác vụ đang chọn."
+
+msgid "Move the currently selected action up by one row."
+msgstr "Đưa tác vụ đang chọn lên trên."
+
+msgid "Move the currently selected action down by one row."
+msgstr "Đưa tác vụ đang chọn xuống dưới."
+
+msgid "Edit Action"
+msgstr "Sửa tác vụ"
+
+msgid "Create Action"
+msgstr "Tạo tác vụ"
+
+msgid "Failed to save actions to disk."
+msgstr "Không lưu tác vụ xuống đĩa được."
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr ""
+"Bạn có muốn xóa tác vụ:\n"
+"\"%s\" không?"
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr "Nếu bạn xóa tác vụ này, nó sẽ mất vĩnh viễn."
+
+msgid "Basic"
+msgstr "Cơ bản"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr "Tên của tác vụ sẽ hiển thị ở menu ngữ cảnh."
+
+msgid "_Description:"
+msgstr "Mô tả:"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr ""
+"Mô tả tác vụ sẽ hiện thị ở ở dưới thanh trạng thái khi chọn tác vụ ở menu."
+
+msgid "_Command:"
+msgstr "Lệnh:"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+"Lệnh (bao gồm các tham số cần thiết) để thực hiện tác vụ. Xem bảng chú giải "
+"bên dưới để biết các biến tham số được hỗ trợ, và sẽ được thay thế khi chạy "
+"lệnh. Khi các kí tự HOA (ví dụ %F, %D, %N) được dùng, tác vụ sẽ chạy cả khi "
+"nhiều mục được họn, ngược lại sẽ chỉ được áp dụng chỉ khi có một mục được "
+"chọn."
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr "Duyệt tập tin để chọn một chương trình cho tác vụ này."
+
+msgid "Use Startup Notification"
+msgstr "Sử dụng tính năng thông báo khởi động"
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr ""
+"Bật mục này nếu bạn muốn đổi chuột thành biểu tượng đồng hồ cát trong khi "
+"chạy tác vụ. Khuyến cáo chọn"
+
+msgid "_Icon:"
+msgstr "Biểu tượng:"
+
+msgid "No icon"
+msgstr "Không có biểu tượng"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr "Bấm nút này để chọn một biểu tượng sẽ hiển thị trong menu ngữ cảnh."
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr ""
+"Các tham số lệnh bên dưới sẽ được\n"
+"thay thế khi chạy tác vụ:"
+
+msgid "the path to the first selected file"
+msgstr "đường dẫn đến tập tin được chọn đầu tiên"
+
+msgid "the paths to all selected files"
+msgstr "đường dẫn đến toàn bộ tập tin đã chọn"
+
+msgid "directory containing the file that is passed in %f"
+msgstr "thư mục chứa tập tin được chuyển vào trong %f"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "các thư mục chứa các tập tin được chuyển vào trong %F"
+
+msgid "the first selected filename (without path)"
+msgstr "tên tập tin được chọn đầu tiên (không có đường dẫn)"
+
+msgid "the selected filenames (without paths)"
+msgstr "các tập tin đã chọn (không có đường dẫn)"
+
+msgid "Appearance Conditions"
+msgstr "Các điều kiện xuất hiện"
+
+msgid "_File Pattern:"
+msgstr "_Mẫu tập tin:"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr ""
+"Nhập vào danh sách các mẫu sẽ được dùng để kiểm tra liệu tác vụ có được hiển"
+" thị cho tập tin đang chọn không. Nếu có nhiều hơn một mẫu,  các mẫu cần "
+"được tách biệt bằng dấu chấm phẩy (ví dụ: *.txt;*.doc)."
+
+msgid "Appears if selection contains:"
+msgstr "Hiện ra nếu trong lựa chọn có chứa:"
+
+msgid "_Directories"
+msgstr "Các thư mục"
+
+msgid "_Audio Files"
+msgstr "Các tập tin âm thanh"
+
+msgid "_Image Files"
+msgstr "Các tập tin ảnh"
+
+msgid "_Text Files"
+msgstr "Các tập tin văn bản"
+
+msgid "_Video Files"
+msgstr "Các tập tin phim"
+
+msgid "_Other Files"
+msgstr "Các tập tin khác"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+"Trang này liệt kê các điều kiện mà tác vụ sẽ được\n"
+"hiển thị trong menu ngữ cảnh trình quản lí tập tin.\n"
+"Mẫu tên tập tin được ghi như là một danh sách\n"
+"các mẫu phân biệt bằng dấu chấm phẩy (vd *.txt;\n"
+"*.doc). Để tác vụ được hiện lên trong menu ngữ cảnh\n"
+"của tập tin hoặc thư mục, ít nhất một mẫu phải khớp\n"
+"với tên tập tin hay thư mục. Ngoài ra bạn có thể chỉ\n"
+"ra tác vụ chỉ được hiển thị với một loại tập tin \n"
+"nhất định."
+
+msgid "Unknown element <%s>"
+msgstr "Không biết phần tử <%s>"
+
+msgid "End element handler called while in root context"
+msgstr "Kết thúc xử lí thành phần được gọi khi là root"
+
+msgid "Unknown closing element <%s>"
+msgstr "Không biết phần tử đóng <%s>"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr "Không tìm được nơi lữu trữ file uca.xml"
+
+msgid "Command not configured"
+msgstr "Lệnh chưa được cấu hình"
+
+msgid "Configure c_ustom actions..."
+msgstr "Cấu hình hành động t_uỳ biến"
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr "Thiết đặt các tác vụ sẽ hiện trong menu ngữ cảnh của trình quản lí"
+
+msgid "Failed to launch action \"%s\"."
+msgstr "Không thể chạy tác vụ \"%s\":"
+
+msgid "Open Terminal Here"
+msgstr "Mở Terminal tại thư mục này"
+
+msgid "Example for a custom action"
+msgstr "Ví dụ cho một hành động tuỳ biến"

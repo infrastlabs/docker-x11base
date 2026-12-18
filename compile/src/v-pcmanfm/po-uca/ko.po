@@ -1,0 +1,260 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Xfce Bot <transifex@xfce.org>, 2017
+# 박정규(Jung-Kyu Park) <bagjunggyu@gmail.com>, 2017
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: 박정규(Jung-Kyu Park) <bagjunggyu@gmail.com>, 2017\n"
+"Language-Team: Korean (https://www.transifex.com/xfce/teams/16840/ko/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: ko\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Select an Application"
+msgstr "프로그램 선택"
+
+msgid "All Files"
+msgstr "모든 파일"
+
+msgid "Executable Files"
+msgstr "실행 가능한 파일"
+
+msgid "Perl Scripts"
+msgstr "펄 스크립트"
+
+msgid "Python Scripts"
+msgstr "파이썬 스크립트"
+
+msgid "Ruby Scripts"
+msgstr "루비 스크립트"
+
+msgid "Shell Scripts"
+msgstr "쉘 스크립트"
+
+msgid "Unknown"
+msgstr "모름"
+
+msgid "_Name:"
+msgstr "이름(_N):"
+
+msgid "Select an Icon for \"%s\""
+msgstr "\"%s\"의 아이콘을 선택하십시오"
+
+msgid "Custom Actions"
+msgstr "사용자 정의 동작"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr "일정한 파일 종류에 대해, 파일 관리자 단축 메뉴에 나타날 사용자 정의 동작을 설정할 수 있습니다."
+
+msgid "Add a new custom action."
+msgstr "새 사용자 정의 동작을 추가합니다."
+
+msgid "Edit the currently selected action."
+msgstr "현재 선택한 동작을 편집합니다."
+
+msgid "Delete the currently selected action."
+msgstr "현재 선택한 동작을 삭제합니다."
+
+msgid "Move the currently selected action up by one row."
+msgstr "현재 선택한 동작을 한줄씩 위로 이동시킵니다."
+
+msgid "Move the currently selected action down by one row."
+msgstr "현재 선택한 동작을 한줄씩 아래로 이동시킵니다."
+
+msgid "Edit Action"
+msgstr "동작 편집"
+
+msgid "Create Action"
+msgstr "동작 만들기"
+
+msgid "Failed to save actions to disk."
+msgstr "디스크로의 동작 저장에 실패했습니다."
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr "\"%s\" 동작을 정말 삭제하시렵니까?"
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr "사용자 정의 동작을 삭제하면, 완전히 잃게 됩니다."
+
+msgid "Basic"
+msgstr "기본"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr "단축 메뉴에 표시할 명령의 이름입니다."
+
+msgid "_Description:"
+msgstr "설명(_D):"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr "단축 메뉴에서 항목을 선택했을 때 상태 표시줄에 풍선 도움말에 표시할 명령의 설명입니다."
+
+msgid "_Command:"
+msgstr "명령(_C):"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+"실행할 명령(필요한 매개 변수 포함)입니다. 명령을 실행할 때 사용할 수 있는 매개 변수는 아래 목록의 명령 매개 변수 범례를 "
+"참조하십시오. 대문자(예: %F, %D, %N)를 사용하면 하나 이상의 항목을 선택했을 때 적용할 수 있습니다. 그렇지 않으면 하나의 "
+"항목만을 선택했을 때 가능합니다."
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr "명령에 사용할 프로그램을 선택하려면 파일 시스템을 탐색합니다."
+
+msgid "Use Startup Notification"
+msgstr "시작시 알림 사용"
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr ""
+"동작을 실행하고 있는 동안 대기중 커서를 보이려면 이 옵션을 켭니다. 창 관리자에서 포커스 탈취 방지를 켰을 경우에도 이를 강력히 "
+"권장합니다."
+
+msgid "_Icon:"
+msgstr "아이콘(_I):"
+
+msgid "No icon"
+msgstr "아이콘 없음"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr "위에서 선택한 명령 이름에 부가적으로 단축 메뉴에 표시할 아이콘을 선택하려면 이 단추를 누르십시오."
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr "다음의 명령 매개 변수는 명령 실행시 바뀝니다:"
+
+msgid "the path to the first selected file"
+msgstr "처음 선택한 파일의 경로"
+
+msgid "the paths to all selected files"
+msgstr "선택한 모든 파일의 경로"
+
+msgid "directory containing the file that is passed in %f"
+msgstr "%f에 전달한 파일이 들어있는 디렉터리"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "%F에 전달한 파일이 들어있는 디렉터리"
+
+msgid "the first selected filename (without path)"
+msgstr "처음 선택한 파일 이름(경로 미포함)"
+
+msgid "the selected filenames (without paths)"
+msgstr "선택한 파일 이름들(경로 미포함)"
+
+msgid "Appearance Conditions"
+msgstr "나타낼 조건"
+
+msgid "_File Pattern:"
+msgstr "파일 형식(_F):"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr ""
+"선택한 파일에 대해서, 이 명령의 표시여부를 결정할 형식의 목록을 넣으십시오. 하나 이상의 형식을 설정한다면, 항목의 목록은 세미콜론으로"
+" 구분해야 합니다. (예: *.txt;*.doc)."
+
+msgid "Appears if selection contains:"
+msgstr "다음을 선택하면 나타냄:"
+
+msgid "_Directories"
+msgstr "디렉터리(_D)"
+
+msgid "_Audio Files"
+msgstr "음악 파일(_A)"
+
+msgid "_Image Files"
+msgstr "그림 파일(_I)"
+
+msgid "_Text Files"
+msgstr "텍스트 파일(_T)"
+
+msgid "_Video Files"
+msgstr "동영상 파일(_V)"
+
+msgid "_Other Files"
+msgstr "다른 파일(_O)"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+"이 페이지에서는 파일 관리자 상태 메뉴에서\n"
+"나타낼 각각의 동작 상태를 나열합니다. 파일\n"
+"패턴은 세미콜론으로 구분한 단순한 파일 패턴의\n"
+"목록으로 지정합니다(예 *.txt;*.doc). 파일이나\n"
+"폴더에 대한 상태 메뉴에 동작을 표시하려면\n"
+"최소한 하나 이상의 패턴이 파일 또는 폴더의\n"
+"이름과 일치해야 합니다. 또한 여러분께서는\n"
+"각각의 파일 종류에 대해 나타낼 동작을 지정\n"
+"할 수 있습니다."
+
+msgid "Unknown element <%s>"
+msgstr "알려지지 않은 구성요소 <%s>"
+
+msgid "End element handler called while in root context"
+msgstr "루트 컨텍스트에 있는동안 마지막 요소 핸들러를 호출했습니다"
+
+msgid "Unknown closing element <%s>"
+msgstr "알 수 없는 닫힘 요소 입니다 <%s>"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr "uca.xml의 저장 위치 결정에 실패했습니다"
+
+msgid "Command not configured"
+msgstr "명령을 설정하지 않았습니다"
+
+msgid "Configure c_ustom actions..."
+msgstr "사용자 정의 동작 설정(_U)..."
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr "파일 관리자의 단축 메뉴에 표시할 사용자 정의 동작을 구성합니다"
+
+msgid "Failed to launch action \"%s\"."
+msgstr "\"%s\" 동작 수행에 실패했습니다."
+
+msgid "Open Terminal Here"
+msgstr "이 위치에서 터미널 열기"
+
+msgid "Example for a custom action"
+msgstr "사용자 정의 동작 에제"

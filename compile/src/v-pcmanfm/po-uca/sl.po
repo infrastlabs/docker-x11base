@@ -1,0 +1,279 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Nenad Latinović <latinovic87@gmail.com>, 2018
+# Dražen M. <drazen@ubuntu.si>, 2018
+# Aljoša Žagar <anthon.manix@gmail.com>, 2018
+# Xfce Bot <transifex@xfce.org>, 2018
+# Kernc, 2018
+# Arnold Marko <arnold.marko@gmail.com>, 2019
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: Arnold Marko <arnold.marko@gmail.com>, 2019\n"
+"Language-Team: Slovenian (https://www.transifex.com/xfce/teams/16840/sl/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: sl\n"
+"Plural-Forms: nplurals=4; plural=(n%100==1 ? 0 : n%100==2 ? 1 : n%100==3 || n%100==4 ? 2 : 3);\n"
+
+msgid "Select an Application"
+msgstr "Izberite program"
+
+msgid "All Files"
+msgstr "Vse datoteke"
+
+msgid "Executable Files"
+msgstr "Izvedljive datoteke"
+
+msgid "Perl Scripts"
+msgstr "Skripti Perl"
+
+msgid "Python Scripts"
+msgstr "Skripti Python"
+
+msgid "Ruby Scripts"
+msgstr "Skripti Ruby"
+
+msgid "Shell Scripts"
+msgstr "Skript ukazne lupine"
+
+msgid "Unknown"
+msgstr "Neznano"
+
+msgid "_Name:"
+msgstr "_Ime:"
+
+msgid "Select an Icon for \"%s\""
+msgstr "Izberite ikono za \"%s\""
+
+msgid "Custom Actions"
+msgstr "Prirejena _dejanja"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+"Nastavite lahko dejanja po meri za določene vrste datotek,\n"
+"ki bodo na voljo v vsebinskem meniju upravljalnika datotek."
+
+msgid "Add a new custom action."
+msgstr "Dodajto novo prirejeno dejanje."
+
+msgid "Edit the currently selected action."
+msgstr "Uredi trenutno izbrano dejanje."
+
+msgid "Delete the currently selected action."
+msgstr "Odstrani trenutno izbrano dejanje."
+
+msgid "Move the currently selected action up by one row."
+msgstr "Premakni trenutno izbrano dejanje eno vrstico višje."
+
+msgid "Move the currently selected action down by one row."
+msgstr "Premakni trenutno izbrano dejanje eno vrstico nižje."
+
+msgid "Edit Action"
+msgstr "Uredi dejanje"
+
+msgid "Create Action"
+msgstr "Ustvari dejanje"
+
+msgid "Failed to save actions to disk."
+msgstr "Shranjevanje dejanj na disk ni uspelo."
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr ""
+"Ali ste prepričani, da želite izbrisati\n"
+"dejanje \"%s\"?"
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr "Odstranjeno prilagojeno dejanje bo trajno izgubljeno."
+
+msgid "Basic"
+msgstr "Osnovno"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr "Naslov dejanja, ki bo viden v vsebinskem meniju."
+
+msgid "_Description:"
+msgstr "_Opis:"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr ""
+"Opis dejanja, ki bo prikazan kot orodni namig v statusni vrstici pri izbiri "
+"dejanja iz vsebinskega menija."
+
+msgid "_Command:"
+msgstr "_Ukaz:"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+"Ukaz (vključno s potrebnimi parametri) za izvedbo dejanja. Glej spodnjo "
+"legendo parametrov za seznam podprtih spremenljivk, ki bodo nadomeščene pri "
+"zaganjanju ukaza. Ko so uporabljene velike črke (npr. %F, %D, %N), bo "
+"dejanje relevantno, tudi če je izbranih več datotek. Sicer pa bo dejanje "
+"relevantno samo, če je izbrana ena sama datoteka."
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr "Prebrskaj datotečni sistem za izbiro programa za to dejanje."
+
+msgid "Use Startup Notification"
+msgstr "Opozori ob zagonu"
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr ""
+"Z izbiro te možnosti bo miškin kazalec nadomeščen s čakajočim kazalcem "
+"dokler se dejanje ne izvrši. To je priporočljivo, če imate v upravljalniku "
+"oken omogočeno Preprečevanje kraje žarišča."
+
+msgid "_Icon:"
+msgstr "_Ikona:"
+
+msgid "No icon"
+msgstr "Brez ikone"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr ""
+"Izberite ikono, ki bo prikazana v vsebinskem meniju poleg imena dejanja."
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr ""
+"Naslednji parametri bodo nadomeščeni\n"
+"pri zagonu dejanja:"
+
+msgid "the path to the first selected file"
+msgstr "pot do prve izbrane datoteke"
+
+msgid "the paths to all selected files"
+msgstr "poti do vseh izbranih datotek"
+
+msgid "directory containing the file that is passed in %f"
+msgstr "mapa, ki vsebuje datoteko, ki je podana z %f"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "mape, ki vsebujejo datoteke, ki so podane z %F"
+
+msgid "the first selected filename (without path)"
+msgstr "ime prve izbrane datoteke (brez poti)"
+
+msgid "the selected filenames (without paths)"
+msgstr "imena izbranih datotek (brez poti)"
+
+msgid "Appearance Conditions"
+msgstr "Pogoji pojavljanja"
+
+msgid "_File Pattern:"
+msgstr "V_zorec:"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr ""
+"Vnesite seznam vzorcev, ki bodo uporabljeni za iskanje ujemajočih datotek, "
+"za katere naj se dejanje prikaže. Če navedete več vzorcev, morajo biti vnosi"
+" razmejeni s podpičjem (npr. \"*.txt;*.doc\")."
+
+msgid "Appears if selection contains:"
+msgstr "Dejanje se pojavi če izbor vključuje:"
+
+msgid "_Directories"
+msgstr "_Mape"
+
+msgid "_Audio Files"
+msgstr "_Zvočne datoteke"
+
+msgid "_Image Files"
+msgstr "_Slikovne datoteke"
+
+msgid "_Text Files"
+msgstr "Datoteke z _besedilom"
+
+msgid "_Video Files"
+msgstr "_Video datoteke"
+
+msgid "_Other Files"
+msgstr "_Ostale datoteke"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+"Tukaj so navedeni pogoji, pod katerimi se dejanje\n"
+"pojavi v vsebinskem meniju upravljalnika datotek.\n"
+"Vzorec datotek je izražen kot seznam preprostih\n"
+"vzorcev datotek razmejenih s podpičjem (npr.\n"
+"\"*.txt;*.doc\"). Da se dejanje pojavi v vsebinskem\n"
+"meniju datoteke ali mape, se mora z imenom\n"
+"datoteke ujemati vsaj en vzorec. Dodatno lahko\n"
+"navedete vrste datotek, za katere naj se dejanje\n"
+"prikazuje."
+
+msgid "Unknown element <%s>"
+msgstr "Neznan element <%s>"
+
+msgid "End element handler called while in root context"
+msgstr "Končni ročnik elementa klican znotraj korenskega konteksta"
+
+msgid "Unknown closing element <%s>"
+msgstr "Neznan zaključni element <%s>"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr "Ni mogoče določiti mesta za shrambo uca.xml"
+
+msgid "Command not configured"
+msgstr "Ukaz ni nastavljen"
+
+msgid "Configure c_ustom actions..."
+msgstr "Nasta_vite prirejena dejanja..."
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr ""
+"Nastavite prirejena dejanja, ki bodo na voljo v vsebinskem meniju "
+"upravljalnika datotek"
+
+msgid "Failed to launch action \"%s\"."
+msgstr "Ni mogoče zagnati dejanja \"%s\"."
+
+msgid "Open Terminal Here"
+msgstr "Tukaj odpri terminal"
+
+msgid "Example for a custom action"
+msgstr "Primer prirejenega dejanja"

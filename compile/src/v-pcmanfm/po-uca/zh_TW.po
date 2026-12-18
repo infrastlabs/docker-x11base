@@ -1,0 +1,260 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Xfce Bot <transifex@xfce.org>, 2017
+# 黃柏諺 <s8321414@gmail.com>, 2017
+# Walter Cheuk <wwycheuk@gmail.com>, 2019
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: Walter Cheuk <wwycheuk@gmail.com>, 2019\n"
+"Language-Team: Chinese (Taiwan) (https://www.transifex.com/xfce/teams/16840/zh_TW/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: zh_TW\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Select an Application"
+msgstr "選擇一個應用程式"
+
+msgid "All Files"
+msgstr "所有檔案"
+
+msgid "Executable Files"
+msgstr "可執行檔"
+
+msgid "Perl Scripts"
+msgstr "Perl 指令稿"
+
+msgid "Python Scripts"
+msgstr "Python 指令稿"
+
+msgid "Ruby Scripts"
+msgstr "Ruby 指令稿"
+
+msgid "Shell Scripts"
+msgstr "Shell 指令稿"
+
+msgid "Unknown"
+msgstr "不詳"
+
+msgid "_Name:"
+msgstr "名稱(_N)："
+
+msgid "Select an Icon for \"%s\""
+msgstr "為「%s」選擇圖示"
+
+msgid "Custom Actions"
+msgstr "自訂動作"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+"您可以設定自訂的動作以便在檔案管理員的右鍵選單中對\n"
+"特定類別的檔案以自己的方式來作處理。"
+
+msgid "Add a new custom action."
+msgstr "新增一個自訂的動作。"
+
+msgid "Edit the currently selected action."
+msgstr "編輯目前所選的動作。"
+
+msgid "Delete the currently selected action."
+msgstr "刪除目前所選的動作。"
+
+msgid "Move the currently selected action up by one row."
+msgstr "將目前所選的動作往上移一行"
+
+msgid "Move the currently selected action down by one row."
+msgstr "將目前所選的動作往下移一行"
+
+msgid "Edit Action"
+msgstr "編輯動作"
+
+msgid "Create Action"
+msgstr "建立動作"
+
+msgid "Failed to save actions to disk."
+msgstr "無法儲存動作到磁碟中。"
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr "您確定要刪除「%s」動作？"
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr "如果您刪除了自訂動作，它將再也找不回來。"
+
+msgid "Basic"
+msgstr "一般"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr "將出現在右鍵選單中的動作名稱。"
+
+msgid "_Description:"
+msgstr "描述(_D)："
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr "當您在滑鼠右鍵選單中選取特定功能時，此功能的相關描述將出現在狀態列的提示中。"
+
+msgid "_Command:"
+msgstr "指令(_C)："
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+"執行動作的指令 (包含必要的參數)。請查看下方所列出的支援參數變數的指令參數解說，當執行指令時應替換掉那些變數。當使用大寫字母 (例：%F、%D、%N)"
+" 參數時，即使所選的大寫字母參數超過一項，該動作也可以成功執行；否則的話，只要參數超過一項就無法成功執行動作。"
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr "瀏覽檔案系統尋找可以執行此動作的應用程式。"
+
+msgid "Use Startup Notification"
+msgstr "使用啟動提示"
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr "如果您想要在動作啟動時顯示等待狀態的游標，請啟用此選項。如果您在視窗管理員中已啟用預防焦點竊取，極度建議您啟用此選項。"
+
+msgid "_Icon:"
+msgstr "圖示(_I)："
+
+msgid "No icon"
+msgstr "無圖示"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr "請按此按鈕以選擇圖示檔，此圖示會出現在右鍵選單以代表您在上面所設的動作。"
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr ""
+"當啟動此動作時，以下的\n"
+"指令參數都將被取代："
+
+msgid "the path to the first selected file"
+msgstr "首選檔案的路徑"
+
+msgid "the paths to all selected files"
+msgstr "所有所選檔案的路徑"
+
+msgid "directory containing the file that is passed in %f"
+msgstr "包含檔案的目錄已在 %f 中被略過"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "包含檔案的目錄已在 %F 中被略過"
+
+msgid "the first selected filename (without path)"
+msgstr "首選檔名 (忽略路徑)"
+
+msgid "the selected filenames (without paths)"
+msgstr "所選檔名 (忽略路徑)"
+
+msgid "Appearance Conditions"
+msgstr "執行條件"
+
+msgid "_File Pattern:"
+msgstr "檔案關鍵字(_F)："
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr "輸入一些字眼以便於偵測此動作是否應出現於所選檔案，如果要輸入超過一個字眼，那麼請以半型分號將其隔開 (例：*.txt;*.doc)。"
+
+msgid "Appears if selection contains:"
+msgstr "執行條件為所選項目包含以下："
+
+msgid "_Directories"
+msgstr "目錄(_D)"
+
+msgid "_Audio Files"
+msgstr "音效檔(_A)"
+
+msgid "_Image Files"
+msgstr "影像檔(_I)"
+
+msgid "_Text Files"
+msgstr "文字檔(_T)"
+
+msgid "_Video Files"
+msgstr "影片檔(_V)"
+
+msgid "_Other Files"
+msgstr "其它檔案(_O)"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+"本頁面列出檔案管理員裡面會出現在滑鼠\n"
+"右鍵情境選單中所能採用的可選動作。\n"
+"您可在此指定比對檔案用的關鍵字樣式，\n"
+"若是簡單樣式的列表，應以半型分號 \";\" 作其分隔\n"
+"(例如 *.txt;*.doc)。當您決定要使用情境選單中的\n"
+"特定動作處理資料夾或檔案時，請確定在眾多檔案或\n"
+"資料夾中至少有一個項目能夠符合要處理的關鍵字。\n"
+"此外，您可以自行指定僅會出現在特定類型檔案右鍵\n"
+"情境選單中的動作。"
+
+msgid "Unknown element <%s>"
+msgstr "未知元素 <%s>"
+
+msgid "End element handler called while in root context"
+msgstr "位於根項目時呼叫了停止狀態處理元"
+
+msgid "Unknown closing element <%s>"
+msgstr "未知的終結元素 <%s>"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr "無法偵測儲存 uca.xml 的檔案位置"
+
+msgid "Command not configured"
+msgstr "未設定好指令"
+
+msgid "Configure c_ustom actions..."
+msgstr "設定自訂動作(_U)..."
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr "自訂會出現在檔案管理員右鍵選單的動作"
+
+msgid "Failed to launch action \"%s\"."
+msgstr "無法啟動指定動作「%s」"
+
+msgid "Open Terminal Here"
+msgstr "在此開啟終端機"
+
+msgid "Example for a custom action"
+msgstr "自訂動作範例"

@@ -1,0 +1,271 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Zmicer Turok <zmicerturok@gmail.com>, 2019
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: Zmicer Turok <zmicerturok@gmail.com>, 2019\n"
+"Language-Team: Belarusian (https://www.transifex.com/xfce/teams/16840/be/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: be\n"
+"Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || (n%100>=11 && n%100<=14)? 2 : 3);\n"
+
+msgid "Select an Application"
+msgstr "Абярыце праграму"
+
+msgid "All Files"
+msgstr "Усе файлы"
+
+msgid "Executable Files"
+msgstr "Файлы для запуску"
+
+msgid "Perl Scripts"
+msgstr "Скрыпты Perl"
+
+msgid "Python Scripts"
+msgstr "Скрыпты Python"
+
+msgid "Ruby Scripts"
+msgstr "Скрыпты Ruby"
+
+msgid "Shell Scripts"
+msgstr "Скрыпты Shell"
+
+msgid "Unknown"
+msgstr "Невядома"
+
+msgid "_Name:"
+msgstr "_Назва:"
+
+msgid "Select an Icon for \"%s\""
+msgstr "Абярыце значок для \"%s\""
+
+msgid "Custom Actions"
+msgstr "Адвольныя дзеянні"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+"Вы можаце наладзіць адвольныя дзеянні, якія будуць з'яўляцца ў кантэкстным "
+"меню кіраўнікоў файлаў для пэўных тыпаў файлаў."
+
+msgid "Add a new custom action."
+msgstr "Дадаць новае адвольнае дзеянне."
+
+msgid "Edit the currently selected action."
+msgstr "Рэдагаваць абранае дзеянне."
+
+msgid "Delete the currently selected action."
+msgstr "Выдаліць абранае дзеянне."
+
+msgid "Move the currently selected action up by one row."
+msgstr "Перамясціць абранае дзеянне на радок вышэй."
+
+msgid "Move the currently selected action down by one row."
+msgstr "Перамясціць абранае дзеянне на радок ніжэй."
+
+msgid "Edit Action"
+msgstr "Рэдагаваць дзеянне"
+
+msgid "Create Action"
+msgstr "Стварыць дзеянне"
+
+msgid "Failed to save actions to disk."
+msgstr "Немагчыма захаваць дзеянне на дыску."
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr ""
+"Сапраўды хочаце выдаліць\n"
+"дзеянне \"%s\"?"
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr "Калі вы выдаліце адвольнае дзеянне, яно страціцца назаўсёды."
+
+msgid "Basic"
+msgstr "Базавыя"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr "Назва дзеяння, якая будзе адлюстроўвацца ў кантэкстным меню."
+
+msgid "_Description:"
+msgstr "Ап_ісанне:"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr ""
+"Назва дзеяння, якая будзе адлюстроўвацца ў падказцы, калі будзе вылучаны "
+"адпаведны элемэнт кантэкстнага меню."
+
+msgid "_Command:"
+msgstr "_Загад:"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+"Загад (разам за неабходнымі параметрамі) для выканання дзеяння. Глядзіце "
+"ніжэй апісанне параметраў загада і спіс пераменных параметраў, якія будуць "
+"выразаны падчас запуску загада. Калі выкарыстоўваюцца вялікія літары "
+"(напрыклад, %F, %D, %N), то дзеянне можна будзе выкарыстоўваць калі вылучана"
+" некалькі элементаў. Інакш, дзеянне будзе выконвацца толькі калі вылучаны "
+"адзін элемент."
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr ""
+"Аглядзець файлавую сістэму з мэтай абраць праграму для гэтага дзеяння."
+
+msgid "Use Startup Notification"
+msgstr "Выкарыстоўваць апавяшчэнні падчас запуску"
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr ""
+"Уключыце гэты параметр, калі хочаце, каб падчас запуску дзеяння быў бачны "
+"курсор чакання. Гэта рэкамендавана, калі ў вашым кіраўніку акон уключана "
+"абарона ад перахопу фокусу ."
+
+msgid "_Icon:"
+msgstr "_Значок:"
+
+msgid "No icon"
+msgstr "Значок адсутнічае"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr ""
+"Пстрыкніце гэтую кнопку, каб абраць значок, які будзе адлюстроўвацца ў "
+"кантэкстным меню ў дадатак да назвы, зададзенай вышэй."
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr "Наступныя параметры загаду будуць замененыя падчас запуску дзеяння:"
+
+msgid "the path to the first selected file"
+msgstr "шлях да першага абранага файла"
+
+msgid "the paths to all selected files"
+msgstr "шляхі да ўсіх абраных файлаў"
+
+msgid "directory containing the file that is passed in %f"
+msgstr "у каталозе ёсць файл, які перададзены ў %f"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "у каталогах ёсць файлы, якія перададзены ў %f"
+
+msgid "the first selected filename (without path)"
+msgstr "назва першага абранага файла (без шляху)"
+
+msgid "the selected filenames (without paths)"
+msgstr "назвы абраных файлаў (без шляху)"
+
+msgid "Appearance Conditions"
+msgstr "Умовы выгляду"
+
+msgid "_File Pattern:"
+msgstr "_Файлавы ўзор:"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr ""
+"Увядзіце спіс узораў, якія будуць выкарыстоўвацца для вызначэння ўжывання "
+"гэтага дзеяння для вылучанага файла. Калі вы вызначыце больш за адзін узор, "
+"вы мусіце размежаваць іх коскай (напрыклад, *.txt;*.doc)."
+
+msgid "Appears if selection contains:"
+msgstr "З'яўляецца, калі ў абраным:"
+
+msgid "_Directories"
+msgstr "_Каталогі"
+
+msgid "_Audio Files"
+msgstr "_Аўдыяфайлы"
+
+msgid "_Image Files"
+msgstr "_Выявы"
+
+msgid "_Text Files"
+msgstr "_Тэкставыя файлы"
+
+msgid "_Video Files"
+msgstr "_Відэафайлы"
+
+msgid "_Other Files"
+msgstr "Ін_шыя файлы"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+"На гэтай старонцы размешчаны спіс ўмоў, пры якіх дзеянне будзе "
+"адлюстроўвацца ў кантэкстным меню кіраўнікоў файлаў. Шаблоны файлаў "
+"пададзеныя ў выглядзе спісу простых шаблонаў , падзеленых кропкай з коскі "
+"(напрыклад, * .txt; *. DOC). Каб дзеянне з'явілася ў кантэкстным меню файла "
+"ці каталога, адзін з гэтых шаблонаў мусіць супадаць з назвай файла альбо "
+"каталога. Акрамя гэтага вы можаце задаць, каб дзеянне з'яўлялася толькі для "
+"пэўных тыпаў файлаў."
+
+msgid "Unknown element <%s>"
+msgstr "Невядомы элемент <%s>"
+
+msgid "End element handler called while in root context"
+msgstr "Быў выкліканы апрацоўшчык канцавога элемента ў кантэксце root"
+
+msgid "Unknown closing element <%s>"
+msgstr "Невядомы канцавы элемент <%s>"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr "Немагчыма вызначыць месца захавання для uca.xml"
+
+msgid "Command not configured"
+msgstr "Загад неналаджаны"
+
+msgid "Configure c_ustom actions..."
+msgstr "Наладзіць ад_вольнае дзеянне..."
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr "Наладзіць адвольнае дзеяння, якое з'явіцца ў кантэкстным меню"
+
+msgid "Failed to launch action \"%s\"."
+msgstr "Немагчыма запусціць дзеянне \"%s\"."
+
+msgid "Open Terminal Here"
+msgstr "Адкрыць тэрмінал тут"
+
+msgid "Example for a custom action"
+msgstr "Прыклад адвольнага дзеяння"

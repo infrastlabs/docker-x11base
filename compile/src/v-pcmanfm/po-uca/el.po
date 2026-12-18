@@ -1,0 +1,284 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Xfce Bot <transifex@xfce.org>, 2017
+# Πέτρος Σαμαράς <psamaras1@gmail.com>, 2017
+# Spiros Georgaras <sng@hellug.gr>, 2018
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: Spiros Georgaras <sng@hellug.gr>, 2018\n"
+"Language-Team: Greek (https://www.transifex.com/xfce/teams/16840/el/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: el\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Select an Application"
+msgstr "Επιλογή εφαρμογής"
+
+msgid "All Files"
+msgstr "Όλα τα αρχεία"
+
+msgid "Executable Files"
+msgstr "Εκτελέσιμα αρχεία"
+
+msgid "Perl Scripts"
+msgstr "Δέσμες ενεργειών Perl"
+
+msgid "Python Scripts"
+msgstr "Δέσμες ενεργειών Python"
+
+msgid "Ruby Scripts"
+msgstr "Δέσμες ενεργειών Ruby"
+
+msgid "Shell Scripts"
+msgstr "Δέσμες ενεργειών κέλυφους"
+
+msgid "Unknown"
+msgstr "Άγνωστο"
+
+msgid "_Name:"
+msgstr "_Όνομα:"
+
+msgid "Select an Icon for \"%s\""
+msgstr "Επιλέξτε ένα εικονίδιο για το \"%s\""
+
+msgid "Custom Actions"
+msgstr "Προσαρμοσμένες ενέργειες"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+"Μπορείτε να ορίσετε προσαρμοσμένες ενέργειες\n"
+"που θα εμφανίζονται στα μενού ενεργειών του\n"
+"διαχειριστή αρχείων για ορισμένα είδη αρχείων."
+
+msgid "Add a new custom action."
+msgstr "Προσθέτει μια νέα προσαρμοσμένη ενέργεια."
+
+msgid "Edit the currently selected action."
+msgstr "Επεξεργασία της επιλεγμένης ενέργειας."
+
+msgid "Delete the currently selected action."
+msgstr "Διαγραφή της επιλεγμένης ενέργειας."
+
+msgid "Move the currently selected action up by one row."
+msgstr "Μετακίνηση της επιλεγμένης ενέργειας μια γραμμή επάνω."
+
+msgid "Move the currently selected action down by one row."
+msgstr "Μετακίνηση της επιλεγμένης ενέργειας μια γραμμή κάτω."
+
+msgid "Edit Action"
+msgstr "Επεξεργασία ενέργειας"
+
+msgid "Create Action"
+msgstr "Δημιουργία ενέργειας"
+
+msgid "Failed to save actions to disk."
+msgstr "Η αποθήκευση των ενεργειών στο δίσκο απέτυχε."
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr ""
+"Είστε σίγουρος/η ότι θέλετε να διαγράψετε\n"
+" τη δράση \"%s\";"
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr "Εάν διαγράψετε μια προσαρμοσμένη δράση, χάνεται για πάντα."
+
+msgid "Basic"
+msgstr "Βασικό"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr "Το όνομα της ενέργειας που θα εμφανίζεται στο μενού ενεργειών."
+
+msgid "_Description:"
+msgstr "_Περιγραφή:"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr ""
+"Η περιγραφή της ενέργειας που θα εμφανίζεται σαν κειμενάκι βοήθειας στην "
+"μπάρα κατάστασης κατά την επιλογή του αντικειμένου από το μενού ενεργειών."
+
+msgid "_Command:"
+msgstr "_Εντολή:"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+"Η εντολή (μαζί με τα απαραίτητα ορίσματα) που θα εκτελεί η δράση. Δείτε το "
+"υπόμνημα παραμέτρων παρακάτω για τη λίστα με τα υποστηριζόμενα ορίσματα, που"
+" θα αντικατασταθούν καθώς εκτελείται η εντολή. Όταν χρησιμοποιούνται "
+"κεφαλαία γράμματα (π.χ. %F, %D, %N), η δράση θα είναι διαθέσιμη ακόμα και "
+"εάν είναι παραπάνω από ένα αντικείμενα επιλεγμένα. Αλλιώς η δράση θα "
+"εμφανίζεται μόνο όταν είναι επιλεγμένο ένα μόνο αντικείμενο."
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr ""
+"Ερευνήστε το σύστημα αρχείων για να επιλέξετε την εφαρμογή που θα "
+"χρησιμοποιείτε για αυτή την ενέργεια."
+
+msgid "Use Startup Notification"
+msgstr "Χρήση ειδοποιήσεων κατά την εκκίνηση"
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr ""
+"Ενεργοποιήστε αυτή την επιλογή εάν θέλετε να εμφανίζεται ένας κέρσορας "
+"αναμονής όταν η ενέργεια εκκινηθεί. Αυτό προτείνεται έντονα εάν έχετε "
+"ενεργοποιημένη την πρόληψη κλεψίματος εστίασης στον διαχειριστή παραθύρων "
+"σας."
+
+msgid "_Icon:"
+msgstr "Εικονίδ_ιο:"
+
+msgid "No icon"
+msgstr "Χωρίς εικονίδιο"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr ""
+"Πιέστε αυτό το κουμπί για να επιλέξετε το εικονίδιο που θα εμφανίζεται στο "
+"μενού δίπλα από το όνομα της ενέργειας."
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr ""
+"Οι παρακάτω παράμετροι θα μεταβιβαστούν\n"
+"στην εντολή κατά την εκτέλεσή της:"
+
+msgid "the path to the first selected file"
+msgstr "η διαδρομή προς το πρώτο επιλεγμένο αρχείο"
+
+msgid "the paths to all selected files"
+msgstr "οι διαδρομές προς όλα τα επιλεγμένα αρχεία"
+
+msgid "directory containing the file that is passed in %f"
+msgstr "ο κατάλογος που περιέχει το αρχείο στην %f"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "οι κατάλογοι που περιέχουν τα αρχεία στην %F"
+
+msgid "the first selected filename (without path)"
+msgstr "το πρώτο επιλεγμένο αρχείο (χωρίς τη διαδρομή του)"
+
+msgid "the selected filenames (without paths)"
+msgstr "τα επιλεγμένα αρχεία (χωρίς τις διαδρομές)"
+
+msgid "Appearance Conditions"
+msgstr "Συνθήκες εμφάνισης"
+
+msgid "_File Pattern:"
+msgstr "_Μοτίβο:"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr ""
+"Εισάγετε μια λίστα από μάσκες που θα χρησιμοποιηθούν για να προσδιοριστεί "
+"εάν θα εμφανίζεται η ενέργεια για το επιλεγμένο αρχείο. Εάν ορίσετε παραπάνω"
+" από μια μάσκα εδώ, τα αντικείμενα στη λίστα θα πρέπει να χωρίζονται με "
+"ερωτηματικά (π.χ. *.txt;*.doc)."
+
+msgid "Appears if selection contains:"
+msgstr "Εμφανίζεται εάν η επιλογή περιέχει:"
+
+msgid "_Directories"
+msgstr "Κατάλο_γοι"
+
+msgid "_Audio Files"
+msgstr "Αρχεία _ήχου"
+
+msgid "_Image Files"
+msgstr "Αρχεία ε_ικόνας"
+
+msgid "_Text Files"
+msgstr "Αρχεία _κειμένου"
+
+msgid "_Video Files"
+msgstr "Αρχεία _βίντεο"
+
+msgid "_Other Files"
+msgstr "_Άλλα αρχεία"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+"Αυτή η σελίδα περιλαμβάνει τις προϋποθέσεις κάτω\n"
+"από τις οποίες η ενέργεια θα εμφανίζεται στα μενού\n"
+"του διαχειριστή αρχείων. Οι μάσκες αρχείων ορίζονται\n"
+"ως λίστα απλών μασκών αρχείων χωρισμένων με ελληνικά\n"
+"ερωτηματικά (π.χ. *.txt;*.doc). Για να εμφανιστεί η\n"
+"ενέργεια στο μενού ενός αρχείου ή ενός φακέλου, θα\n"
+"πρέπει τουλάχιστον μια μάσκα να ταιριάζει το όνομα του\n"
+"αρχείου ή του φακέλου. Επί πλέον, μπορείτε να ορίσετε\n"
+"ότι η ενέργεια μπορεί να εμφανίζεται μόνο για ορισμένα\n"
+"είδη αρχείων."
+
+msgid "Unknown element <%s>"
+msgstr "Άγνωστο στοιχείο <%s>"
+
+msgid "End element handler called while in root context"
+msgstr "End element handler called while in root context"
+
+msgid "Unknown closing element <%s>"
+msgstr "Άγνωστο στοιχείο κλεισίματος <%s>"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr "Ο προσδιορισμός της τοποθεσίας αποθήκευσης για το uca.xml απέτυχε"
+
+msgid "Command not configured"
+msgstr "Η εντολή δεν έχει ρυθμιστεί"
+
+msgid "Configure c_ustom actions..."
+msgstr "Ρυθμίσεις προσαρμο_σμένων ενεργειών..."
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr ""
+"Ρύθμιση προσαρμοσμένων ενεργειών που θα εμφανίζονται στα μενού του "
+"διαχειριστή αρχείων"
+
+msgid "Failed to launch action \"%s\"."
+msgstr "Η εκκίνηση της ενέργειας \"%s\" απέτυχε."
+
+msgid "Open Terminal Here"
+msgstr "Άνοιγμα τερματικού εδώ"
+
+msgid "Example for a custom action"
+msgstr "Παράδειγμα προσαρμοσμένης ενέργειας"

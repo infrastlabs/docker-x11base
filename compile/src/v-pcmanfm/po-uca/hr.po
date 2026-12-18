@@ -1,0 +1,280 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Xfce Bot <transifex@xfce.org>, 2017
+# Ivica  Kolić <ikoli@yahoo.com>, 2017
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: Ivica  Kolić <ikoli@yahoo.com>, 2017\n"
+"Language-Team: Croatian (https://www.transifex.com/xfce/teams/16840/hr/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: hr\n"
+"Plural-Forms: nplurals=3; plural=n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;\n"
+
+msgid "Select an Application"
+msgstr "Odaberi program"
+
+msgid "All Files"
+msgstr "Sve datoteke"
+
+msgid "Executable Files"
+msgstr "Izvršne datoteke"
+
+msgid "Perl Scripts"
+msgstr "Perl skripte"
+
+msgid "Python Scripts"
+msgstr "Python skripte"
+
+msgid "Ruby Scripts"
+msgstr "Ruby skripte"
+
+msgid "Shell Scripts"
+msgstr "Skripte ljuske"
+
+msgid "Unknown"
+msgstr "Nepoznato"
+
+msgid "_Name:"
+msgstr "_Ime:"
+
+msgid "Select an Icon for \"%s\""
+msgstr "Odaberi ikonu za \"%s\""
+
+msgid "Custom Actions"
+msgstr "Prilagođene radnje"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+"Možete konfigurirati posebne radnje koje će se prikazivati u kontekstualnim \n"
+"izbornicima upravitelja datoteka za određene tipove datoteka."
+
+msgid "Add a new custom action."
+msgstr "Dodaj novu prilagođenu radnju."
+
+msgid "Edit the currently selected action."
+msgstr "Uredi trenutno odabranu radnju."
+
+msgid "Delete the currently selected action."
+msgstr "Izbriši trenutno odabranu radnju."
+
+msgid "Move the currently selected action up by one row."
+msgstr "Pomakni trenutno odabranu radnju gore za jedan red."
+
+msgid "Move the currently selected action down by one row."
+msgstr "Premjesti trenutno odabranu radnju dolje za jedan red."
+
+msgid "Edit Action"
+msgstr "Uredi radnju"
+
+msgid "Create Action"
+msgstr "Napravi radnju"
+
+msgid "Failed to save actions to disk."
+msgstr "Neuspjelo spremanje radnji na disk."
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr ""
+"jeste li sigurni da želite izbrisati\n"
+"radnju \"%s\"?"
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr "Ako izbrišete prilagođenu radnju, biti će trajno izgubljena."
+
+msgid "Basic"
+msgstr "Osnovno"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr "Naziv radnje koja će se prikazivati u kontekstualnom izborniku."
+
+msgid "_Description:"
+msgstr "_Opis:"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr ""
+"Opis radnje koja će se prikazivati kao tooltip u traci stanja prilikom "
+"odabira stavke iz kontekstualnog izbornika."
+
+msgid "_Command:"
+msgstr "_Naredba"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+"Naredba (zajedno s nužnim parametrima) za izvršenje radnje. Pogledajte niže "
+"legendu parametara za popis dopuštenih parametarskih varijabli, koje će biti"
+" zamijenjene  stvarnim vrijednostima prilikom pokretanja naredba. "
+"Korištenjem velikih slova (npr. %F, %D, %N), radnje će biti primjenjive čak "
+"čak i ako je više no jedna stavka označena. Inače će radnje biti primjenjive"
+" samo ako je točno jedna stavka označena."
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr ""
+"Pretaži datotečni sustav za odabir programa koji će se koristiti za ovu "
+"radnju."
+
+msgid "Use Startup Notification"
+msgstr "Koristite obavijest pokretanja"
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr ""
+"Uključite ovu opciju želite li da se prikazuje pokazivač za čekanje dok se "
+"radnja pokreće. Ovo je također vrlo preporučljivo  ako imate uključenu "
+"obranu od krađe fokusa u Vašem upravitelju prozora."
+
+msgid "_Icon:"
+msgstr "_Ikona:"
+
+msgid "No icon"
+msgstr "Bez ikona"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr ""
+"Kliknite na ovo za odabir datoteke ikone koja će se prikazivati u "
+"kontekstualnom izborniku uz ime radnje koje ste gore odabrali."
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr ""
+"Idući parametri naredbi će biti zamijenjeni \n"
+"prilikom pokretanja radnje:"
+
+msgid "the path to the first selected file"
+msgstr "putanja do prve odabrane datoteke"
+
+msgid "the paths to all selected files"
+msgstr "putovi do svih odabranih datoteka"
+
+msgid "directory containing the file that is passed in %f"
+msgstr "mapa koja sadrži datoteku proslijeđenu u %f"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "mape koje sadrže datoteke proslijeđene u %F"
+
+msgid "the first selected filename (without path)"
+msgstr "prvo odabrano ime datoteke ( bez putanje)"
+
+msgid "the selected filenames (without paths)"
+msgstr "odabrana imena datoteka (bez putanja)"
+
+msgid "Appearance Conditions"
+msgstr "Uvjeti izgleda"
+
+msgid "_File Pattern:"
+msgstr "_Uzorak datoteke:"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr ""
+"Upišite popis uzoraka koji će se koristiti za odrediti hoće li se ova radnja"
+" prikazivati za odabranu datoteku. Za upis više od jednog uzorka, koristiti "
+"točku sa zarezom kao razgodak (npr. *.txt;*.odt)"
+
+msgid "Appears if selection contains:"
+msgstr "Pojavljuje se ako je odabir sadrži:"
+
+msgid "_Directories"
+msgstr "_Direktoriji"
+
+msgid "_Audio Files"
+msgstr "_Audio datoteke"
+
+msgid "_Image Files"
+msgstr "_Slikovne datoteke"
+
+msgid "_Text Files"
+msgstr "_Tekstualne datoteke"
+
+msgid "_Video Files"
+msgstr "_Video datoteke"
+
+msgid "_Other Files"
+msgstr "_Druge datoteke"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+"Ova stranica navodi uvjete pod kojima će se \n"
+"radnja prikazivati u kontekstualnom izborniku\n"
+"upravitelja datotekama. Uzorci imena datoteka\n"
+"u ovom opisu se unose s točkom sa zarezom\n"
+"kao razgotkom (npr. *.txt;*.odt). Kako bi radnja\n"
+"bila prikazana u kontekstualnom izborniku\n"
+"datoteke ili mape, barem jedan od uzoraka \n"
+"mora odgovarati imenu datoteke ili mape. \n"
+"Dodatno, možete odrediti da se radnja \n"
+"prikazuje samo za određene vrste datoteka."
+
+msgid "Unknown element <%s>"
+msgstr "Nepoznat element <%s>"
+
+msgid "End element handler called while in root context"
+msgstr "Rukovatelj krajnjeg elementa je pozvan unutar korijenskog konteksta"
+
+msgid "Unknown closing element <%s>"
+msgstr "Nepoznati zatvarajući element <%s>"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr " Neuspjelo određivanje mjesta spremanja za uca.xml"
+
+msgid "Command not configured"
+msgstr "Naredba nije konfigurirana"
+
+msgid "Configure c_ustom actions..."
+msgstr "Konfiguriraj p_rilagođene radnje..."
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr ""
+"Postavite posebne radnje koje će se prikazivati u izbornicima upravitelja "
+"datoteka"
+
+msgid "Failed to launch action \"%s\"."
+msgstr "Neuspjelo pokretanje radnje \"%s\"."
+
+msgid "Open Terminal Here"
+msgstr "Otvori terminal ovdje"
+
+msgid "Example for a custom action"
+msgstr "Primjer prilagođene radnje"

@@ -1,0 +1,281 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Xfce Bot <transifex@xfce.org>, 2017
+# Красимир Беров, 2017
+# Kiril Kirilov <cybercop_montana@abv.bg>, 2017
+# Ivailo Panamski <ipanamski@gmail.com>, 2018
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: Ivailo Panamski <ipanamski@gmail.com>, 2018\n"
+"Language-Team: Bulgarian (https://www.transifex.com/xfce/teams/16840/bg/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: bg\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Select an Application"
+msgstr "Изберете програма"
+
+msgid "All Files"
+msgstr "Всички файлове"
+
+msgid "Executable Files"
+msgstr "Изпълними файлове"
+
+msgid "Perl Scripts"
+msgstr "Скриптове на езика Perl"
+
+msgid "Python Scripts"
+msgstr "Скриптове на езика Python"
+
+msgid "Ruby Scripts"
+msgstr "Скриптове на езика Ruby"
+
+msgid "Shell Scripts"
+msgstr "Скриптове на обвивката"
+
+msgid "Unknown"
+msgstr "Неизвестно"
+
+msgid "_Name:"
+msgstr "Име:"
+
+msgid "Select an Icon for \"%s\""
+msgstr "Избор на икона за „%s“"
+
+msgid "Custom Actions"
+msgstr "Потребителски действия"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+"Вие можете да конфигурирате потребителски действия, които ще се появяват\n"
+"в контекстното меню на файловият мениджър при избиране на определен\n"
+"тип файлове."
+
+msgid "Add a new custom action."
+msgstr "Добавяне на ново потребителско действие."
+
+msgid "Edit the currently selected action."
+msgstr "Редактиране на текущо избраното действие."
+
+msgid "Delete the currently selected action."
+msgstr "Изтриване на текущо избраното действие."
+
+msgid "Move the currently selected action up by one row."
+msgstr "Преместване на текущо избраното действие с една позиция нагоре."
+
+msgid "Move the currently selected action down by one row."
+msgstr "Преместване на текущо избраното действие с една позиция надолу"
+
+msgid "Edit Action"
+msgstr "Редактиране на действие"
+
+msgid "Create Action"
+msgstr "Създаване на действие"
+
+msgid "Failed to save actions to disk."
+msgstr "Неуспех при запазване на действието на диска."
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr "Сигурен ли сте, че наистина искате да премахнете действие „%s“?"
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr "Ако изтриете потребителското действие, то ще бъде изгубено завинаги."
+
+msgid "Basic"
+msgstr "Основно"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr "Името на действието, което ще бъде показвано в контекстното меню."
+
+msgid "_Description:"
+msgstr "Описание:"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr ""
+"Описанието на действието, което ще се показва като подсказка в лентата на "
+"състоянието, когато елементът бъде избран от контекстното меню."
+
+msgid "_Command:"
+msgstr "_Команда:"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+"Командата (включително необходимите параметри), необходима за изпълнение на "
+"действието. По- долу са дадени описанията на достъпните параметри. Ако "
+"използвате главни букви (напр. %F, %D, %N), то действието може да се прилага"
+" за няколко избрани обекти. В противен случай, действието ще бъде приложено "
+"само за един избран обект."
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr ""
+"Преглед на файловата система, за да бъде избрано приложение, което ще се "
+"използва за това действие."
+
+msgid "Use Startup Notification"
+msgstr "Използване на стартово уведомяване"
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr ""
+"Включете тази опция, ако искате да се изчака появата на курсора до "
+"стартиране на действието. Това се препоръчва, ако сте активирали прихващане."
+
+msgid "_Icon:"
+msgstr "Икона:"
+
+msgid "No icon"
+msgstr "Без икона"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr ""
+"Натиснете този бутон, за да изберете иконата на файла, който ще се показва в"
+" контекстното меню в допълнение към името на действието, избрано по-горе."
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr ""
+"Следните параметри на командата ще бъдат\n"
+"заменени при стартирането на действието:"
+
+msgid "the path to the first selected file"
+msgstr "пътят към първият избран файл"
+
+msgid "the paths to all selected files"
+msgstr "пътят към всички избрани файлове"
+
+msgid "directory containing the file that is passed in %f"
+msgstr "папка, съдържаща файл, който е поставен в %f"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "папки, съдържащи файлове, които са поставени в %F"
+
+msgid "the first selected filename (without path)"
+msgstr "първото избрано име на файл (без пътя)"
+
+msgid "the selected filenames (without paths)"
+msgstr "избраните имена на файлове (без пътищата)"
+
+msgid "Appearance Conditions"
+msgstr "Условия за външният вид"
+
+msgid "_File Pattern:"
+msgstr "Шаблон на файл:"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr ""
+"Въведете списък с шаблоните, които ще се използват да определите, дали това "
+"действие се показва за избраният файл. Когато зададете множество модели, те "
+"трябва да бъдат разделени с точка и запетая (напр. *.txt;*.doc)."
+
+msgid "Appears if selection contains:"
+msgstr "Появява се, ако селекцията съдържа:"
+
+msgid "_Directories"
+msgstr "Папки"
+
+msgid "_Audio Files"
+msgstr "Аудио файлове"
+
+msgid "_Image Files"
+msgstr "Файлове с изображения"
+
+msgid "_Text Files"
+msgstr "Текстови файлове"
+
+msgid "_Video Files"
+msgstr "Видео файлове"
+
+msgid "_Other Files"
+msgstr "Други файлове"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+"В тази страница са изброени условията, при които\n"
+"действията ще се появяват в контекстното меню\n"
+"на файловият мениджър. Шаблоните за имената на файловете\n"
+"са представени във вид на списък и са разделени\n"
+"с точка и запетая (напр. *.txt;*.doc). За да се\n"
+"появи действието в контекстното меню на файла\n"
+"или папката, файлът или папката трябва да\n"
+"съответства поне на един от тези шаблони.\n"
+"Можете да зададете и действие, което\n"
+"ще се появява само за определени типове\n"
+"файлове."
+
+msgid "Unknown element <%s>"
+msgstr "Неизвестен елемент <%s>"
+
+msgid "End element handler called while in root context"
+msgstr ""
+"Извикване от кореновия контекст на указателя структурата на крайният елемент"
+
+msgid "Unknown closing element <%s>"
+msgstr "Непознат затворен елемент <%s>"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr "Неуспех при определяне на адреса за съхранение на uca.xml"
+
+msgid "Command not configured"
+msgstr "Командата не е конфигурирана"
+
+msgid "Configure c_ustom actions..."
+msgstr "Конфигуриране на потребителско действие..."
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr ""
+"Настройване на потребителските действия, които ще се появяват в контекстното"
+" меню на файловият мениджър"
+
+msgid "Failed to launch action \"%s\"."
+msgstr "Неуспешно стартиране на действие „%s“."
+
+msgid "Open Terminal Here"
+msgstr "Отваряне на терминал тук"
+
+msgid "Example for a custom action"
+msgstr "Пример за потребителско действие"

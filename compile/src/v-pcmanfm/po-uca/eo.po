@@ -1,0 +1,262 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Mike Wortin <mikewortin@gmail.com>, 2018
+# Xfce Bot <transifex@xfce.org>, 2018
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: Xfce Bot <transifex@xfce.org>, 2018\n"
+"Language-Team: Esperanto (https://www.transifex.com/xfce/teams/16840/eo/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: eo\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Select an Application"
+msgstr "Elektu aplikaĵon"
+
+msgid "All Files"
+msgstr "Ĉiuj dosieroj"
+
+msgid "Executable Files"
+msgstr "Lanĉeblaj dosieroj"
+
+msgid "Perl Scripts"
+msgstr "Perl skriptoj"
+
+msgid "Python Scripts"
+msgstr "Python skriptoj"
+
+msgid "Ruby Scripts"
+msgstr "Ruby skriptoj"
+
+msgid "Shell Scripts"
+msgstr "Shell skriptoj"
+
+msgid "Unknown"
+msgstr "Nekonata"
+
+msgid "_Name:"
+msgstr "_Nomo:"
+
+msgid "Select an Icon for \"%s\""
+msgstr "Elektu piktogramon por \"%s\""
+
+msgid "Custom Actions"
+msgstr "Agordaj Agoj"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+"Vi povas agordi agojn, kiuj aperos en la kunteksta menuo\n"
+"de la dosier-administrilo por difinitaj dosier-tipoj."
+
+msgid "Add a new custom action."
+msgstr "Aldonu novan defineblan agon."
+
+msgid "Edit the currently selected action."
+msgstr "Redaktu la selektitan agon."
+
+msgid "Delete the currently selected action."
+msgstr "Forigi la selektitan agon."
+
+msgid "Move the currently selected action up by one row."
+msgstr "Movu la selektitan agon supren je unu horizontalo."
+
+msgid "Move the currently selected action down by one row."
+msgstr "Movu la selektitan agon suben je unu horizontalo."
+
+msgid "Edit Action"
+msgstr "Redakti agon"
+
+msgid "Create Action"
+msgstr "Krei agon"
+
+msgid "Failed to save actions to disk."
+msgstr "Malsukcesis savi agojn al dosiero."
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr ""
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr ""
+
+msgid "Basic"
+msgstr "Simpla"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr "La nomo de la ago kiu estos montrita en ĉirkaŭteksta menuo."
+
+msgid "_Description:"
+msgstr "_Priskribo:"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr ""
+"La priskribo de la ago, montrota kiel konsilo kiam vi elektos la agon en la "
+"kunteksta menuo."
+
+msgid "_Command:"
+msgstr "_Komando:"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+"La komando (kun necesaj parametroj) por realigi la agon. Rigardu sube liston"
+" de parametroj kiujn eblas uzi post komandoj. La parametroj estas variabloj,"
+" kiuj estos anstataŭigotaj per difinitaj signifoj dum lanĉo de komando. Kiam"
+" oni uzas majusklojn (ekz: %F, %D, %N) la ago aperos eĉ se pli ol unu "
+"dosiero estos elektita. En alia okazo la ago aperos nur se nur unu dosiero "
+"estos elektita. "
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr ""
+"Rigardu tra la dosier-sistemo por trovi aplikaĵon per kiu farota ti ĉiu ago."
+
+msgid "Use Startup Notification"
+msgstr ""
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr ""
+
+msgid "_Icon:"
+msgstr "P_iktogramo:"
+
+msgid "No icon"
+msgstr "Mankas piktogramo"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr ""
+"Klaku ĉi tiun butonon por elekti piktogramon, kiu aperas apud la ago-nomo en"
+" la kunteksta menuo."
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr ""
+"La sekvantaj parametroj de programo estos uzataj\n"
+"kiam vi ekvolos lanĉi la agon:"
+
+msgid "the path to the first selected file"
+msgstr "la vojo al la unua selektita dosiero"
+
+msgid "the paths to all selected files"
+msgstr "la vojoj al ĉiuj selektitaj dosieroj"
+
+msgid "directory containing the file that is passed in %f"
+msgstr "dosierujo enhavanta la dosieron, kiu kongruas kun %f"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "dosierujoj enhavanta la dosierojn, kiuj kongruas kun %F"
+
+msgid "the first selected filename (without path)"
+msgstr "la unua selektita dosiernomo (sen vojo)"
+
+msgid "the selected filenames (without paths)"
+msgstr "la selektitaj dosier-nomoj (sen vojoj)"
+
+msgid "Appearance Conditions"
+msgstr "Kondiĉoj de apero"
+
+msgid "_File Pattern:"
+msgstr "_Dosiera ŝablono:"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr ""
+"Entajpu liston de ŝablonoj, kiuj estos uzataj por difini taŭgajn agojn por "
+"elektita dosiero. Se vi skribas ĉi tie plurajn ŝablonojn, bonvolu apartigi "
+"ilin per punktokomoj (ekz. *.txt;*.doc)."
+
+msgid "Appears if selection contains:"
+msgstr "Aperos nur se selektaĵo enhavos:"
+
+msgid "_Directories"
+msgstr "_Dosierujoj"
+
+msgid "_Audio Files"
+msgstr "_Audeblaj dosieroj"
+
+msgid "_Image Files"
+msgstr "B_ildaj dosieroj"
+
+msgid "_Text Files"
+msgstr "_Tekstaj dosieroj"
+
+msgid "_Video Files"
+msgstr "_Vidaĵ-dosieroj"
+
+msgid "_Other Files"
+msgstr "Aliaj d_osieroj"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+
+msgid "Unknown element <%s>"
+msgstr "Nekonata elemento <%s>"
+
+msgid "End element handler called while in root context"
+msgstr "Traktilo de fina elemento aperis en root-a kunteksto"
+
+msgid "Unknown closing element <%s>"
+msgstr "Nekonata malfermiga elemento <%s>"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr "Ne eblas difini sav-vojon por uca.xml"
+
+msgid "Command not configured"
+msgstr "Komando ne estas definita"
+
+msgid "Configure c_ustom actions..."
+msgstr "Agordu k_utimajn agojn"
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr "Agordu agoj, kiuj aperos en kunteksta menuo de la dosier-administrilo"
+
+msgid "Failed to launch action \"%s\"."
+msgstr "Ne sukcesis lanĉi aplikaĵon \"%s\"."
+
+msgid "Open Terminal Here"
+msgstr "Malfermu terminalon ĉi tie"
+
+msgid "Example for a custom action"
+msgstr "Ekzemplo de kutima ago"

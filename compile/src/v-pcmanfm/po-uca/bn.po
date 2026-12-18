@@ -1,0 +1,269 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Xfce Bot <transifex@xfce.org>, 2018
+# Nick Schermer <nick@xfce.org>, 2018
+# darkking redian <rediancool@gmail.com>, 2019
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: darkking redian <rediancool@gmail.com>, 2019\n"
+"Language-Team: Bengali (https://www.transifex.com/xfce/teams/16840/bn/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: bn\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Select an Application"
+msgstr "একটি অ্যাপ্লিকেশন নির্বাচন করুন"
+
+msgid "All Files"
+msgstr "সব ফাইল"
+
+msgid "Executable Files"
+msgstr "চালানো যায় এমন ফাইল"
+
+msgid "Perl Scripts"
+msgstr "পার্ল স্ক্রিপ্ট"
+
+msgid "Python Scripts"
+msgstr "পাইথন স্ক্রিপ্ট"
+
+msgid "Ruby Scripts"
+msgstr "রুবি স্ক্রিপ্ট"
+
+msgid "Shell Scripts"
+msgstr "শেল স্ক্রিপ্ট"
+
+msgid "Unknown"
+msgstr "অজানা"
+
+msgid "_Name:"
+msgstr "নাম: (_N)"
+
+msgid "Select an Icon for \"%s\""
+msgstr "\"%s\" এর জন্য একটি আইকন নির্বাচন করুন"
+
+msgid "Custom Actions"
+msgstr "পছন্দসই কাজ"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+"কিচু ধরণের ফাইলের জন্য\n"
+"আপনি পছন্দসই অ্যাকশন কনফিগার করতে পারেন।"
+
+msgid "Add a new custom action."
+msgstr "একটি নতুন পছন্দসই কাজ যোগ করুন।"
+
+msgid "Edit the currently selected action."
+msgstr "বর্তমানে নির্বাচিত কাজ সম্পাদনা করুন।"
+
+msgid "Delete the currently selected action."
+msgstr "বর্তমানে নির্বাচিত কাজ মুছে ফেলুন।"
+
+msgid "Move the currently selected action up by one row."
+msgstr "বর্তমানে নির্বাচিত কাজকে এক সারি উপরে সরান।"
+
+msgid "Move the currently selected action down by one row."
+msgstr "বর্তমানে নির্বাচিত কাজকে এক সারি নীচে সরান।"
+
+msgid "Edit Action"
+msgstr "কাজ সম্পাদনা করুন"
+
+msgid "Create Action"
+msgstr "কাজ তৈরি করুন"
+
+msgid "Failed to save actions to disk."
+msgstr "ডিস্কে কাজ সংরক্ষণ করতে ব্যর্থ।"
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr ""
+"আপনি কি নিশ্চিতভাবে\n"
+"\"%s\" কাজটি মুছে ফেলতে চান?"
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr "আপনি যদি এই পছন্দসই কাজটি মুছে ফেলেন, তবে এটি স্থায়ীভাবে হারিয়ে যাবে।"
+
+msgid "Basic"
+msgstr "প্রাথমিক"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr "কাজের নামটি প্রাসঙ্গিক-মেনুতে প্রদর্শিত হবে।"
+
+msgid "_Description:"
+msgstr "বর্ণনা: (_D)"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr ""
+"প্রসঙ্গ মেনু থেকে আইটেম নির্বাচন করার সময় স্ট্যাটাসবারে টুলটিপ হিসেবে কাজের "
+"যে বিবরণ প্রদর্শিত হবে।"
+
+msgid "_Command:"
+msgstr "কমান্ড: (_C)"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+"কাজটি সম্পাদন করার জন্য প্রয়োজনীয় কমান্ড (আবশ্যকীয় প্যারামিটারসহ)। সমর্থিত "
+"প্যারামিটার ভ্যারিয়েবলের তালিকার জন্য নিম্নে কমান্ড প্যারামিটারের চিত্র "
+"ব্যাখ্যা দেখুন, যা কমান্ড চালু করার সময় প্রতিস্থাপিত হবে। বড় হাতের অক্ষর "
+"(যেমন: %F, %D, %N) ব্যবহার করা হলে, একটির বেশী আইটেম নির্বাচিত থাকলেও কাজটি "
+"প্রয়োগ করা যাবে। নতুবা শুধুমাত্র একটি আইটেম নির্বাচিত থাকলেই কেবল কাজটি "
+"প্রয়োগ করা যাবে।"
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr ""
+"এই কাজে ব্যবহারের জন্য অ্যাপ্লিকেশন নির্বাচন করতে ফাইল সিস্টেমে ব্রাউজ করুন।"
+
+msgid "Use Startup Notification"
+msgstr "আরম্ভের ঘোষনা ব্যবহার করুন"
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr ""
+"কাজ চালু করার সময় অপেক্ষমান কার্সার প্রদর্শন করতে চাইলে এই অপশনটি সক্রিয় "
+"করুন। আপনার উইন্ডো ব্যবস্থাপকে ফোকাস স্টিলিং প্রিভেনশন সক্রিয় করা থাকলে এই "
+"অপশনটি বিশেষভাবে সুপারিশকৃত।"
+
+msgid "_Icon:"
+msgstr "আইকন: (_I)"
+
+msgid "No icon"
+msgstr "কোনো আইকন নেই"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr ""
+"উপরে নির্বাচিত কাজের নাম ছাড়াও প্রসঙ্গ মেনুতে আইকন ফাইল প্রদর্শনের জন্য এই "
+"বোতামটিতে ক্লিক করে নির্বাচন করুন।"
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr ""
+"কাজটি চালু করার সময় নিম্নোক্ত\n"
+"কমান্ড প্যারামিটারসমূহ প্রতিস্থাপন করা হবে:"
+
+msgid "the path to the first selected file"
+msgstr "প্রথম নির্বাচিত ফাইলের পাথ"
+
+msgid "the paths to all selected files"
+msgstr "সব নির্বাচিত ফাইলের পাথ"
+
+msgid "directory containing the file that is passed in %f"
+msgstr "ডিরেক্টরি ধারণকারী ফাইল %f তে পাস করে"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "ডিরেক্টরি ধারণকারী ফাইল %F তে পাস করে"
+
+msgid "the first selected filename (without path)"
+msgstr "প্রথম নির্বাচিত ফাইল (পাথ ছাড়া)"
+
+msgid "the selected filenames (without paths)"
+msgstr "নির্বাচিত ফাইল নাম (পাথ ছাড়া)"
+
+msgid "Appearance Conditions"
+msgstr "অবয়বের শর্তাবলী"
+
+msgid "_File Pattern:"
+msgstr "ফাইলের প্যাটার্ন: (_F)"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr ""
+"প্যাটার্নের তালিকা দিন যা ব্যবহার করে নির্ধারণ করা হবে যে নির্বাচিত ফাইলের "
+"জন্য এই কাজটি প্রদর্শন করা হবে কিনা। আপনি যদি এখানে একটির বেশী প্যাটার্ন "
+"উল্লেখ করেন, তালিকার আইটেমগুলো অবশ্যই সেমিকোলন দ্বারা বিভাজিত হতে হবে (যেমন "
+"*.txt;*.doc)।"
+
+msgid "Appears if selection contains:"
+msgstr "যদি নির্বাচন থাকে তবে দেখায়:"
+
+msgid "_Directories"
+msgstr "ডিরেক্টরিগুলো (_D)"
+
+msgid "_Audio Files"
+msgstr "অডিও ফাইল (_A)"
+
+msgid "_Image Files"
+msgstr "ছবির ফাইল (_I)"
+
+msgid "_Text Files"
+msgstr "পাঠ্যের ফাইল (_T)"
+
+msgid "_Video Files"
+msgstr "ভিডিও ফাইল (_V)"
+
+msgid "_Other Files"
+msgstr "অন্যান্য ফাইল (_O)"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+
+msgid "Unknown element <%s>"
+msgstr "অজানা উপাদান <%s>"
+
+msgid "End element handler called while in root context"
+msgstr "রুট কনটেক্সটে এন্ড এলিমেন্ট হ্যান্ডলার কল করা হয়"
+
+msgid "Unknown closing element <%s>"
+msgstr "অজানা ক্লোজিং উপাদান <%s>"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr "uca.xml এর জন্য সংরক্ষণ অবস্থান নির্দেশ করতে ব্যর্থ"
+
+msgid "Command not configured"
+msgstr "কমান্ড কনফিগার করা হয়নি"
+
+msgid "Configure c_ustom actions..."
+msgstr "পছন্দসই কাজ কনফিগার করুন... (_u)"
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr "পছন্দসই অ্যাকশন সেটাপ করুন যা ফাইল ম্যানেজার কনটেক্সট মেনুতে দেখাবে"
+
+msgid "Failed to launch action \"%s\"."
+msgstr "\"%s\" কাজ চালু করতে ব্যর্থ।"
+
+msgid "Open Terminal Here"
+msgstr "এখানে টার্মিনাল খুলুন"
+
+msgid "Example for a custom action"
+msgstr "পছন্দসই কাজের জন্য উদাহরণ"

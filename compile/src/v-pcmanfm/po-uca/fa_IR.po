@@ -1,0 +1,250 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Xfce Bot <transifex@xfce.org>, 2018
+# iman salmani <i.salmani13802000@gmail.com>, 2018
+# Arash Kadkhodaei <slasharash@protonmail.com>, 2018
+# Ali Molaei <ali.molaei@protonmail.com>, 2019
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: Ali Molaei <ali.molaei@protonmail.com>, 2019\n"
+"Language-Team: Persian (Iran) (https://www.transifex.com/xfce/teams/16840/fa_IR/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: fa_IR\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Select an Application"
+msgstr "یک برنامه انتخاب کنید"
+
+msgid "All Files"
+msgstr "همه پرونده‌ها"
+
+msgid "Executable Files"
+msgstr "پرونده‌های قابل اجرا"
+
+msgid "Perl Scripts"
+msgstr "کدنوشته‌های پرل"
+
+msgid "Python Scripts"
+msgstr "کدنوشته‌های پایتون"
+
+msgid "Ruby Scripts"
+msgstr "کدنوشته‌های روبی"
+
+msgid "Shell Scripts"
+msgstr "کدنوشته‌های شل"
+
+msgid "Unknown"
+msgstr "نامعلوم"
+
+msgid "_Name:"
+msgstr "نام:"
+
+msgid "Select an Icon for \"%s\""
+msgstr "انتخاب کردن یک آیکون برای \"%s\""
+
+msgid "Custom Actions"
+msgstr "کنش سفارشی"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+
+msgid "Add a new custom action."
+msgstr "افزودن یک کنش سفارشی جدید"
+
+msgid "Edit the currently selected action."
+msgstr "ویرایش کنشی که اکنون انتخاب شده."
+
+msgid "Delete the currently selected action."
+msgstr "حذف کنشی که اکنون انتخاب شده."
+
+msgid "Move the currently selected action up by one row."
+msgstr "انتقال کنشی که اکنون انتخاب شده به یک ردیف بالاتر."
+
+msgid "Move the currently selected action down by one row."
+msgstr "انتقال کنشی که اکنون انتخاب شده به یک ردیف پایین‌تر."
+
+msgid "Edit Action"
+msgstr "ویرایش کنش"
+
+msgid "Create Action"
+msgstr "ایجاد کنش"
+
+msgid "Failed to save actions to disk."
+msgstr "ذخیرهٔ کنش‌ها بر روی دیسک با شکست مواجه شد."
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr ""
+"آیا مطمئن هستید که می‌خواهید کنش «%s» را\n"
+"حذف کنید؟"
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr "اگر یک کنش سفارشی را حذف کنید، آن را برای همیشه از دست می‌دهید."
+
+msgid "Basic"
+msgstr "بنیادی"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr ""
+
+msgid "_Description:"
+msgstr "توضیحات:"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr ""
+"توضیحات کنشی که به عنوان تولتیپ نمایش داده خواهد شد در نوار وضعیت زمانی که "
+"در حال انتخاب یک مورد از منوی متنی هستید."
+
+msgid "_Command:"
+msgstr "فرمان:"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr "مرور سیستم پرونده تا یک برنامه برای استفاده از این کنش انتخاب شود."
+
+msgid "Use Startup Notification"
+msgstr "استفاده از اعلان ابتدایی"
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr ""
+
+msgid "_Icon:"
+msgstr "نماد:"
+
+msgid "No icon"
+msgstr "بدون آیکون"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr ""
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr ""
+
+msgid "the path to the first selected file"
+msgstr "مسیر به اولین پروندهٔ انتخاب شده"
+
+msgid "the paths to all selected files"
+msgstr "مسیر به تمام پرونده‌های انتخاب شده"
+
+msgid "directory containing the file that is passed in %f"
+msgstr "شاخه شامل پرونده‌ای ست که به %f فرستاده شده"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "شاخه‌ها شامل پرونده‌ای ست که به %F فرستاده شده‌اند"
+
+msgid "the first selected filename (without path)"
+msgstr "اولین نام پروندهٔ انتخاب شده (بدون مسیر)"
+
+msgid "the selected filenames (without paths)"
+msgstr "نام پروندهٔ انتخاب شده (بدون مسیر)"
+
+msgid "Appearance Conditions"
+msgstr "شرایط ظهور"
+
+msgid "_File Pattern:"
+msgstr "الگوی پرونده:"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr ""
+
+msgid "Appears if selection contains:"
+msgstr "ظاهر می‌شود اگر شامل این موارد باشد:"
+
+msgid "_Directories"
+msgstr "شاخه‌ها"
+
+msgid "_Audio Files"
+msgstr "پرونده‌های صوتی"
+
+msgid "_Image Files"
+msgstr "پرونده‌های تصویری"
+
+msgid "_Text Files"
+msgstr "پرونده‌های متنی"
+
+msgid "_Video Files"
+msgstr "پرونده‌های ویدیویی"
+
+msgid "_Other Files"
+msgstr "پرونده‌های دیگر"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+
+msgid "Unknown element <%s>"
+msgstr "عنصر ناشناخته <%s>"
+
+msgid "End element handler called while in root context"
+msgstr ""
+
+msgid "Unknown closing element <%s>"
+msgstr "عنصر بستن ناشناخته <%s>"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr "تشخیص مکان ذخیرهٔ uca.xml با شکست مواجه شد"
+
+msgid "Command not configured"
+msgstr "فرمان پیکربندی نشده"
+
+msgid "Configure c_ustom actions..."
+msgstr "پیکربندی کنش‌های سفارشی"
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr ""
+
+msgid "Failed to launch action \"%s\"."
+msgstr "راه‌اندازی عملیات \"%s\" شکست مواجه شد"
+
+msgid "Open Terminal Here"
+msgstr "باز کردن پایانه در اینجا"
+
+msgid "Example for a custom action"
+msgstr "مثال برای یک کنش سفارشی"

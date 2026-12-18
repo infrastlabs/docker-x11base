@@ -1,0 +1,281 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Xfce Bot <transifex@xfce.org>, 2017
+# Cédric Valmary <cvalmary@yahoo.fr>, 2018
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: Cédric Valmary <cvalmary@yahoo.fr>, 2018\n"
+"Language-Team: Occitan (post 1500) (https://www.transifex.com/xfce/teams/16840/oc/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: oc\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Select an Application"
+msgstr "Seleccionar una aplicacion"
+
+msgid "All Files"
+msgstr "Totes los fichièrs"
+
+msgid "Executable Files"
+msgstr "Fichièrs executables"
+
+msgid "Perl Scripts"
+msgstr "Escripts Perl"
+
+msgid "Python Scripts"
+msgstr "Escripts Python"
+
+msgid "Ruby Scripts"
+msgstr "Escripts Ruby"
+
+msgid "Shell Scripts"
+msgstr "Escripts Shell"
+
+msgid "Unknown"
+msgstr "Desconegut"
+
+msgid "_Name:"
+msgstr "_Nom :"
+
+msgid "Select an Icon for \"%s\""
+msgstr "Seleccionar una icòna per « %s »"
+
+msgid "Custom Actions"
+msgstr "Accions personalizadas"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+"Podètz configurar las accions personalizadas qu'apareisseràn\n"
+"dins los menús contextuals de certans tipes de fichièrs."
+
+msgid "Add a new custom action."
+msgstr "Apondre una novèla accion personalizada."
+
+msgid "Edit the currently selected action."
+msgstr "Editar l'accion actualament seleccionada."
+
+msgid "Delete the currently selected action."
+msgstr "Suprimir l'accion actualament seleccionada."
+
+msgid "Move the currently selected action up by one row."
+msgstr "Montar d'una linha l'accion actualament seleccionada."
+
+msgid "Move the currently selected action down by one row."
+msgstr "Davalar d'una linha l'accion actualament seleccionada."
+
+msgid "Edit Action"
+msgstr "Editar l'accion"
+
+msgid "Create Action"
+msgstr "Crear una accion"
+
+msgid "Failed to save actions to disk."
+msgstr "Impossible de salvar d'accions sul disc."
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr ""
+"Sètz segur que volètz suprimir\n"
+"l'accion « %s » ?"
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr "Se suprimissètz una accion personalizada, es definitivament perduda."
+
+msgid "Basic"
+msgstr "Basa"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr "Lo nom de l'accion qu'apareisserà dins lo menú contextual."
+
+msgid "_Description:"
+msgstr "_Descripcion :"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr ""
+"La descripcion de l'accion qu'apareisserà coma astúcia dins la barra "
+"d'estatut quand l'element es seleccionat a partir del menú contextual."
+
+msgid "_Command:"
+msgstr "_Comanda :"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+"La comanda (qu'inclutz los paramètres necessaris) per executar aquesta "
+"accion. Veire la legenda dels paramètres de comanda per una lista de las "
+"variablas suportadas, que seràn remplaçadas a l'aviada de la comanda. Quand "
+"una letra majuscula (i.e. %F, %D, %N) es utilizada, l'accion es aplicabla "
+"quitament se mai d'un element es seleccionat. Siquenon l'accion es unicament"
+" aplicabla a l'element seleccionat."
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr ""
+"Percórrer lo sistèma de fichièrs per seleccionar una aplicacion d'utilizar "
+"per aquesta accion."
+
+msgid "Use Startup Notification"
+msgstr "Utilizar la notificacion d'aviada"
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr ""
+"Activatz aquesta opcion per afichar un sablièr a l'aviada de l'accion. "
+"Aquesta opcion es recomandada se avètz activada la prevencion del vòl del "
+"focus dins vòstre gestionari de fenèstras."
+
+msgid "_Icon:"
+msgstr "_Icòna :"
+
+msgid "No icon"
+msgstr "Pas d'icòna"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr ""
+"Clicatz sus aqueste boton per seleccionar l'icòna qu'apareisserà dins lo "
+"menú contextual en mai del nom de l'accion causit en dessús."
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr ""
+"Los paramètres de comanda seguent seràn\n"
+"remplaçats al moment de l'aviada de l'accion :"
+
+msgid "the path to the first selected file"
+msgstr "lo camin cap al primièr fichièr seleccionat"
+
+msgid "the paths to all selected files"
+msgstr "los camins cap a totes los fichièrs seleccionats"
+
+msgid "directory containing the file that is passed in %f"
+msgstr "repertòri que conten lo fichièr qu'es passat dins %f"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "repertòris que conten los fichièrs que son passats dins %F"
+
+msgid "the first selected filename (without path)"
+msgstr "lo primièr nom de fichièr seleccionat (sens lo camin)"
+
+msgid "the selected filenames (without paths)"
+msgstr "los noms dels fichièrs seleccionats (sens los camins)"
+
+msgid "Appearance Conditions"
+msgstr "Condicions d'aparicion"
+
+msgid "_File Pattern:"
+msgstr "Motiu de _fichièr :"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr ""
+"Entratz una lista de modèls que seràn utilizats per determinar se aquesta "
+"accion deu èsser afichada per un fichièr seleccionat. Se especificatz mai "
+"d'un modèl aicí, los elements de la lista devon èsser separats per de punts-"
+"virgulas (p. e. *.txt,. *.doc)."
+
+msgid "Appears if selection contains:"
+msgstr "Apareis se la seleccion conten :"
+
+msgid "_Directories"
+msgstr "_Repertòris"
+
+msgid "_Audio Files"
+msgstr "Fichièrs _àudio"
+
+msgid "_Image Files"
+msgstr "Fichièrs _imatge"
+
+msgid "_Text Files"
+msgstr "Fichièrs _tèxte"
+
+msgid "_Video Files"
+msgstr "Fichièrs _vidèo"
+
+msgid "_Other Files"
+msgstr "Autres _fichièrs"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+"Aquesta pagina fa la lista de las condicions jos las\n"
+"quals las accions apareisseràn dins los menús contextuals\n"
+"del gestionari de fichièrs. Los motius de fichièrs son\n"
+"especificats per una lista de motius simples separats per\n"
+"un punt virgula (p.e. *.txt;*.doc). Per qu'una accion\n"
+"aparesca dins lo menú contextual d'un fichièr o\n"
+"d'un repertòri, al mens un d'aqueles motius deu\n"
+"correspondre al nom del fichièr o del repertòri.\n"
+"Amai, podètz especificar qu'aquesta accion pòsca\n"
+"aparéisser solament per certans tipes de fichièrs."
+
+msgid "Unknown element <%s>"
+msgstr "Element <%s> desconegut"
+
+msgid "End element handler called while in root context"
+msgstr "Gestionari d'element de fin apelat pendent un contèxte root"
+
+msgid "Unknown closing element <%s>"
+msgstr "Element de tampadura <%s> desconegut"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr "Impossible de determinar l'emplaçament d'enregistrament de uca.xml"
+
+msgid "Command not configured"
+msgstr "Comanda pas configurada"
+
+msgid "Configure c_ustom actions..."
+msgstr "Configurar las accions pers_onalizadas..."
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr ""
+"Configurar las accions personalizadas qu'apareisseràn dins los menús "
+"contextuals del gestionari de fichièrs"
+
+msgid "Failed to launch action \"%s\"."
+msgstr "Impossible d'aviar l'accion « %s »."
+
+msgid "Open Terminal Here"
+msgstr "Dobrir un terminal aicí"
+
+msgid "Example for a custom action"
+msgstr "Exemple d'una accion personalizada"

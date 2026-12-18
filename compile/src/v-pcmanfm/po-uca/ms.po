@@ -1,0 +1,280 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Xfce Bot <transifex@xfce.org>, 2017
+# abuyop <abuyop@gmail.com>, 2017
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: abuyop <abuyop@gmail.com>, 2017\n"
+"Language-Team: Malay (https://www.transifex.com/xfce/teams/16840/ms/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: ms\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Select an Application"
+msgstr "Pilih satu Aplikasi"
+
+msgid "All Files"
+msgstr "Semua Fail"
+
+msgid "Executable Files"
+msgstr "Fail Boleh Laku"
+
+msgid "Perl Scripts"
+msgstr "Skrip Perl"
+
+msgid "Python Scripts"
+msgstr "Skrip Python"
+
+msgid "Ruby Scripts"
+msgstr "Skrip Ruby"
+
+msgid "Shell Scripts"
+msgstr "Skrip Shell"
+
+msgid "Unknown"
+msgstr "Tidak diketahui"
+
+msgid "_Name:"
+msgstr "_Nama:"
+
+msgid "Select an Icon for \"%s\""
+msgstr "Pilih satu Ikon untuk \"%s\""
+
+msgid "Custom Actions"
+msgstr "Tindakan Suai"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+"Anda boleh konfigur tindakan suai yang akan muncul dalam\n"
+"menu konteks pengurus fail untuk jenis fail tertentu."
+
+msgid "Add a new custom action."
+msgstr "Tambah tindakan tersuai baharu."
+
+msgid "Edit the currently selected action."
+msgstr "Sunting item semasa yang dipilih."
+
+msgid "Delete the currently selected action."
+msgstr "Padam tindakan semasa yang dipilih."
+
+msgid "Move the currently selected action up by one row."
+msgstr "Alih tindakan semasa yang dipilih satu baris ke atas."
+
+msgid "Move the currently selected action down by one row."
+msgstr "Alih tindakan semasa yang dipilih satu baris ke bawah."
+
+msgid "Edit Action"
+msgstr "Sunting Tindakan"
+
+msgid "Create Action"
+msgstr "Cipta Tindakan"
+
+msgid "Failed to save actions to disk."
+msgstr "Gagal menyimpan tindakan ke dalam cakera."
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr ""
+"Anda pasti mahu memadam tindakan\n"
+"\"%s\"?"
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr "Jika anda padam tindakan suai, ia akan hilang secara kekal."
+
+msgid "Basic"
+msgstr "Asas"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr "Nama tindakan yang akan dipapar dalam menu konteks."
+
+msgid "_Description:"
+msgstr "_Keterangan:"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr ""
+"Keterangan tindakan yang akan dipapar sebagai tip alat dalam palang status "
+"bila memilih item dari menu konteks."
+
+msgid "_Command:"
+msgstr "_Perintah:"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+"Perintah (termasuklah parameter yang perlu) untuk membuat tindakan. Rujuk "
+"petunjuk parameter perintah dibawah untuk dapatkan senarai pembolehubah "
+"parameter yang disokong, yang akan diganti bila melancarkan perintah. Jika "
+"huruf besar (contohnya %F, %D, %N) digunakan, tindakan akan boleh dilaksana "
+"walaupun lebih dari satu item terpilih. Jika tidak tindakan hanya boleh "
+"dilaksana jika hanya satu item terpilih."
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr ""
+"Layar sistem fail untuk pilih aplikasi yang diguna untuk tindakan ini."
+
+msgid "Use Startup Notification"
+msgstr "Guna Pemberitahuan Permulaan"
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr ""
+"Benarkan pilihan ini jika anda mahu kursor menunggu ditunjukkan ketika "
+"tindakan dilancar. Ia juga sangat disarankan jika anda telah benarkan "
+"halangan pencurian fokus dalam pengurus tetingkap anda."
+
+msgid "_Icon:"
+msgstr "_Ikon:"
+
+msgid "No icon"
+msgstr "Tiada ikon"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr ""
+"Klik butang ini untuk pilih satu fail ikon yang akan dipapar dalam menu "
+"konteks selain dari nama tindakan pilihan diatas."
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr ""
+"Parameter perintah berikut akan diganti bila\n"
+"melancar tindakan:"
+
+msgid "the path to the first selected file"
+msgstr "laluan ke fail terpilih pertama"
+
+msgid "the paths to all selected files"
+msgstr "laluan ke semua fail terpilih"
+
+msgid "directory containing the file that is passed in %f"
+msgstr "direktori yang mengandungi fail dilepasi dalam %f"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "direktori yang mengandungi fail dilepasi dalam %F"
+
+msgid "the first selected filename (without path)"
+msgstr "nama fail terpilih pertama (tanpa laluan)"
+
+msgid "the selected filenames (without paths)"
+msgstr "nama fail terpilih (tanpa laluan)"
+
+msgid "Appearance Conditions"
+msgstr "Syarat Penampilan"
+
+msgid "_File Pattern:"
+msgstr "Corak _Fail:"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr ""
+"Masukkan senarai corak yang akan digunakan untuk menentukan sama ada "
+"tindakan patut dipapar untuk fail terpilih. Jika anda nyatakan lebih dari "
+"satu corak di sini, senarai item mesti dipisahkan dengan tanda koma bertitik"
+" (contohnya *.txt;*.doc)."
+
+msgid "Appears if selection contains:"
+msgstr "Muncul jika pemilihan mengandungi:"
+
+msgid "_Directories"
+msgstr "_Direktori"
+
+msgid "_Audio Files"
+msgstr "Fail _Audio"
+
+msgid "_Image Files"
+msgstr "Fail _Imej"
+
+msgid "_Text Files"
+msgstr "Fail _Teks"
+
+msgid "_Video Files"
+msgstr "Fail _Video"
+
+msgid "_Other Files"
+msgstr "_Lain-lain Fail"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+"Halaman ini senaraikan syarat dimana tindakan\n"
+"akan muncul dalam menu konteks pengurus\n"
+"fail. Corak fail dinyatakan sebagai senarai bagi\n"
+"corak fail ringkas yang terpisah dengan tanda\n"
+"titik bertindih (contohnya *.txt;*.doc). Bagi\n"
+"satu tindakan yang muncul di dalam menu\n"
+"konteks sesebuah fail atau folder, sekurang-\n"
+"kurangnya satu dari corak ini mesti sepadan\n"
+"dengan nama bagi fail ataupun folder. Selain\n"
+"itu, anda juga boleh nyatakan tindakah seharus\n"
+"nya muncul dalam jenis-jenis fail tertentu."
+
+msgid "Unknown element <%s>"
+msgstr "Unsur <%s> tidak diketahui"
+
+msgid "End element handler called while in root context"
+msgstr "Pengendali unsur End dipanggil ketika dalam konteks root"
+
+msgid "Unknown closing element <%s>"
+msgstr "Unsur penutup <%s> tidak diketahui"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr "Gagal tentukan lokasi simpan untuk uca.xml"
+
+msgid "Command not configured"
+msgstr "Perintah tidak dikonfigur"
+
+msgid "Configure c_ustom actions..."
+msgstr "Konfigur tindakan s_uai..."
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr ""
+"Sediakan tindakan suai yang akan muncul dalam menu konteks pengurus fail"
+
+msgid "Failed to launch action \"%s\"."
+msgstr "Gagal melancar tindakan \"%s\"."
+
+msgid "Open Terminal Here"
+msgstr "Buka Terminal Di Sini"
+
+msgid "Example for a custom action"
+msgstr "Contoh bagi tindakan suai"

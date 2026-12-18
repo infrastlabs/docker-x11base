@@ -1,0 +1,279 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+# Translators:
+# Xfce Bot <transifex@xfce.org>, 2018
+# Nick Schermer <nick@xfce.org>, 2018
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2017-10-10 06:30+0200\n"
+"PO-Revision-Date: 2017-09-04 20:27+0000\n"
+"Last-Translator: Nick Schermer <nick@xfce.org>, 2018\n"
+"Language-Team: Uighur (https://www.transifex.com/xfce/teams/16840/ug/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: ug\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Select an Application"
+msgstr "پروگرامما تاللاش"
+
+msgid "All Files"
+msgstr "ھەممە ھۆججەتلەر"
+
+msgid "Executable Files"
+msgstr "پروگرامما(ئىجرا بولىدىغان ھۆججەت)"
+
+msgid "Perl Scripts"
+msgstr "Perl پروگراممىسى"
+
+msgid "Python Scripts"
+msgstr "Python پروگراممىسى"
+
+msgid "Ruby Scripts"
+msgstr "Ruby پروگراممىسى"
+
+msgid "Shell Scripts"
+msgstr "Shell پروگراممىسى"
+
+msgid "Unknown"
+msgstr "نامەلۇم"
+
+msgid "_Name:"
+msgstr "ئاتى(_N):"
+
+msgid "Select an Icon for \"%s\""
+msgstr "«%s» نىڭغا سىنبەلگە تاللاڭ"
+
+msgid "Custom Actions"
+msgstr "ئىختىيارى مەشغۇلات"
+
+msgid ""
+"You can configure custom actions that will appear in the\n"
+"file managers context menus for certain kinds of files."
+msgstr ""
+"مەلۇم تىپتىكى ھۆججەتلەر ئۈچۈن، ھۆججەت باشقۇرغۇنىڭ\n"
+"مەزمۇن تىزىملىكىدە كۆرۈنىدىغان ئىختىيارى مەشغۇلاتنى سەپلىيەلەيسىز."
+
+msgid "Add a new custom action."
+msgstr "يېڭى ئىختىيارى مەشغۇلات قوشىدۇ."
+
+msgid "Edit the currently selected action."
+msgstr "ھازىرقى تاللانغان مەشغۇلاتنى تەھرىرلەيدۇ."
+
+msgid "Delete the currently selected action."
+msgstr "ھازىرقى تاللانغان مەشغۇلاتنى ئۆچۈرىدۇ."
+
+msgid "Move the currently selected action up by one row."
+msgstr "ھازىرقى تاللانغان مەشغۇلاتنى بىر قۇر ئۈستىگە چىقىرىدۇ."
+
+msgid "Move the currently selected action down by one row."
+msgstr "ھازىرقى تاللانغان مەشغۇلاتنى بىر قۇر ئاستىغا چۈشۈرىدۇ."
+
+msgid "Edit Action"
+msgstr "مەشغۇلات تەھرىرلەش"
+
+msgid "Create Action"
+msgstr "مەشغۇلات قۇرۇش"
+
+msgid "Failed to save actions to disk."
+msgstr "مەشغۇلاتنى دىسكىغا ساقلاش مەغلۇپ بولدى."
+
+msgid ""
+"Are you sure that you want to delete\n"
+"action \"%s\"?"
+msgstr "مەشغۇلات «%s» راستلا ئۆچۈرەمسىز؟"
+
+msgid "If you delete a custom action, it is permanently lost."
+msgstr "ئىختىيارى مەشغۇلاتنى ئۆچۈرسىڭىز ئۇ مەڭگۈلۈككە يوقىلىدۇ."
+
+msgid "Basic"
+msgstr "ئاساس"
+
+msgid "The name of the action that will be displayed in the context menu."
+msgstr "مەزمۇن تىزىملىكىدە كۆرۈنىدىغان مەشغۇلاتنىڭ ئاتى."
+
+msgid "_Description:"
+msgstr "چۈشەندۈرۈش(_D):"
+
+msgid ""
+"The description of the action that will be displayed as tooltip in the "
+"statusbar when selecting the item from the context menu."
+msgstr ""
+"مەزمۇن تىزىملىكىدىكى تۈر تاللانغاندا ھالەت بالدىقىدا كۆرسەتمە بولۇپ "
+"كۆرۈنىدىغان مەشغۇلاتنىڭ چۈشەندۈرۈشى."
+
+msgid "_Command:"
+msgstr "بۇيرۇق(_C):"
+
+msgid ""
+"The command (including the necessary parameters) to perform the action. See "
+"the command parameter legend below for a list of supported parameter "
+"variables, which will be substituted when launching the command. When upper-"
+"case letters (e.g. %F, %D, %N) are used, the action will be applicable even "
+"if more than one item is selected. Else the action will only be applicable "
+"if exactly one item is selected."
+msgstr ""
+"مەشغۇلاتنى ئېلىپ بېرىشتا ئىشلىتىلىدىغان بۇيرۇق(زۆرۈر بولغان پارامېتىرلارنى "
+"ئوز ئىچىگە ئالىدۇ). ئىشلەتكىلى بولىدىغان پارامېتىرلارنىڭ تىزىمىنى تۆۋەندىكى "
+"مىساللاردىن كۆرۈۋېلىڭ. بۇيرۇق ئىجرا قىلىنغاندا، بۇ پارامېتىرلار ھۆججەتنىڭ "
+"ئاتى ياكى قىسقۇچ ئاتىغا ئالمىشىدۇ.مەسىلەن: چوڭ يېزىلغان ھەرپلەر(%F، %D، %N) "
+"ئىشلىتىلگەندە، بىر قانچە تاللانغان تۇرنىمۇ بىر تەرەپ قىلالايدۇ. كىچىك "
+"يېزىلغان ھەرپلەر بولسا بىرلا تۇرنى بىر تەرەپ قىلىشقا ئىشلىتىلىدۇ."
+
+msgid ""
+"Browse the file system to select an application to use for this action."
+msgstr ""
+"بۇ مەشغۇلاتتا ئىشلىتىدىغان پروگراممىنى تاللاش ئۈچۈن، ھۆججەت سىستېمىسىنى "
+"كۆرىدۇ."
+
+msgid "Use Startup Notification"
+msgstr "قوزغىتىش ئۇقتۇرۇشى ئىشلەت"
+
+msgid ""
+"Enable this option if you want a waiting cursor to be shown while the action"
+" is launched. This is also highly recommended if you have focus stealing "
+"prevention enabled in your window manager."
+msgstr ""
+"مەشغۇلات ئىجرا بولۇۋاتقان چاغدا چاشقىنەك ئىسترېلكىسىغا قۇم سائەت ئىشلەتمەكچى"
+" بولسىڭىز، بۇ تاللانمىنى ئىناۋەتلىك قىلىڭ. بۇنداق بولغاندا نۆۋەتتىكى "
+"كۆزنەكنىڭ ئىسترېلكىسىنىڭ ئوغرىلىنىپ كېتىشىدىن ساقلانغىلى بولىدۇ."
+
+msgid "_Icon:"
+msgstr "سىنبەلگە(_I):"
+
+msgid "No icon"
+msgstr "سىنبەلگە يوق"
+
+msgid ""
+"Click this button to select an icon file that will be displayed in the "
+"context menu in addition to the action name chosen above."
+msgstr ""
+"بۇ توپچىنى چېكىپ، سىنبەلگىنى تاللىغىلى بولىدۇ. بۇ سىنبەلگە مەزمۇن "
+"تىزىملىكىدە يۇقىرىدىكى مەشغۇلاتنىڭ يېنىدا كۆرسىتىلىدۇ."
+
+msgid ""
+"The following command parameters will be\n"
+"substituted when launching the action:"
+msgstr ""
+"مەشغۇلات ئىجرا بولغاندا تۆۋەندىكى بۇيرۇق پارامېتىرلىرى ئەمەلىي نەرسىلەرگە "
+"ئايلىنىدۇ."
+
+msgid "the path to the first selected file"
+msgstr "دەسلەپتە تاللانغان ھۆججەتنىڭ يولى"
+
+msgid "the paths to all selected files"
+msgstr "تاللانغان بارلىق ھۆججەتنىڭ يولى"
+
+msgid "directory containing the file that is passed in %f"
+msgstr "%f غا ئەۋەتىلىدىغان، ھۆججەت تۇرۇۋاتقان مۇندەرىجە"
+
+msgid "directories containing the files that are passed in %F"
+msgstr "%F غا ئەۋەتىلىدىغان، ھۆججەتلەر تۇرۇۋاتقان مۇندەرىجىلەر"
+
+msgid "the first selected filename (without path)"
+msgstr "دەسلەپتە تاللانغان ھۆججەتنىڭ نامى (يولى يوق)"
+
+msgid "the selected filenames (without paths)"
+msgstr "تاللانغان ھۆججەتلەر (يولى يوق)"
+
+msgid "Appearance Conditions"
+msgstr "كۆرۈنۈش شەرتلىرى"
+
+msgid "_File Pattern:"
+msgstr "ھۆججەت ئەندىزىسى(_F):"
+
+msgid ""
+"Enter a list of patterns that will be used to determine whether this action "
+"should be displayed for a selected file. If you specify more than one "
+"pattern here, the list items must be separated with semicolons (e.g. "
+"*.txt;*.doc)."
+msgstr ""
+"ئەندىزە تىزىمىنى كىرگۈزۈڭ. بۇ ئارقىلىق مەزكۇر مەشغۇلات تاللانغان ھۆججەتكە "
+"نىسبەتەن كۆرۈنىدىغان-كۆرۈنمەيدىغانلىقىنى بەلگىلىگىلى بولىدۇ. بىر قانچە "
+"ئەندىزە بەلگىلىمەكچى بولسىڭىز، ئۇلارنى قوش پەش بىلەن ئايرىڭ. (مەسىلەن "
+"«*.txt;*.doc» دېگەندەك)."
+
+msgid "Appears if selection contains:"
+msgstr "تۆۋەندىكىلەر تاللانسا كۆرۈنىدۇ:"
+
+msgid "_Directories"
+msgstr "مۇندەرىجە(_D)"
+
+msgid "_Audio Files"
+msgstr "ئۈن ھۆججىتى(_A)"
+
+msgid "_Image Files"
+msgstr "سۈرەت ھۆججىتى(_I)"
+
+msgid "_Text Files"
+msgstr "تېكىست ھۆججىتى(_T)"
+
+msgid "_Video Files"
+msgstr "سىن ھۆججىتى(_V)"
+
+msgid "_Other Files"
+msgstr "باشقا ھۆججەتلەر(_O)"
+
+msgid ""
+"This page lists the conditions under which the\n"
+"action will appear in the file managers context\n"
+"menus. The file patterns are specified as a list\n"
+"of simple file patterns separated by semicolons\n"
+"(e.g. *.txt;*.doc). For an action to appear in the\n"
+"context menu of a file or folder, at least one of\n"
+"these patterns must match the name of the file\n"
+"or folder. Additionally, you can specify that the\n"
+"action should only appear for certain kinds of\n"
+"files."
+msgstr ""
+"بۇ بەتتە ھۆججەت باشقۇرغۇنىڭ مەزمۇن تىزىملىكىدە\n"
+"مەشغۇلاتنى كۆرسىتىدىغان شەرتنى بەلگىلەيدۇ. \n"
+"ھۆججەت ئەندىزىلىرى ئادەتتە چېكىتلىك پەش \n"
+"ئارقىلىق ئايرىلىدۇ. («*.txt;*.doc» دېگەندەك) ھۆججەت \n"
+"ياكى قىسقۇچنىڭ مەزمۇن تىزىملىكىدە مەشغۇلاتنى \n"
+"كۆرسىتىش ئۈچۈن، ئەڭ ئاز دېگەندە بىر دانە ئەندىزە \n"
+"ھۆججەت ياكى قىسقۇچ ئاتى بىلەن ماسلىشىشى كېرەك. \n"
+"يەنە مەشغۇلاتنى پەقەت مەلۇم بىر تۇردىكى ھۆججەتنى \n"
+"تاللىغاندىمۇ كۆرۈنىدىغان قىلىشقا\n"
+"بولىدۇ."
+
+msgid "Unknown element <%s>"
+msgstr "نامەلۇم ئېلېمېنت  <%s> بار ئىكەن"
+
+msgid "End element handler called while in root context"
+msgstr "ئاياق ئېلېمېنت بىر تەرەپ قىلغۇ root نىڭ ئىچىدە چاقىرىلدى"
+
+msgid "Unknown closing element <%s>"
+msgstr "نامەلۇم تاقاش ئېلېمېنتى <%s> بار ئىكەن"
+
+msgid "Failed to determine save location for uca.xml"
+msgstr "ھۆججەت \"uca.xml\" نى ساقلايدىغان ئورۇننى بېكىتىش مەغلۇپ بولدى"
+
+msgid "Command not configured"
+msgstr "بۇيرۇق تېخى تەڭشەلمىگەن"
+
+msgid "Configure c_ustom actions..."
+msgstr "ئىختىيارىي مەشغۇلاتنى تەڭشە(_U)..."
+
+msgid ""
+"Setup custom actions that will appear in the file managers context menus"
+msgstr ""
+"ھۆججەت باشقۇرغۇنىڭ مەزمۇن تىزىملىكىدە كۆرۈنىدىغان  ئىختىيارى مەشغۇلاتلارنى "
+"تەڭشەيدۇ."
+
+msgid "Failed to launch action \"%s\"."
+msgstr "مەشغۇلات «%s» ئىجرا قىلىش مەغلۇپ بولدى."
+
+msgid "Open Terminal Here"
+msgstr "بۇ يەردە تېرمىنالنى ئاچ"
+
+msgid "Example for a custom action"
+msgstr "ئىختىيارى مەشغۇلات ھەققىدىكى مىسال"
