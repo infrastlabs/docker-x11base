@@ -19,6 +19,7 @@
 - 三、CI 链接问题修复（2026-12-19 13:11）
   - 1、arm64 panel/setup/x11 链接失败：cross ld 不搜 sysroot 的 /usr/local/lib
   - 2、干净环境完整编译验证：x64 + arm64 cross
+  - 3、v-ibus 结构整改：case 入口 / 部署目录 / 模块并行（2026-12-19 15:50）
 
 ## 一、现况总结：客户端已完成 / 服务端半成品（2026-12-01 12:27）
 
@@ -1042,3 +1043,88 @@ xx-clang -static -Wl,--strip-all -L$ROOT/usr/local/lib -L$ROOT/usr/lib -o <out> 
 | 5 | apk 失败无日志 | `apk add ... FAILED (锁冲突重试 40 次)` 看不到原因 | `apk_add_retry` 落 `.apk_retry.log`，最终失败时 `tail -5` |
 
 **apk 锁**：`apk_add_retry` 按架构选命令——native 走 `common.sh` 的 `apk()`（`WS_LOCK` 时 `flock /tmp/apk-parallel.lock`，与各架构 apkdeps 同一把锁），cross 走 `xx-apk`（自带 `/var/lock/xx-apk`）。
+
+### 3、v-ibus 结构整改：case 入口 / 部署目录 / 模块并行（2026-12-19 15:50）
+
+#### 3.1、诊断、方案与拍板
+
+**0、诊断：compile 镜像里 ibus/ibus-rime/deps 缺失的原因**
+
+| 现象 | 根因 |
+|---|---|
+| 最终镜像 `/rootfs/usr/local/static` 有 `dbus`，但**没有** `ibus`、`ibus-rime`、`deps` | merge 段：`ls /tmp/usr/local/static/ \| while read one; do test -f $one/.buildinfo.txt \|\| rm -rf $one; done`；v-ibus 走 `doExec` 不产生 `.buildinfo.txt` → 三个目录被删 |
+| arm64 即使不删也拿不到 | ibus stage 是 `--platform=$BUILDPLATFORM` + cross，产物装到 **sysroot**，而 merge 只 `COPY /usr/local/static` |
+
+**1、case 入口规范化（对齐 w-tint2 / v-xfce4）**
+
+| 现状 | 目标 |
+|---|---|
+| 7 个并列产品入口（`ibus/panel/x11/setup/ibus_rime` + `full` + 只做 find 的 `b_deps`） | `b_deps`（并行依赖）+ 组件唯一入口 + `*)` 兜底 |
+
+```sh
+case "$1" in
+cache)  ... ;;
+b_deps)                        # 只放依赖，并行 + 组间依赖
+  doExec_mark "v-ibus b_deps grp1"
+  doExec deps_gflags & doExec deps_glog & doExec deps_leveldb &
+  doExec deps_yaml & doExec deps_marisa &
+  wait; doExec_check || exit 1
+  doExec_mark "grp2"
+  doExec deps_opencc & doExec librime &
+  wait; doExec_check || exit 1
+  ;;
+*)  oneBuild $1 ;;             # 兜底：`ibus` 走总装；模块仍可按名单独调
+esac
+```
+
+| 现名 | 新名 | 说明 |
+|---|---|---|
+| `ibus`（daemon/memconf/lib） | `ibus_daemon` | |
+| `panel` | `ibus_panel` | |
+| `x11` | `ibus_x11` | |
+| `setup` | `ibus_setup` | |
+| `ibus_rime` | 不变 | |
+| `a2prep` | 不变（例外） | u-gtk 的 `ibus_a2_prep` 依赖 |
+| `full` | **删除**（用户 2026-12-19 拍板） | Dockerfile 改调 `ibus` |
+
+总装：`ibus() { ibus_daemon; <grp2 并行>; }`
+
+**2、部署目录：合并到 `static/ibus` 一个目录（两步一起做）**
+
+现状 3 个目录：`static/ibus`、`static/ibus-rime`、`static/deps`（grep 确认 `static/deps` 只有 v-ibus 用）。
+
+```
+/usr/local/static/ibus/
+├── bin/        ibus-daemon, ibus-setup
+├── libexec/    ibus-memconf, ibus-panel, ibus-x11, ibus-rime/ibus-engine-rime
+├── lib/        libibus-1.0.a + pkgconfig
+├── include/
+├── share/      ibus/component/{memconf.xml,rime.xml}, ibus-rime/icons/, rime-data/
+└── 3rd/        glog/leveldb/yaml/marisa/opencc/librime.a + include（= 现 static/deps）
+```
+
+| 步 | 内容 | 风险 |
+|---|---|---|
+| 第一步 | `ibus-rime` 并入 `static/ibus`（`libexec/ibus-rime/`、`share/ibus/component/rime.xml`、`share/ibus-rime/icons/`） | 低，改 cmake `--prefix` + rime.xml 落点 |
+| 第二步 | `deps` → `static/ibus/3rd`、`rime-data` → `static/ibus/share/rime-data` | 中，改 `RIME_DATA_DIR` / deps prefix，需重跑 librime + ibus-rime |
+
+**3、用户拍板与补充（2026-12-19）**
+
+| 项 | 结论 |
+|---|---|
+| `full` 入口 | **删除**，其他照方案 |
+| 目录合并 | **两步一起做**（ibus-rime + deps 全并入 `static/ibus`） |
+| `.buildinfo.txt` | 用户补充：`oneBuild` 会自动生成（已核 `common.sh`：`oneBuild` 末尾调 `buildinfo_write "$1"`）→ 改用 `oneBuild ibus` 后无需手工写；但 **cross 回拷仍需**（先回拷 sysroot→`/usr/local/static/ibus`，再由 `oneBuild` 写 buildinfo） |
+| 模块并行 | 见下表 |
+
+**模块依赖与并行度**
+
+| 模块 | 依赖 | 可否并行 |
+|---|---|---|
+| `ibus_daemon` | gtk2/glib/dbus（b_deps）+ 自身源码树 | 组 1（必须最先，产出 `libibus-1.0.a` + `ibus-1.0.pc`） |
+| `ibus_panel` | `libibus-1.0.a` + gtk2 | 组 2，与 x11/setup/rime 并行 |
+| `ibus_x11` | `libibus-1.0.a` + `ibus-1.0.pc` + IMdkit 源码 | 组 2 |
+| `ibus_setup` | `libibus-1.0.a` + `ibus-1.0.pc` + gtk2 | 组 2 |
+| `ibus_rime` | `libibus-1.0.a` + `librime.a`（b_deps） | 组 2 |
+
+组 2 四者互不写同一路径（各自 `$SRCROOT/ibus-*-build`），可 `doExec ... & wait; doExec_check`。
