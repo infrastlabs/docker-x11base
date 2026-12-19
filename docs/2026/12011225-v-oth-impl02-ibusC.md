@@ -10,12 +10,11 @@
   - 1、用户描述 + 答复分析
   - 2、版本特性与运行时内存占用评估（2026-12-18 12:30）
   - 3、v-ibus cross 编译支持调整与验证明细 + 避坑注意项（2026-12-18 13:55）
-- 二、运行时启动与配置问答（2026-12-18 17:56）
-  - 1、现有程序怎么启动、启动后该做哪些配置（问 + 答）
-  - 2、A2（ibus im 模块静态并入 libgtk）的作用、跳过的影响与接入方案（问 + 答）
-  - 3、A2 接入方案：ibus 树初始化（方案选型 / 方案 B 细化 / 变种 B2，2026-12-18 20:10）
-  - 4、rootfs-dbg 验收：pcmanfm / bulkrename 是否带上 A2（问 + 答，2026-12-19 10:44）
-  - 5、x-dbus 重构：app_/lib_ 拆分与版本化命名（2026-12-19 11:40）
+- 二、A2 接入、验收与 x-dbus 重构（2026-12-18 18:51）
+  - 1、A2（ibus im 模块静态并入 libgtk）的作用、跳过的影响与接入方案（问 + 答）
+  - 2、A2 接入方案：ibus 树初始化（方案选型 / 方案 B 细化 / 变种 B2，2026-12-18 20:10）
+  - 3、rootfs-dbg 验收：pcmanfm / bulkrename 是否带上 A2（问 + 答，2026-12-19 10:44）
+  - 4、x-dbus 重构：app_/lib_ 拆分与版本化命名（2026-12-19 11:40）
 - 三、CI 链接问题修复（2026-12-19 13:11）
   - 1、arm64 panel/setup/x11 链接失败：cross ld 不搜 sysroot 的 /usr/local/lib
   - 2、干净环境完整编译验证：x64 + arm64 cross
@@ -341,72 +340,11 @@ fi
 - **native 直跑 `ibus()` 前要先装 iso-codes**：CI 由 `b_deps` 装（`xx-apk add iso-codes iso-codes-dev`），只跑 `build.sh ibus` 会在 configure 报 `Package 'iso-codes' not found`。
 - **A2 合并未端到端复验**：本轮只验证了对象路径解析（容器里没有 gtk 构建树），完整 `gtk_ibus_a2()` 合并需在 u-gtk 构建环境复跑。
 
-## 二、运行时启动与配置问答（2026-12-18 17:56）
+## 二、A2 接入、验收与 x-dbus 重构（2026-12-18 18:51）
 
-### 1、现有程序怎么启动、启动后该做哪些配置（问 + 答，2026-12-18 17:56）
+### 1、A2（ibus im 模块静态并入 libgtk）的作用、跳过的影响与接入方案（问 + 答，2026-12-18 18:51）
 
 #### 1.1、问（用户原文）
-
-> 结合一章 1 节，及历史文档，现有程序 该怎么启动，启动后该做哪些配置？？
-
-#### 1.2、答·现状定位（一章 1 节口径）
-
-- **客户端（✅ 已完成）**：A2 把 im 模块焊进 `libgtk-x11-2.0.a`，静态 GTK2 应用 `GTK_IM_MODULE=ibus` 免 dlopen 直连 daemon；动态应用走系统 `im-ibus.so`，同一个 daemon。
-- **服务端（⚠️ 半成品）**：`ibus-daemon` / `ibus-memconf` / `ibus-x11` / `ibus-engine-rime` / `ibus-panel` / `ibus-setup` 二进制都在，但**没有自启动、没有预编译 rime 数据、路径写死、无部署脚本**——所以「怎么启动 + 启动后配什么」目前全靠手工。
-
-#### 1.3、答·启动前环境变量
-
-| 变量 | 值 | 作用 |
-|---|---|---|
-| `GTK_IM_MODULE` | `ibus` | GTK2 走 A2 内置模块（`rootfs/src/entry.sh:185-191` 已写进 `/.env`、`/etc/profile`） |
-| `XMODIFIERS` | `@im=ibus` | 非 GTK（st 等）走 XIM；`ibus-daemon -x` 时必设 |
-| `QT_IM_MODULE` | `ibus` | Qt 应用 |
-| `IBUS_COMPONENT_PATH` | `/usr/local/static/ibus/share/ibus/component:/usr/local/static/ibus-rime/share/ibus/component` | **daemon 默认只扫 `IBUS_DATA_DIR/component`**（`src/ibusregistry.c:262-285`）；`rime.xml` 不在里面时必须靠这个覆盖 |
-| `HOME` | 同一用户（如 `/home/headless`） | daemon 把私有 bus 地址写 `~/.config/ibus/bus/<machine-id>-<display>`，客户端读同一文件 |
-| `RIME_DATA_DIR` | 已编译进引擎（`/usr/local/static/deps/share/rime-data`） | 不用运行时设，但用户数据在 `~/.config/ibus/rime/` |
-
-#### 1.4、答·启动顺序（当前实际可用的命令）
-
-```sh
-# 1) daemon（自带私有 D-Bus，不依赖 session bus）
-/usr/local/static/ibus/bin/ibus-daemon -d -R \
-  -p /usr/local/static/ibus/libexec/ibus-panel \
-  -c /usr/local/static/ibus/libexec/ibus-memconf
-
-# 2) 取地址（客户端/命令行查询都靠它）
-export IBUS_ADDRESS=$(grep ^IBUS_ADDRESS ~/.config/ibus/bus/* | cut -d= -f2 | tr -d '\n')
-
-# 3) 引擎按需拉起（daemon 依 component XML fork/exec，不用手动起）
-#    rime.xml 的 exec = /usr/local/static/ibus-rime/libexec/ibus-rime/ibus-engine-rime --ibus
-```
-
-- **必须显式 `-p <路径>`**：`-p default` 是按组件名 `org.freedesktop.IBus.Panel` 在组件目录里找（`bus/main.c:303`），而我们的组件目录只装了 `memconf.xml`（实测），**没有 `panel.xml`** → 会报 `Can not execute default panel program` 直接退出。`-c` 同理：`default` 找 `org.freedesktop.IBus.Config`，`memconf.xml` 已装（`exec=/usr/local/static/ibus/libexec/ibus-memconf`），所以 `-c` 可以省，但显式写更稳。
-- `-R`：panel/config 挂了自动重启（panel 崩了就没人画候选）。
-- **XIM 兜底变体**：`-x -p disable -c disable --replace --daemonize`（候选窗由 `ibus-x11` 自绘，方案 D 已作废，仅 xterm 类客户端用）；注意 `ibus-x11` 连不上 daemon 会 exit 但**不注销 `XIM_SERVERS`** → 静默失灵，必要时 `xprop -root -remove XIM_SERVERS`。
-- `IBUS_ADDRESS` 是**私有 bus**（`g_dbus_server_start`），`dbus-send --address=$IBUS_ADDRESS` 才能查对象；session bus 上的 `org.freedesktop.IBus` 只是生命周期名。
-
-#### 1.5、答·启动后必须做的配置
-
-1. **引擎注册可见**：确认 `rime.xml` 在 daemon 扫描路径里——`ibus-rime` 装到 `/usr/local/static/ibus-rime/share/ibus/component/rime.xml`，需 `cp` 进 `/usr/local/static/ibus/share/ibus/component/`（或设上面的 `IBUS_COMPONENT_PATH`）。`rime.xml` 的 `exec`/`icon` 是**绝对路径**，挪目录要同步改。
-2. **设定全局/预载引擎**：`/usr/local/static/ibus/bin/ibus-setup`（GTK2 重写版）改 `preload_engines` 与 `set_global_engine`；我们的 panel 在 `get_global_engine` 为 NULL 时会主动 `set_global_engine("rime")`（`panel-gtk2-ibus-panel.c:245`），所以单引擎场景可不管。
-3. **rime 数据**：现在只有 12 个基础 yaml、无 `build/`。部署到 `~/.config/ibus/rime/`（用户级）或 `/usr/share/rime-data/`（系统级，多用户），五笔需额外放 `rime-wubi` + `rime-pinyin-simp`；`default.custom.yaml` 的 `schema_list` 决定可切换方案。首次输入现场编译词典，**慢**。
-4. **启动顺序约束**：引擎若在 rime 用户数据部署前被拉起会卡死；daemon 崩溃后全局引擎丢失，要重新 `set_global_engine('rime')`。
-5. **客户端验证**：静态应用以**同一用户**运行，输入框内真实鼠标点击后打 `nihao` → 候选 → 空格上屏；`pgrep -a ibus-engine-rime` 可见引擎被 fork 出来。
-
-#### 1.6、答·仍缺的产品化项（对应 1.2 表格）
-
-| 缺项 | 现状 | 影响 |
-|---|---|---|
-| 自启动 | 无 XDG autostart / session 脚本 | 需挂进 `rootfs/src/entry.sh` 或 openbox autostart，否则每次手动拉起 |
-| 预编译 rime 数据 | 只有 12 个基础 yaml，无 `build/` | 首次输入现场编译（慢），五笔等 schema 不可用 |
-| 路径可配置 | 全为 `/usr/local/static` 绝对路径（`rime.xml` exec/icon、panel 图标） | 挪目录需同步改 |
-| 一键部署脚本 | 无 | 部署步骤散落各处 |
-| `ibus` CLI | Vala 实现，已随 SUBDIRS 裁剪不建 | 非阻塞（命令行查询改用 `dbus-send --address=$IBUS_ADDRESS`） |
-| panel 托盘/菜单 | 图标不随引擎动态切换、右键菜单缺设置/重启 | 见一章 1.3.3，待重做 |
-
-### 2、A2（ibus im 模块静态并入 libgtk）的作用、跳过的影响与接入方案（问 + 答，2026-12-18 18:51）
-
-#### 2.1、问（用户原文）
 
 > 你看代码分析与代码的情况为准，然后你看已经构建的库的话，你要判断hkccr那边有没有更新的。排除你本地的环境是旧的情况。
 > 你那个改动的话，既然是等价的就留着，我看就是抽取了一下变量。
@@ -415,7 +353,7 @@ export IBUS_ADDRESS=$(grep ^IBUS_ADDRESS ~/.config/ibus/bus/* | cut -d= -f2 | tr
 > 1.A2，你先描述一下它具体的作用是干嘛？是当前库用它的时候真的跳过的话，那会怎么样？是有什么影响？输入法完全用不了吗？
 > 2.如果要带上它是需要做些什么操作？ibus还需要先完整的编译吗？不应该吧。你说的ibus树是什么意思？是干些啥？
 
-#### 2.2、答·镜像新旧核对 + 代码级定论
+#### 1.2、答·镜像新旧核对 + 代码级定论
 
 **镜像新旧**
 
@@ -438,7 +376,7 @@ export IBUS_ADDRESS=$(grep ^IBUS_ADDRESS ~/.config/ibus/bus/* | cut -d= -f2 | tr
 
 `u-gtk` 的 `IMD` 改动保留——等价改动（`.libs/` 有对象时行为不变），只是把目录抽成变量。
 
-#### 2.3、答·A2 具体作用
+#### 1.3、答·A2 具体作用
 
 | 环节 | 代码 | 做的事 |
 |---|---|---|
@@ -448,7 +386,7 @@ export IBUS_ADDRESS=$(grep ^IBUS_ADDRESS ~/.config/ibus/bus/* | cut -d= -f2 | tr
 
 → 效果：静态 GTK2 应用**不用 dlopen `im-ibus.so`**，`GTK_IM_MODULE=ibus` 直接命中内置模块，经 ibus 私有 D-Bus 连 `ibus-daemon`。
 
-#### 2.4、答·A2 跳过会怎样（`gtkimmodule.c` 的 `lookup_immodule` 逐级回退）
+#### 1.4、答·A2 跳过会怎样（`gtkimmodule.c` 的 `lookup_immodule` 逐级回退）
 
 | 顺序 | 行为 | 结果 |
 |---|---|---|
@@ -460,7 +398,7 @@ export IBUS_ADDRESS=$(grep ^IBUS_ADDRESS ~/.config/ibus/bus/* | cut -d= -f2 | tr
 
 **结论**：纯静态 rootfs（无 `im-ibus.so`、无 XIM）下 A2 跳过 = 中文输入用不了；用**动态输入法**验证时完全无感。
 
-#### 2.5、答·要带上 A2 需要做什么
+#### 1.5、答·要带上 A2 需要做什么
 
 **不需要完整链**（deps/librime/ibus-rime/panel/setup 都不用），只要一棵**已 configure + make 过的 ibus 源码树**（即「ibus 树」）：
 
@@ -479,9 +417,9 @@ export IBUS_ADDRESS=$(grep ^IBUS_ADDRESS ~/.config/ibus/bus/* | cut -d= -f2 | tr
 
 **建议 A**：不落新产物、不改存储结构，只加构建时间。
 
-#### 2.6、生产镜像 `rootfs` 二进制实测：UPX 解包后无 A2，输入走 XIM（2026-12-18 19:59）
+#### 1.6、生产镜像 `rootfs` 二进制实测：UPX 解包后无 A2，输入走 XIM（2026-12-18 19:59）
 
-##### 2.6.1、取件与解包方法
+##### 1.6.1、取件与解包方法
 
 - 镜像：`hkccr.ccs.tencentyun.com/infrastlabs/x11-base:rootfs`（**生产**，非 `-dbg`、非 `v3`），`digest sha256:c9c85046…`、image `75523240da9c`、45 小时前（pull 最新）。
 - 二进制位置：镜像内 `/rootfs/files1/usr/local/static/...`（`/rootfs/.core-init` 启动时才铺到 `/`，所以直接 `sh -c` 进去看不到 `/usr/local/static`）。
@@ -496,30 +434,30 @@ docker run --rm --entrypoint sh -v /_ext/tmp:/out <img> -c '
 
 - 符号表说明：二进制是 `--strip-all` 的，`nm` 本无符号；改用内容探针 `grep -a`，并在**同一个二进制里同时查到 `im-xim`/`gtk-im-context-simple`**，证明探针有效。
 
-##### 2.6.2、单文件结果
+##### 1.6.2、单文件结果
 
 | 二进制 | 日期 | 压缩 → 解包 | `org.freedesktop.IBus` | `IBusIMContext` | `_gtk_immodule_ibus` | `im-xim` | `gtk-im-context-simple` |
 |---|---|---|---|---|---|---|---|
 | `pcmanfm` | 12-13 02:56 | 6,269,592 → 14,973,448 | **0** | **0** | **0** | 1 | 1 |
 | `geany` | 12-10 14:30 | 6,816,396 → 16,498,424 | **0** | **0** | **0** | 1 | 1 |
 
-##### 2.6.3、全量扫描结果（62 个可执行，逐个 UPX 解包 + grep）
+##### 1.6.3、全量扫描结果（62 个可执行，逐个 UPX 解包 + grep）
 
 | 类别 | 结果 |
 |---|---|
 | 所有 GTK2 应用（lxtask / mousepad / thunar / pavucontrol / pasystray / gsm / lxappearance / tint2conf / xfce4-display-settings / pcmanfm / geany …） | `ibus=0`、`xim=1` |
 | 非 GTK（openbox / tint2 / rofi / scrot / st / Xvnc / xrdp / xrandr …） | `ibus=0`、`xim=0` |
 
-##### 2.6.4、结论与订正
+##### 1.6.4、结论与订正
 
-1. **订正（2026-12-18 19:59）**：2.2/2.4 里用「动态 dlopen `im-ibus.so`」解释静态应用的输入体验是**错的**——musl 静态二进制不可能加载 ubt22 的 glibc `im-ibus.so`（用户指正成立）。
+1. **订正（2026-12-18 19:59）**：1.2/1.4 里用「动态 dlopen `im-ibus.so`」解释静态应用的输入体验是**错的**——musl 静态二进制不可能加载 ubt22 的 glibc `im-ibus.so`（用户指正成立）。
 2. 生产镜像里的静态程序**确实没有 A2**，只有**内置 xim**。
 3. 因此这些程序在 ubt22 上能输入中文，走的是 **XIM 客户端（libgtk 内置）→ `ibus-x11` → 动态 ibus**：`GTK_IM_MODULE=xim` + `XMODIFIERS=@im=ibus` + 服务端 `ibus-daemon -drx`——即「客户端/服务端两家衔接」，只是客户端这家用的是 xim，不是 ibus（用户 2026-12-18 确认「应该走的就是 xim 了」）。
 4. 另一条可能：验证时用的是**本地重链过 A2 的那份二进制**（文档记 15.1M）；生产镜像里 pcmanfm 解包后是 **14.97M / 12-13**，A2 验证是 12-01，之后已被非 A2 的新构建覆盖。
 
-### 3、A2 接入方案：ibus 树初始化——方案选型、方案 B 细化与变种 B2（2026-12-18 20:10）
+### 2、A2 接入方案：ibus 树初始化——方案选型、方案 B 细化与变种 B2（2026-12-18 20:10）
 
-#### 3.1.1、A2 的读取点（代码定位）
+#### 2.1.1、A2 的读取点（代码定位）
 
 | 位置 | 代码 | 说明 |
 |---|---|---|
@@ -529,15 +467,15 @@ docker run --rm --entrypoint sh -v /_ext/tmp:/out <img> -c '
 
 结论：只要在 `gtk()` 之前把 `$SRCROOT/ibus` 建出来，A2 自动生效，`gtk_ibus_a2()` 逻辑不用改。
 
-#### 3.1.2、三方案对比
+#### 2.1.2、三方案对比
 
 | 方案 | 做法 | 新增代码 | 耗时/架构 | 主要缺点 |
 |---|---|---|---|---|
 | **A 复用 v-ibus `ibus()`** | u-gtk 直接调 `v-ibus/build.sh ibus`（连装带链） | ~15 行 | dbus ~30s + ibus ~60s | 会把 ibus 装进 `$ROOT/usr/local/static/ibus`（副作用）、多链 daemon/memconf 浪费时间 |
-| **B u-gtk 内自建树** | u-gtk 新写 configure+`make -C src`+`make -C client/gtk2` | ~80 行 | ~40s | 要复制 cross 全部坑（见 3.1.3 表），两处维护易漂移 |
+| **B u-gtk 内自建树** | u-gtk 新写 configure+`make -C src`+`make -C client/gtk2` | ~80 行 | ~40s | 要复制 cross 全部坑（见 2.1.3 表），两处维护易漂移 |
 | **C 预构建注入** | 每 arch 树打 tarball 放 `tarsrc`，`IBUS_BUILD=/opt/ibus-$arch` | 构建侧 ~5 行 | 近 0 | 维护三份产物、占磁盘（当前仅剩 1.5G） |
 
-#### 3.1.3、方案 B 细化（u-gtk 内自建树）
+#### 2.1.3、方案 B 细化（u-gtk 内自建树）
 
 新增 `ibus_a2_prep()`（放在 `gtk_ibus_a2()` 旁边），步骤：
 
@@ -561,7 +499,7 @@ docker run --rm --entrypoint sh -v /_ext/tmp:/out <img> -c '
 
 → 这 6 条 = 方案 B 的**主要成本**：复制即漂移风险。
 
-#### 3.1.4、变种 B2：处理块下沉到 `v-ibus/build.sh`，两边复用（推荐）
+#### 2.1.4、变种 B2：处理块下沉到 `v-ibus/build.sh`，两边复用（推荐）
 
 把「建树」逻辑从 `ibus()` 里抽成可复用函数，放 `v-ibus/build.sh`（单一事实来源），u-gtk 只调用：
 
@@ -583,14 +521,14 @@ docker run --rm --entrypoint sh -v /_ext/tmp:/out <img> -c '
 | 可独立验证 | 是 | 是 | **是（`v-ibus/build.sh a2prep`）** |
 | 脚本耦合 | 低 | 无 | 中（u-gtk 依赖 v-ibus 存在，已做降级） |
 
-#### 3.1.5、接线与运行细节（B2）
+#### 2.1.5、接线与运行细节（B2）
 
 - **调用点**：`u-gtk/build.sh` 的 `b_deps` 里，`doExec /src/u-gtk/build.sh gdk_pixbuf` 之后、`doExec /src/u-gtk/build.sh gtk` 之前（gtk2/glib/dbus 的 pc 此时已齐）。
 - **每架构隔离**：并行模式 `SRCROOT=$WS/src`（`/tmp/ws-gtk224-<arch>/src`），串行 `/tmp`；v-ibus 用同一个 `$SRCROOT`，三架构天然各一棵树。
 - **构建期自检**：`gtk()` 的 A2 之后加断言 `nm ./gtk/.libs/libgtk-x11-2.0.a | grep -c ' T _gtk_immodule_ibus_init'` = 1，否则 `exit 1`（防止再出现静默 SKIP）。
 - **CI 落点**：`compile/builder/Dockerfile.builder.gtk224.xx` **不用改**——`b_deps` 内部已接线；只有要拆并行粒度时才动它。
 
-#### 3.1.6、成本与风险
+#### 2.1.6、成本与风险
 
 | 项 | 估算 |
 |---|---|
@@ -599,7 +537,7 @@ docker run --rm --entrypoint sh -v /_ext/tmp:/out <img> -c '
 | 磁盘 | 构建树在 `/tmp/ws-.../src/ibus`，收尾被 `xx-clear.sh intermediate` 清掉，不落镜像层 |
 | 风险 | `x-dbus dbus` 依赖网络/tarball 缓存；`iso-codes` 需 apk；`v-ibus/build.sh` 缺失时降级为 SKIP |
 
-#### 3.1.7、开工前验证顺序（不改仓库）
+#### 2.1.7、开工前验证顺序（不改仓库）
 
 1. `br-clean-test`：`v-ibus/build.sh a2prep`（B2 新入口，验证只建树、约 40~60s）。
 2. `nm`/`ls` 断言：`src/.libs/libibus-1.0.a`、`client/gtk2/im_ibus_la-ibusim.o`。
@@ -607,13 +545,13 @@ docker run --rm --entrypoint sh -v /_ext/tmp:/out <img> -c '
 4. 静态探针（GtkEntry）在 Xvnc 上 `GTK_IM_MODULE=ibus` 打 `nihao`，**服务端用动态 ibus**（`ibus-daemon -drx`）——复刻真实场景：静态客户端（A2）+ 动态服务端。
 5. 通过后再改两个脚本，各一个单文件 commit。
 
-#### 3.1.8、待拍板
+#### 2.1.8、待拍板
 
 1. **B2 是否定案**（处理块下沉 `v-ibus/build.sh`，u-gtk 只调用）。
 2. 是否同时把 `v-ibus/build.sh` 的 `ibus()` 重构为「`ibus_tree` + 链接 + 安装」（消除同文件重复）。
 3. A2 带来的 libgtk/应用体积 +0.5~1MB 是否可接受；不可接受则维持现状（生产镜像走 XIM）。
 
-#### 3.1.9、定案：采用 B2（2026-12-18 20:14）
+#### 2.1.9、定案：采用 B2（2026-12-18 20:14）
 
 用户 2026-12-18 20:14 拍板：体积与改动均可接受，采用 **B2**——「建树」处理块下沉到 `v-ibus/build.sh`，u-gtk 只留薄封装调用。
 
@@ -651,7 +589,7 @@ function ibus_a2_prep(){
 
 **构建期自检**：`gtk()` 的 A2 之后断言 `nm ./gtk/.libs/libgtk-x11-2.0.a | grep -c ' T _gtk_immodule_ibus_init'` = 1，否则 `exit 1`。
 
-#### 3.1.10、B2 落地与验证结果（2026-12-18 21:18）
+#### 2.1.10、B2 落地与验证结果（2026-12-18 21:18）
 
 **提交**：`20544747`（`compile/src/v-ibus/build.sh`）、`e9147b76`（`compile/src/u-gtk/build.sh`）。
 
@@ -684,7 +622,7 @@ function ibus_a2_prep(){
 - **cross 的 A2 合并**未实跑（本机没有 cross 的 gtk 构建树），只验了 native 合并。
 - `u-gtk b_deps` 全链未整跑，只单独验证了 `ibus_a2_prep` / `gtk_ibus_a2` / `ibus()` 三段。
 
-#### 3.1.11、CI amd64 失败定位与修复：apk 锁冲突（2026-12-19 02:19）
+#### 2.1.11、CI amd64 失败定位与修复：apk 锁冲突（2026-12-19 02:19）
 
 **现象**：CI 构建 `alpine-builder-gtk224-3` 报 `gtk224 静态产物分析: FAILED`，报告首行 `KEY /usr/lib/libgtk-x11-2.0.a MISSING`（amd64 native，date 17:00 UTC = 02:00 CST，**含 A2 改动**）。
 
@@ -719,9 +657,9 @@ ERROR: Failed to open apk database: temporary error (try again later)
 
 **订正**：先前用 `date: 2026-12-18 17:00` 判断"构建早于 A2 提交"是错的——该时间是**容器 UTC**，对应 CST 02:00（12-19），确实包含 A2 改动。
 
-#### 3.2、CI amd64 失败定位与修复（2026-12-19 05:35）
+#### 2.2、CI amd64 失败定位与修复（2026-12-19 05:35）
 
-##### 3.2.1、答复全文：现象、根因、修复、验证
+##### 2.2.1、答复全文：现象、根因、修复、验证
 
 **现象**：CI 构建 `alpine-builder-gtk224-3` 报 `gtk224 静态产物分析: FAILED`，报告首行 `KEY /usr/lib/libgtk-x11-2.0.a MISSING`（amd64 native，报告 `date: 2026-12-18 17:00` 是**容器 UTC** = CST 12-19 02:00，确实包含 A2 改动）。
 
@@ -749,7 +687,7 @@ ERROR: Failed to open apk database: temporary error (try again later)
 | 已装 iso-codes 再跑 | 走 `.pc` 快路径，未调用 apk |
 | 新镜像里整跑 `v-ibus/build.sh a2prep` | RC=0，`libibus-1.0.a` + `im_ibus_la-ibusim.o` 正常 |
 
-##### 3.2.2、项目既有 apk 锁：本来就有，只是没走它
+##### 2.2.2、项目既有 apk 锁：本来就有，只是没走它
 
 复核 `compile/src/common.sh:211-223`：
 
@@ -760,7 +698,7 @@ ERROR: Failed to open apk database: temporary error (try again later)
 
 即：**native 与 cross 是两把不同的锁**。第一版修复一律调 `xx-apk`，在 native（amd64）上就等于绕开了 `apk()` 包装器 → 仍会与其它架构的 `apk`（持有 `/tmp/apk-parallel.lock`）撞真实 DB 锁，只是靠重试掩盖。
 
-##### 3.2.3、最终修复与验证（走既有锁）
+##### 2.2.3、最终修复与验证（走既有锁）
 
 `compile/src/v-ibus/build.sh`（commit `b31f01fc`）：
 
@@ -777,9 +715,9 @@ until $_apk_cmd add iso-codes iso-codes-dev >/dev/null 2>&1; do ... done
 
 保留重试循环作为兜底（例如 xx-apk 的锁与 DB 锁不同源时）。
 
-#### 3.3、armv7 失败定位与修复：宿主工具用了 target 头文件（2026-12-19 06:30）
+#### 2.3、armv7 失败定位与修复：宿主工具用了 target 头文件（2026-12-19 06:30）
 
-##### 3.3.1、答复全文：现象、根因、修复、验证
+##### 2.3.1、答复全文：现象、根因、修复、验证
 
 **现象**：最新 CI 镜像（hkccr `94980e404fed`）报告 armv7 失败：
 
@@ -829,15 +767,15 @@ sed -i "/^\$(noinst_PROGRAMS): LDFLAGS=\$(LDFLAGS_FOR_BUILD)/a \$(noinst_PROGRAM
 | `client/gtk2/im_ibus_la-ibusim.o` | 2.3KB（A2 所需） |
 | `__stat_time64` 报错 | 0 次 |
 
-### 4、rootfs-dbg 验收：pcmanfm / bulkrename 是否带上 A2（问 + 答，2026-12-19 10:44）
+### 3、rootfs-dbg 验收：pcmanfm / bulkrename 是否带上 A2（问 + 答，2026-12-19 10:44）
 
-#### 4.1、问（用户原文）
+#### 3.1、问（用户原文）
 
 > 你取hkccr最新rootfs-dbg，看pcmanfm是否带上了ibus A2方案的代码符号
 >
 > （补充）只有pcmanfm bulkrename 新编译了，其他程序是旧的
 
-#### 4.2、镜像与取件方法
+#### 3.2、镜像与取件方法
 
 | 项 | 值 |
 |---|---|
@@ -855,7 +793,7 @@ docker run --rm --entrypoint sh -v /_ext/tmp:/out <img> -c '
 
 符号说明：二进制是 `--strip-all` 的，`_gtk_immodule_ibus_init` 这类**符号名查不到属正常**；判据用内容探针（`org.freedesktop.IBus` / `IBusIMContext`），并以 `im-xim` 作为"探针有效"的对照。
 
-#### 4.3、pcmanfm 结果（A2 已带上）
+#### 3.3、pcmanfm 结果（A2 已带上）
 
 UPX 解包：6,369,720 → **15,268,536** 字节（上一版 rootfs 里是 14,973,448，**+295KB**）。
 
@@ -867,7 +805,7 @@ UPX 解包：6,369,720 → **15,268,536** 字节（上一版 rootfs 里是 14,97
 | `gtk-im-context-simple` | 1 | 兜底仍在 |
 | `_gtk_immodule_ibus_init` | 0 | 二进制 strip 后符号名不可见，正常 |
 
-#### 4.4、其他 GTK 应用（仍为旧构建，无 A2）
+#### 3.4、其他 GTK 应用（仍为旧构建，无 A2）
 
 | 应用 | 文件日期 | `org.freedesktop.IBus` | `IBusIMContext` | `im-xim` |
 |---|---|---|---|---|
@@ -883,7 +821,7 @@ UPX 解包：6,369,720 → **15,268,536** 字节（上一版 rootfs 里是 14,97
 
 原因：本次 rootfs 构建只有 `pcmanfm`、`bulkrename` 两个 stage 被重新编译，其余应用命中旧缓存/旧 compile 镜像。
 
-#### 4.5、bulkrename 结果（同样已带上）
+#### 3.5、bulkrename 结果（同样已带上）
 
 | 探针 | 结果 |
 |---|---|
@@ -893,15 +831,15 @@ UPX 解包：6,369,720 → **15,268,536** 字节（上一版 rootfs 里是 14,97
 
 同批扫描的非 GTK 二进制（`su-exec` / `lrz` / `lsz`）均为 0，符合预期。
 
-#### 4.6、结论
+#### 3.6、结论
 
 1. **A2 链路已打通**：新 builder（含 A2）→ pcmanfm / bulkrename 重编 → 二进制里出现 ibus im 模块内容。
 2. 其余静态 GTK2 应用仍是旧构建（无 A2），需让 compile 镜像整体重建（不命中旧缓存）后再重建 rootfs。
 3. 验收方法：对 `/rootfs/files1/usr/local/static/*/bin/*` 逐个 UPX 解包，统计 `org.freedesktop.IBus` / `IBusIMContext`（`im-xim` 作对照）。
 
-### 5、x-dbus 重构：app_/lib_ 拆分与版本化命名（2026-12-19 11:50）
+### 4、x-dbus 重构：app_/lib_ 拆分与版本化命名（2026-12-19 11:50）
 
-#### 5.1、最终方法清单（确认版）
+#### 4.1、最终方法清单（确认版）
 
 **需求（用户 2026-12-19 拍板）**
 
@@ -963,7 +901,7 @@ b_deps)         ... ;;
 | `compile/src/v-xfce4/build.sh:775` | `lib_dbus`（原两次调用合成一次） | 库 + glib |
 | `compile/src/Dockerfile:594` | `app_dbus`（原三行合成一行） | 库 + glib + 三个程序 |
 
-#### 5.2、实跑验证（2026-12-19 12:00）
+#### 4.2、实跑验证（2026-12-19 12:00）
 
 **native（amd64，干净目录 `/usr/local/static/dbus` + `/usr/local/lib/libdbus-glib-1.a`）**
 
