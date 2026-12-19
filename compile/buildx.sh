@@ -331,7 +331,7 @@ cache_tarsrc) # 预留：tarsrc 源码包仓库按需克隆/更新（暂未实�
     --build-arg COMPILE_GPICVIEW=no
     --build-arg COMPILE_CLIPIT=no
     --build-arg COMPILE_DBUS=yes
-    --build-arg COMPILE_IBUS=no
+    --build-arg COMPILE_IBUS=yes
     --build-arg BUILDDATE=$(date +%Y-%m-%d_%H:%M:%S)
     --build-arg BUILDID=${BUILDID:-$(date +%s)}
     """
