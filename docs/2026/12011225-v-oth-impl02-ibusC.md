@@ -22,6 +22,7 @@
   - 3、v-ibus 结构整改：case 入口 / 部署目录 / 模块并行（2026-12-19 15:50）
 - 四、ibus 运行时启动与初始配置（2026-12-19 19:01）
   - 1、编译产物就位后如何启动、启动后怎么配置（问 + 答）
+  - 2、私有 D-Bus / 组件注册启动 / ibus-setup 崩溃（问 + 答）
 
 ## 一、现况总结：客户端已完成 / 服务端半成品（2026-12-01 12:27）
 
@@ -1240,3 +1241,73 @@ su -s /bin/bash headless -c 'A=$(grep ^IBUS_ADDRESS ~/.config/ibus/bus/* | cut -
 | rime 数据 | `share/rime-data` 目前只有 `ibus_rime.yaml`（librime 不带数据）；五笔/拼音 schema 需另外部署 |
 | 自启动 | 无 XDG autostart，需挂进 session 启动脚本（`entry.sh` 或 openbox autostart） |
 | 托盘图标/菜单 | 不随引擎切换、菜单缺设置/重启（一章 1.3.3 待办） |
+
+### 2、私有 D-Bus / 组件注册启动 / ibus-setup 崩溃（问 + 答，2026-12-19 19:18）
+
+#### 2.1、问（用户原文）
+
+> a.1) daemon（自带私有 D-Bus，不依赖 session bus）这里为什么要私有的呢？rootfs-dbg 镜像的桌面环境下，会有用户的 dbus 会话啊，不能复用吗？私有的考量点是什么？ibus 用到 dbus 的作用是给了干嘛？
+>
+> b.必须显式 -p <路径>：-p default 是按组件名找 org.freedesktop.IBus.Panel，我们没有 panel.xml，会报 Can not execute default panel program 直接退出。这里如果走注册的模式，怎么走呢？程序二进制直接运行就好了。不要额外再去指定各种特定路径的参数。
+>
+> c.还有我按照你前面说的系统命令起来之后用 ibus-setup 列表选 rime 输入法，点击添加后 设置程序直接退，出之后再打开也会退出故障。错：segmentation fault
+
+#### 2.2、答 a·为什么 ibus 用私有 D-Bus
+
+**这是上游设计，不是我们的选择**：ibus 1.5.x 的 `ibus-daemon` 自己起消息总线（`bus/server.c`：`g_dbus_server_new_sync`，socket 在 `$HOME/.cache/ibus/dbus-XXXX`），地址写 `~/.config/ibus/bus/<machine-id>-<display>`，客户端读 `IBUS_ADDRESS` 或该文件连接；**不连 session bus**，1.5.35 也没有"改用 session bus"的开关。
+
+| 考量 | 说明 |
+|---|---|
+| 按显示/用户隔离 | 每个 `:0`/`:1` 一套 daemon+bus，多会话互不串 |
+| 不受 session bus 影响 | session bus 重启/超时/名字冲突都不会打断输入法 |
+| 性能 | 按键事件高频同步调用，直连私有 socket 少一跳 |
+| 权限 | abstract socket 路径在用户 HOME 下，只有同用户可连 |
+
+**ibus 用 D-Bus 做什么**（同一套私有 bus 上的 IPC）：
+
+| 链路 | 接口 | 用途 |
+|---|---|---|
+| 客户端 im 模块 → daemon | `IBusInputContext`: `ProcessKeyEvent` / `FocusIn/Out` | 按键与焦点 |
+| daemon → 客户端 | `UpdatePreeditText` / `UpdateLookupTable` / `CommitText` | 预编辑、候选、上屏 |
+| daemon ↔ panel | `org.freedesktop.IBus.Panel` | 候选窗、托盘、属性 |
+| daemon ↔ config | `org.freedesktop.IBus.Config`（memconf） | `preload_engines`、全局引擎 |
+| daemon ↔ engine | `IBusEngine` | 引擎进程收发 |
+| 注册 | `org.freedesktop.IBus.Registry` / `Factory` | 扫 component XML、拉起引擎 |
+
+#### 2.3、答 b·走组件注册，启动不需要 `-p` 路径
+
+做法：在 `share/ibus/component/` 写 `panel.xml`（**已在 `ibus_daemon()` 构建时生成**）：
+
+```xml
+<component>
+    <name>org.freedesktop.IBus.Panel</name>
+    <exec>/usr/local/static/ibus/libexec/ibus-panel</exec>
+    ...
+</component>
+```
+
+daemon 的 `-p default` 按 `org.freedesktop.IBus.Panel` 查组件表启动 panel（`-c default` 早由 `memconf.xml` 覆盖），启动命令简化为：
+
+```sh
+ibus-daemon -d -R
+```
+
+与上游发行版部署方式一致，不靠路径参数；优于 `-p disable` + 手动跑 panel（后者 daemon 不管理生命周期）。
+
+#### 2.4、答 c·ibus-setup 添加引擎后 segfault 的根因与修复
+
+**根因**（`ibus-setup-gtk2.c` 的 `_get_preload()`）：
+
+```c
+arr = g_variant_get_strv (v, n);   /* 返回"借用"指针 */
+g_variant_unref (v);               /* variant 释放 → arr 内指针悬空 */
+...
+g_strfreev (arr);                  /* 释放后使用 + 非法释放 → SIGSEGV */
+```
+
+所以**列表非空时**打开 setup（`_refresh_preload`）或点"添加"都会崩；"添加后再打开也崩"= `preload_engines` 已写入，下次读回即崩。
+
+| 位置 | 改动 |
+|---|---|
+| `_get_preload()` | `g_variant_get_strv` → **`g_variant_dup_strv`**（自有副本，`g_strfreev` 合法） |
+| `_fill_combobox()` | `g_list_free` → `g_list_free_full(engines, g_object_unref)`（泄漏，非崩溃点） |
