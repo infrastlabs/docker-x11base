@@ -82,8 +82,8 @@ jobs:
             # bash buildx.sh builder #gtk224 to ali's layer not supported err, re-build origin
             # single-amd64: +cross.x2
             # bash buildx.sh gtk224 #builder-gtk224
-            bash buildx.sh gtkmm224
-            exit 0
+            # bash buildx.sh gtkmm224
+            # exit 0
             export ENV_PLAT="--platform linux/amd64,linux/arm64,linux/arm"
             export ENV_PLAT="--platform linux/amd64,linux/arm64" #dbg
             export BUILDID=${GITHUB_RUN_ID} #构建批次号(唯一+递增)，传入 compile 镜像各组件 .buildinfo.txt，供 view02 report-app.sh 判 new/old
