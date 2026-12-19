@@ -604,7 +604,7 @@ ENV \
 RUN mkdir -p $TARGETPATH; \
   test "yes" != "$COMPILE_IBUS" && exit 0 || echo doMake; \
   bash /src/v-ibus/build.sh b_deps; \
-  bash /src/v-ibus/build.sh full; \
+  bash /src/v-ibus/build.sh ibus; \
   find ${TARGETPATH} -type f |grep -E "/bin|/sbin" |sort |head -3;
 
 # FROM compile
