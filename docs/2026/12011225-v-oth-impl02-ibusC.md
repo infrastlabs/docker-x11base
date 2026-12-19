@@ -18,6 +18,7 @@
   - 5、x-dbus 重构：app_/lib_ 拆分与版本化命名（2026-12-19 11:40）
 - 三、CI 链接问题修复（2026-12-19 13:11）
   - 1、arm64 panel/setup/x11 链接失败：cross ld 不搜 sysroot 的 /usr/local/lib
+  - 2、干净环境完整编译验证：x64 + arm64 cross
 
 ## 一、现况总结：客户端已完成 / 服务端半成品（2026-12-01 12:27）
 
@@ -1016,3 +1017,28 @@ xx-clang -static -Wl,--strip-all -L$ROOT/usr/local/lib -L$ROOT/usr/lib -o <out> 
 | `x11()` | RC=0；`libexec/ibus-x11` = ELF 64-bit ARM 静态 |
 
 **验证顺序坑**：只跑 `a2prep` 后直接跑 `x11()` 会报 `Package 'ibus-1.0' not found`（`a2prep` 只建树、不装 `.pc`）；须先跑 `ibus()`。
+
+### 2、干净环境完整编译验证：x64 + arm64 cross（2026-12-19 14:36）
+
+#### 2.1、方法与结果
+
+容器：`hkccr.ccs.tencentyun.com/infrastlabs/x11-base:alpine-builder-gtk224-3` 新起、`--network host`、`/src` 软链宿主 `compile/src`；`nproc` 桩成 2（宿主仅约 1G 可用内存）。
+
+| 架构 | 步骤 | 结果 |
+|---|---|---|
+| x64 | `x-dbus/build.sh app_dbus` | RC=0；`bin/dbus-daemon` 596,136B、`lib/libdbus-1.a` 2,048,216B、`/usr/local/lib/libdbus-glib-1.a` 281,874B |
+| x64 | `v-ibus/build.sh full` | **RC=0**；`bin/{ibus-daemon,ibus-setup}`、`libexec/{ibus-memconf,ibus-panel,ibus-x11}`、`ibus-engine-rime` 27,137,056B |
+| arm64 | `app_dbus`（cross） | RC=0；`dbus-daemon` aarch64 静态 |
+| arm64 | `full`（cross） | **RC=0**；`ibus-panel`/`ibus-x11`/`ibus-setup`/`ibus-engine-rime` 全部 **aarch64 静态**；`librime.a` 10,311,432B |
+
+#### 2.2、干净环境暴露并修掉的 5 个坑
+
+| # | 坑 | 现象 | 修法 |
+|---|---|---|---|
+| 1 | `set -e` 遇上 `[ ] && cmd` | native 时整条 AND-list 返回 1 → 脚本静默退出（无日志） | 改成 `if ...; then ...; else ...; fi` |
+| 2 | libnotify 缺 dev 包 | `pkg_check_modules(LIBNOTIFY REQUIRED)` 失败；`rime_main.c:11` 找不到 `libnotify/notify.h` | ibus_rime 自带最小头 + `libnotify.pc` + 桩库（不依赖 apk/网络）；头里用 `struct _GError` 前置声明避免与 glib 冲突 |
+| 3 | ICU 只有 `.so` | `No rule to make target '/usr/lib/libicuuc.a'` | deps / ibus_rime 确保 `icu-static icu-dev` |
+| 4 | 缺 `libgflags.a` | `No rule to make target '/usr/local/static/deps/lib/libgflags.a'`（Alpine 只有 gflags-dev 的 .so） | 新增 `deps_gflags()`：源码 v2.2.2 cmake 静态构建，deps 里排在 glog 前 |
+| 5 | apk 失败无日志 | `apk add ... FAILED (锁冲突重试 40 次)` 看不到原因 | `apk_add_retry` 落 `.apk_retry.log`，最终失败时 `tail -5` |
+
+**apk 锁**：`apk_add_retry` 按架构选命令——native 走 `common.sh` 的 `apk()`（`WS_LOCK` 时 `flock /tmp/apk-parallel.lock`，与各架构 apkdeps 同一把锁），cross 走 `xx-apk`（自带 `/var/lock/xx-apk`）。
