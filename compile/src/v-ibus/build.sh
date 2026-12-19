@@ -13,6 +13,7 @@ source /src/common.sh
 #                           注: engine-simple/vala 绑定/gtk3 portal 需 GIR(--disable-introspection 下不可建)，已裁剪
 #   panel (方案 B, 自定义) -> /usr/local/static/ibus/libexec/ibus-panel
 #   ibus-rime 1.6.1      -> /usr/local/static/ibus/{libexec/ibus-rime,share/ibus/component/rime.xml,share/ibus-rime/icons}
+#   rime plum (legacy)   -> /usr/local/static/ibus/{bin/rime-install,share/plum/}
 # 依赖: x-dbus(静态 dbus/dbus-glib), u-gtk 基座 libgtk(供 panel 链), librime 数据。
 # A2(把 ibus im 模块静态注册进 libgtk)由 u-gtk/build.sh 的 gtk_ibus_a2() 负责，本脚本只出 ibus 侧。
 
@@ -67,7 +68,7 @@ function apk_add_retry(){
 # ---- librime 依赖（源码构建到 /usr/local/static/ibus/3rd）----
 # librime 需要 glog/leveldb/yaml-cpp/marisa/opencc 静态库 + Boost(apk boost1.77-static)。
 # 这些库原为手工源码构建（无仓库脚本），此处固化以保证可复现。
-# libnotify 为 stub(非 librime 依赖)，不构建。
+# libnotify：ibus-rime 通知用真实静态库（复用 v-pasystray 的 libnotify() 构建 → /usr/lib/libnotify.a）。
 # gflags：glog/ibus-rime 静态链需要 libgflags.a（Alpine 只有 gflags-dev 的 .so，无 .a）→ 源码静态构建
 function deps_gflags(){
   log "Downloading gflags 2.2.2..."
@@ -220,6 +221,20 @@ function librime(){
     gitclone $GITHUB/rime/librime $SRCROOT/librime-1.9.0 --branch=1.9.0
   fi
   cd $SRCROOT/librime-1.9.0
+  # 2026-12-20: librime #1282 marisa string table 未 8 字节对齐 → 候选文本全为 *（静态构建 bug）。
+  # 上游修复 668b2df（align MARISA images to 8 bytes）按 1.9.0 适配为 librime-1282-marisa-align.patch。
+  if ! grep -q "kImageAlignment" src/rime/dict/string_table.h; then
+    patch -p1 < /src/v-ibus/librime-1282-marisa-align.patch || { log "LIBRIME MARISA ALIGN PATCH FAILED"; exit 1; }
+  else
+    log "librime marisa-align already patched, skip"
+  fi
+  # 2026-12-21: 候选翻页键位——默认 Horizontal|Linear 是左右选候选/上下翻页；改为上下选候选/左右翻页
+  if ! grep -q "librime-arrow-keys" src/rime/gear/selector.cc; then
+    log "Patching librime selector arrow keys (Up/Down=candidate, Left/Right=page)..."
+    patch -p1 < /src/v-ibus/librime-selector-arrows.patch || { log "LIBRIME ARROW KEYS PATCH FAILED"; exit 1; }
+  else
+    log "librime arrow-keys already patched, skip"
+  fi
   log "CMake librime (static, xx-clang)..."
   mkdir -p build && cd build
   cmake -DCMAKE_BUILD_TYPE=Release \
@@ -244,12 +259,40 @@ function librime(){
   log "librime done: $(ls -la $ROOT/usr/local/static/ibus/3rd/lib/librime.a | awk '{print $5}') bytes"
 }
 
+# ---- 校验现有 libdbus-1.a 架构是否匹配当前目标（builder base 镜像 native /usr/local/static/dbus 常残留 armv7）----
+function dbus_lib_matches(){
+  local f="$ROOT/usr/local/static/dbus/lib/libdbus-1.a"
+  [ -f "$f" ] || return 1
+  local want
+  if [ -n "$XX_CROSS_FILE" ]; then
+    case "$XX_MARCH" in
+      aarch64) want="AArch64" ;;
+      armv7l|arm) want="ARM" ;;
+      x86_64|amd64) want="X86-64" ;;
+      *) return 0 ;;
+    esac
+  else
+    case "$(uname -m)" in
+      x86_64|amd64) want="X86-64" ;;
+      aarch64) want="AArch64" ;;
+      armv7l|arm) want="ARM" ;;
+      *) return 0 ;;
+    esac
+  fi
+  readelf -h "$f" 2>/dev/null | grep -q "$want"
+}
+
 # ---- A2 前置（轻量）：dbus 静态 + iso-codes；不跑 deps()（不建 glog/leveldb/yaml/marisa/opencc）----
 function a2_prereq(){
   # x-dbus 的安装前缀取 TARGETPATH（调用方常把它设成 ibus 前缀）→ 显式指定，避免 dbus 装进错目录
-  if [ ! -f $ROOT/usr/local/static/dbus/lib/libdbus-1.a ]; then
+  local _dbus_lib="$ROOT/usr/local/static/dbus/lib/libdbus-1.a"
+  if ! dbus_lib_matches; then
+    if [ -f "$_dbus_lib" ]; then
+      log "A2: existing libdbus-1.a arch mismatch for $(uname -m)/${XX_MARCH:-native}, rebuilding dbus..."
+    fi
     ( export TARGETPATH=/usr/local/static/dbus; doExec /src/x-dbus/build.sh lib_dbus ) \
       || { log "A2: dbus static MISSING"; exit 1; }
+    dbus_lib_matches || { log "A2: libdbus-1.a arch still mismatch after rebuild"; exit 1; }
   fi
   # iso-codes：先看 .pc 文件，避免无谓调用 apk（并行构建时 apk 数据库常被其它架构进程锁住，
   #   `apk` 会报 "Unable to lock database: temporary error (try again later)"）。
@@ -281,9 +324,9 @@ function ibus_tree(){
     fi
   fi
   cd $SRCROOT/ibus
-  # main.c 自定义补丁（候选/aux/property/语言栏 + per-IC set_engine）；幂等：已打则跳过
-  if ! grep -q '_context_update_lookup_table_cb' client/x11/main.c; then
-    log "Patching ibus client/x11/main.c (候选/aux/property/语言栏 + per-IC set_engine)..."
+  # main.c 自定义补丁（仅 per-IC set_engine；方案 D 进程内 GTK2 面板已于 2026-12-21 彻底移除）；幂等：已打则跳过
+  if ! grep -q 'Force the rime engine on every XIM IC' client/x11/main.c; then
+    log "Patching ibus client/x11/main.c (per-IC set_engine)..."
     patch -p1 < /src/v-ibus/ibus-1.5.35-main-c.patch || { log "IBUS MAIN.C PATCH FAILED"; exit 1; }
   else
     log "main.c already patched, skip"
@@ -296,6 +339,20 @@ function ibus_tree(){
     sed -i '/^g_module_check_init (GModule \*module)$/,/^}$/ s/^}$/}\n#endif/' client/gtk2/ibusim.c
   else
     log "ibusim.c already patched, skip"
+  fi
+  # memconf 落盘：静态/容器部署下 memconf 原本只在内存，daemon 重启配置即丢 → 落 ~/.config/ibus/memconf.ini
+  if ! grep -q '_memconf_persist_save' conf/memconf/config.c; then
+    log "Patching ibus conf/memconf/config.c (memconf 落盘)..."
+    patch -p1 < /src/v-ibus/ibus-memconf-persist.patch || { log "IBUS MEMCONF PERSIST PATCH FAILED"; exit 1; }
+  else
+    log "memconf persist already patched, skip"
+  fi
+  # memconf 内嵌 ibus-daemon（方案 A：daemon 内置 org.freedesktop.IBus.Config 服务，默认不再起独立 ibus-memconf 进程）
+  if ! grep -q 'ibusconfig-builtin' bus/main.c; then
+    log "Patching ibus daemon (builtin memconf config service)..."
+    patch -p1 < /src/v-ibus/ibus-memconf-builtin.patch || { log "IBUS BUILTIN MEMCONF PATCH FAILED"; exit 1; }
+  else
+    log "builtin memconf already patched, skip"
   fi
   log "Configuring ibus (gtk2 开, 其余关)..."
   # gtk2 必须开(client/gtk2 出 A2 用 im_ibus_la-*.o); gtk3/4/wayland/emoji-dict/unicode-dict 关。
@@ -379,6 +436,22 @@ function ibus_daemon(){
   log "Installing ibus..."
   # 手工直链产物已就位(时间戳新于 .o)，make install 不会再触发 libtool 重链
   make -k install $XX_DESTDIR || log "ibus: make -k install 有目标失败(已由手工直链产物补齐)"
+  # panel 组件注册：写 share/ibus/component/panel.xml，使 `ibus-daemon -p default`（零参数）可用。
+  #   上游 panel 组件名固定 org.freedesktop.IBus.Panel；exec 用最终运行路径（非 sysroot）。
+  mkdir -p $ROOT/usr/local/static/ibus/share/ibus/component
+  cat > $ROOT/usr/local/static/ibus/share/ibus/component/panel.xml <<'XML'
+<?xml version="1.0" encoding="utf-8"?>
+<component>
+    <name>org.freedesktop.IBus.Panel</name>
+    <description>IBus Panel (static GTK2, plan B)</description>
+    <exec>/usr/local/static/ibus/libexec/ibus-panel</exec>
+    <version>1.5.35</version>
+    <author>infrastlabs</author>
+    <license>GPL</license>
+    <homepage>https://github.com/ibus/ibus</homepage>
+    <textdomain>ibus</textdomain>
+</component>
+XML
   [ -f $ROOT/usr/local/static/ibus/lib/libibus-1.0.a ] || { log "libibus-1.0.a MISSING"; exit 1; }
   [ -x $ROOT/usr/local/static/ibus/bin/ibus-daemon ] || { log "ibus-daemon MISSING"; exit 1; }
   [ -x $ROOT/usr/local/static/ibus/libexec/ibus-memconf ] || { log "ibus-memconf MISSING"; exit 1; }
@@ -403,8 +476,9 @@ function ibus_x11(){
   BUILD=$SRCROOT/ibus-x11-build
   OUT=$ROOT/usr/local/static/ibus/libexec/ibus-x11
   [ -f "$SRC/client/x11/main.c" ] || { log "NO ibus x11 source"; exit 1; }
-  if ! grep -q "_context_update_lookup_table_cb" "$SRC/client/x11/main.c"; then
-    patch -p1 -d "$SRC" < /src/v-ibus/ibus-1.5.35-main-c.patch
+  if ! grep -q "Force the rime engine on every XIM IC" "$SRC/client/x11/main.c"; then
+    patch -p1 -d "$SRC" < /src/v-ibus/ibus-1.5.35-main-c.patch \
+      || { log "IBUS X11 MAIN.C PATCH FAILED"; exit 1; }
   fi
   rm -rf "$BUILD"; mkdir -p "$BUILD"
   cd "$SRC/util/IMdkit"
@@ -446,6 +520,16 @@ CFG
   file "$OUT" | head -1
 }
 
+# ---- gettext 译文安装：panel 与 ibus-setup 共用 domain "ibus" 的同一份 ibus.mo ----
+function ibus_locale(){
+  log "Install IBUS zh_CN locale (.mo via msgfmt, domain ibus)..."
+  _LDIR=$ROOT/usr/local/static/ibus/share/locale/zh_CN/LC_MESSAGES
+  mkdir -p "$_LDIR"
+  msgfmt -c -o "$_LDIR/ibus.mo" /src/v-ibus/zh_CN.po \
+    || { log "IBUS msgfmt FAILED"; exit 1; }
+  ls -lh "$_LDIR/ibus.mo"
+}
+
 # ---- ibus-setup（GTK2 静态重写：引擎管理，原版 Python->C）----
 function ibus_setup(){
   log "Building ibus-setup (GTK2 static)..."
@@ -467,11 +551,12 @@ function ibus_setup(){
     -lblkid -lXcomposite -lcairo -lXdamage -Wl,--end-group \
     || { log "SETUP link FAILED"; exit 1; }
   file $ROOT/usr/local/static/ibus/bin/ibus-setup | head -1
+  ibus_locale
 }
 
-# ---- 方案 B panel（自定义 GTK2 候选窗，静态链）----
+# ---- 方案 B panel（GTK2 候选窗，保留作 fallback；产物 ibus-panel-gtk2）----
 function ibus_panel(){
-  log "Building ibus panel (custom GTK2, static)..."
+  log "Building ibus panel (custom GTK2, static -> ibus-panel-gtk2)..."
   cd /tmp
   rm -rf $SRCROOT/ibus-panel-build && mkdir -p $SRCROOT/ibus-panel-build
   # CFLAGS: gtk2 + dbus 静态 + ibus 头（用安装产物 pkg-config，不依赖构建树）
@@ -479,10 +564,10 @@ function ibus_panel(){
     $(PKG_CONFIG_PATH=$ROOT/usr/local/static/ibus/lib/pkgconfig pkg-config --cflags ibus-1.0) \
     -I$ROOT/usr/local/static/dbus/include/dbus-1.0 -I$ROOT/usr/local/static/dbus/lib/dbus-1.0/include \
     -DDBUS_STATIC_BUILD -pthread"
-  xx-clang -c /src/v-ibus/panel-gtk2-ibus-panel.c -o $SRCROOT/ibus-panel-build/panel.o $GCFLAGS \
+  xx-clang -c /src/v-ibus/ibus-panel-gtk2.c -o $SRCROOT/ibus-panel-build/panel.o $GCFLAGS \
     || { log "PANEL compile FAILED"; exit 1; }
   # 链: libibus-1.0.a + u-gtk 静态库集（与 gtkibustest 同套路）
-  xx-clang -static -Wl,--strip-all -L$ROOT/usr/local/lib -L$ROOT/usr/lib -o $ROOT/usr/local/static/ibus/libexec/ibus-panel \
+  xx-clang -static -Wl,--strip-all -L$ROOT/usr/local/lib -L$ROOT/usr/lib -o $ROOT/usr/local/static/ibus/libexec/ibus-panel-gtk2 \
     $SRCROOT/ibus-panel-build/panel.o $ROOT/usr/local/static/ibus/lib/libibus-1.0.a \
     -Wl,--start-group -lXinerama -lXfixes -lXrandr -lgdk-x11-2.0 -lgtk-x11-2.0 -latk-1.0 \
     -lgdk_pixbuf-2.0 -lrsvg-2 -lcroco-0.6 -lpangocairo-1.0 -lpangoft2-1.0 -lpango-1.0 -lfontconfig \
@@ -491,7 +576,34 @@ function ibus_panel(){
     -lglib-2.0 -lpcre -lgraphite2 -lffi -lgmodule-2.0 -lgpg-error -lpixman-1 -ljpeg -luuid -lmount \
     -lblkid -lXcomposite -lcairo -lXdamage -Wl,--end-group \
     || { log "PANEL link FAILED"; exit 1; }
+  file $ROOT/usr/local/static/ibus/libexec/ibus-panel-gtk2 | head -1
+}
+
+# ---- 方案 C panel（xcb+cairo+pango，无 GTK 候选窗；产物 ibus-panel）----
+function ibus_panel_xcb(){
+  log "Building ibus panel (xcb+cairo+pango, static -> ibus-panel)..."
+  cd /tmp
+  rm -rf $SRCROOT/ibus-panel-xcb-build && mkdir -p $SRCROOT/ibus-panel-xcb-build
+  # CFLAGS: xcb + cairo-xcb + pangocairo + ibus 头（用安装产物 pkg-config）
+  GCFLAGS="$(pkg-config --cflags xcb cairo-xcb pangocairo) \
+    $(PKG_CONFIG_PATH=$ROOT/usr/local/static/ibus/lib/pkgconfig pkg-config --cflags ibus-1.0) \
+    -D_GNU_SOURCE -pthread"
+  # 2026-12-22: 补 $CFLAGS(-Os/-fomit-frame-pointer) + function/data sections + --gc-sections 缩小代码页
+  # （a1 内存优化，见 panel 文档 2.3；之前 compile 没带 CFLAGS）
+  xx-clang -c /src/v-ibus/ibus-panel-xcb.c -o $SRCROOT/ibus-panel-xcb-build/panel-xcb.o \
+    $GCFLAGS $CFLAGS -ffunction-sections -fdata-sections \
+    || { log "PANEL-XCB compile FAILED"; exit 1; }
+  # 链: libibus-1.0.a + cairo/pango/xcb 静态闭包（无 GTK；不用 xcb-util/icccm/ewmh，见 panel 文档 2.10.1#4）
+  xx-clang -static -Wl,--strip-all -Wl,--gc-sections -L$ROOT/usr/local/lib -L$ROOT/usr/lib -o $ROOT/usr/local/static/ibus/libexec/ibus-panel \
+    $SRCROOT/ibus-panel-xcb-build/panel-xcb.o $ROOT/usr/local/static/ibus/lib/libibus-1.0.a \
+    -Wl,--start-group -lpangocairo-1.0 -lpangoft2-1.0 -lpango-1.0 -lfontconfig -lcairo -lxcb \
+    -lxcb-shm -lxcb-render -lX11 -lXau -lXdmcp -lXext -lXrender -lXft -lfreetype -lpng \
+    -lpixman-1 -lexpat -lz -lbz2 -llzma -lmount -lblkid -luuid \
+    -lbrotlidec -lbrotlicommon -lintl -lfribidi -lharfbuzz -lgraphite2 -lm -lpthread \
+    -lgio-2.0 -lgobject-2.0 -lglib-2.0 -lpcre -lffi -lgmodule-2.0 -lgpg-error -Wl,--end-group \
+    || { log "PANEL-XCB link FAILED"; exit 1; }
   file $ROOT/usr/local/static/ibus/libexec/ibus-panel | head -1
+  ibus_locale
 }
 
 # ---- ibus-rime 1.6.1（rime 引擎接入 ibus，静态链 librime+libibus）----
@@ -501,6 +613,24 @@ function ibus_rime(){
     gitclone $GITHUB/rime/ibus-rime $SRCROOT/ibus-rime-1.6.1 --branch=1.6.1
   fi
   cd $SRCROOT/ibus-rime-1.6.1
+
+  # 2026-12-21: 小键盘/ISO Enter -> Return（librime 仅绑 XK_Return；否则选词回车透传、F4 选单回车无反应）
+  if ! grep -q "IBUS_KEY_KP_Enter" rime_engine.c; then
+    log "Patching ibus-rime rime_engine.c (KP_Enter/ISO_Enter -> Return)..."
+    patch -p1 < /src/v-ibus/ibus-rime-keyval-enter.patch || { log "IBUS-RIME KEYVAL PATCH FAILED"; exit 1; }
+  else
+    log "ibus-rime keyval-enter already patched, skip"
+  fi
+
+  # 2026-12-21: 维护/部署/同步结束后刷新 InputMode 属性——notification_handler 在 deploy
+  #   start/success/failure 时 g_idle_add 调 ibus_rime_refresh_engines()（deploy 后重建 session），
+  #   否则面板托盘图标停在 disabled.png→reload.png（进行中）直到下次按键。
+  if ! grep -q "ibus_rime_refresh_engines" rime_engine.c; then
+    log "Patching ibus-rime deploy-refresh (InputMode status after maintenance)..."
+    patch -p1 < /src/v-ibus/ibus-rime-deploy-refresh.patch || { log "IBUS-RIME DEPLOY-REFRESH PATCH FAILED"; exit 1; }
+  else
+    log "ibus-rime deploy-refresh already patched, skip"
+  fi
 
   # ---- 条件2: boost_signals 空桩（构建前注入）----
   # librime 1.9.0 用 boost::signals2（header-only，不需真实符号），Alpine 3.15 boost1.77
@@ -532,64 +662,45 @@ $ROOT/usr/lib/libicuuc.a $ROOT/usr/lib/libicui18n.a \
 $ROOT/usr/lib/libboost_filesystem.a $ROOT/usr/lib/libboost_locale.a $ROOT/usr/lib/libboost_regex.a \
 $ROOT/usr/lib/libboost_system.a $ROOT/usr/lib/libboost_thread.a \
 $ROOT/usr/local/static/ibus/3rd/lib/libglog.a $ROOT/usr/local/static/ibus/3rd/lib/libgflags.a \
-$ROOT/usr/local/static/ibus/3rd/lib/libnotify.a $ROOT/usr/local/static/ibus/3rd/lib/libleveldb.a \
+$ROOT/usr/lib/libnotify.a $ROOT/usr/local/static/ibus/3rd/lib/libleveldb.a \
 $ROOT/usr/local/static/ibus/3rd/lib/libmarisa.a $ROOT/usr/local/static/ibus/3rd/lib/libopencc.a \
 $ROOT/usr/local/static/ibus/3rd/lib/libyaml-cpp.a \
 $ROOT/usr/lib/libglib-2.0.a $ROOT/usr/lib/libgobject-2.0.a $ROOT/usr/lib/libgio-2.0.a \
 $ROOT/usr/lib/libgdk_pixbuf-2.0.a $ROOT/usr/lib/libintl.a \
 $ROOT/usr/lib/libgmodule-2.0.a $ROOT/usr/lib/libpcre.a $ROOT/lib/libz.a $ROOT/usr/lib/libmount.a \
 $ROOT/usr/lib/libblkid.a $ROOT/usr/lib/libffi.a \
--lm -lstdc++ -lpthread"
-  if ! grep -q 'target_link_libraries(ibus-engine-rime.*--start-group' CMakeLists.txt; then
-    sed -i "s|^target_link_libraries(ibus-engine-rime .*|target_link_libraries(ibus-engine-rime -Wl,--start-group ${STATIC_LIBS} -Wl,--end-group)|" CMakeLists.txt
+-lm -lstdc++ -lpthread \
+-L$ROOT/usr/local/lib -L$ROOT/usr/lib \
+-lrsvg-2 -lcroco-0.6 -lpangocairo-1.0 -lpangoft2-1.0 -lpango-1.0 -lfontconfig -lcairo \
+-lX11 -lxcb -lXdmcp -lXau -lXext -lXft -lfreetype -lpng -lXrender -lXcursor -lexpat -lxml2 \
+-lz -lbz2 -llzma -lbrotlidec -lbrotlicommon -lfribidi -lharfbuzz -lgraphite2 -lgmodule-2.0 \
+-lgpg-error -lpixman-1 -ljpeg -luuid -lmount -lblkid -lXcomposite -lXdamage"
+  _TLIB="target_link_libraries(ibus-engine-rime -Wl,--start-group ${STATIC_LIBS} -Wl,--end-group)"
+  if ! grep -qF "$_TLIB" CMakeLists.txt; then
+    sed -i "s|^target_link_libraries(ibus-engine-rime .*|${_TLIB}|" CMakeLists.txt
     log "ibus-rime CMakeLists: target_link_libraries 替换为全 .a 静态闭包（--start-group）"
   fi
 
-  # libnotify：上游 CMakeLists `pkg_check_modules(LIBNOTIFY REQUIRED libnotify)`，rime_main.c 也 #include
-  #   <libnotify/notify.h> 并调 notify_init/new/show/uninit；builder 镜像无该 dev 包 → cmake/make 直接失败
-  #   （clean 环境实测）。这里自带最小头 + 最小 pc + 桩库（不依赖 apk/网络，同 boost_signals 套路）。
+  # libnotify（真实静态库）：上游 CMakeLists `pkg_check_modules(LIBNOTIFY REQUIRED libnotify)`，rime_main.c 的
+  #   notification_handler 在 Rime deploy start/success/failure 时调 notify_init/new/show，经
+  #   org.freedesktop.Notifications（dunst D-Bus 激活）弹 toast。早期用空桩可编但不发通知；现改用真实
+  #   libnotify.a（复用 v-pasystray 的 libnotify() 构建 → /usr/lib/libnotify.a + /usr/include + .pc），
+  #   并清掉旧 3rd 下的 stub 产物（否则 pc/header 抢占）。
   _nld=$ROOT/usr/local/static/ibus/3rd
-  mkdir -p $_nld/lib/pkgconfig $_nld/include/libnotify
-  cat > $_nld/lib/pkgconfig/libnotify.pc <<PC
-prefix=$_nld
-Name: libnotify
-Description: minimal stub for ibus-rime
-Version: 0.7.9
-Libs: -L${prefix}/lib -lnotify
-Cflags: -I${prefix}/include
-PC
-  cat > $_nld/include/libnotify/notify.h <<'NH'
-/* 最小 libnotify 头（stub）：仅覆盖 ibus-rime rime_main.c 用到的 4 个 API */
-#ifndef LIBSTUB_NOTIFY_H
-#define LIBSTUB_NOTIFY_H
-typedef struct _NotifyNotification NotifyNotification;
-struct _GError;   /* 用 glib 的 GError（不重复 typedef，避免与 gerror.h 冲突） */
-int notify_init(const char *app_name);
-void notify_uninit(void);
-NotifyNotification *notify_notification_new(const char *summary, const char *body, const char *icon);
-int notify_notification_show(NotifyNotification *notification, struct _GError **error);
-#endif
-NH
-  if [ ! -f $_nld/lib/libnotify.a ] || ! nm $_nld/lib/libnotify.a 2>/dev/null | grep -q " T notify_init"; then
-    cat > "$STUBDIR/notify_stub.c" <<'EOF'
-/* libnotify 空桩：不真正弹通知（通知发送由 dbus-send/dunst 负责） */
-#include "libnotify/notify.h"
-int notify_init(const char *app_name) { (void)app_name; return 1; }
-void notify_uninit(void) { }
-NotifyNotification *notify_notification_new(const char *s, const char *b, const char *i) {
-    (void)s; (void)b; (void)i; return (NotifyNotification *)1; }
-int notify_notification_show(NotifyNotification *n, struct _GError **e) { (void)n; (void)e; return 1; }
-EOF
-    xx-clang -c "$STUBDIR/notify_stub.c" -I$_nld/include -o "$STUBDIR/notify_stub.o" || { log "LIBNOTIFY stub compile FAILED"; exit 1; }
-    ar rcs $_nld/lib/libnotify.a "$STUBDIR/notify_stub.o" || { log "LIBNOTIFY stub archive FAILED"; exit 1; }
-    log "libnotify stub (pc+header+.a) -> $_nld"
+  rm -f $_nld/lib/libnotify.a $_nld/lib/pkgconfig/libnotify.pc
+  rm -rf $_nld/include/libnotify
+  if [ ! -f $ROOT/usr/lib/libnotify.a ]; then
+    log "Building real libnotify (v-pasystray libnotify)..."
+    ( export DOEXEC_CALLER=v-ibus; bash /src/v-pasystray/build.sh libnotify ) \
+      || { log "LIBNOTIFY real build FAILED"; exit 1; }
   fi
+  [ -f $ROOT/usr/lib/libnotify.a ] || { log "LIBNOTIFY /usr/lib/libnotify.a MISSING"; exit 1; }
 
   # ICU 静态库（STATIC_LIBS 显式引用 $ROOT/usr/lib/libicu*.a）；镜像默认只有 .so → 缺则装 icu-static
   [ -f $ROOT/usr/lib/libicuuc.a ] || apk_add_retry icu-static icu-dev
 
   log "CMake ibus-rime (static librime + libibus)..."
-  mkdir -p build && cd build
+  rm -rf build && mkdir build && cd build
   export PKG_CONFIG_PATH="$ROOT/usr/local/static/ibus/lib/pkgconfig:$ROOT/usr/local/static/ibus/3rd/lib/pkgconfig:$ROOT/usr/local/static/dbus/lib/pkgconfig"
   # 条件1: Rime_DIR 指向 librime 安装前缀 /usr/local/static/ibus/3rd 下的 cmake 包目录（RimeConfig.cmake）
   # 条件3: ICU 强制 .a（禁用动态，指定静态 .a 路径）；-static 全静态链（§6.3 LINK_FLAGS）
@@ -605,20 +716,73 @@ EOF
     -DICU_DATA_LIBRARY=$ROOT/usr/lib/libicudata.a \
     -DCMAKE_EXE_LINKER_FLAGS="-static -static-libstdc++ -static-libgcc" \
     -DCMAKE_C_COMPILER=xx-clang -DCMAKE_CXX_COMPILER=xx-clang++ \
-    $CMAKE_CROSS ..
-  make -j$(nproc)
-  make install $XX_DESTDIR
+    $CMAKE_CROSS .. || { log "IBUS-RIME cmake FAILED"; exit 1; }
+  make -j$(nproc) || { log "IBUS-RIME make FAILED"; exit 1; }
+  make install $XX_DESTDIR || { log "IBUS-RIME install FAILED"; exit 1; }
   [ -f $ROOT/usr/local/static/ibus/libexec/ibus-rime/ibus-engine-rime ] || { log "ibus-engine-rime MISSING"; exit 1; }
   log "ibus-rime done: $(file $ROOT/usr/local/static/ibus/libexec/ibus-rime/ibus-engine-rime | head -1)"
+}
+
+# ---- rime 数据：系统级 RIME_DATA_DIR（librime data/minimal + wubi/pinyin-simp 方案）----
+function rime_data(){
+  log "Deploy rime data (minimal + wubi + pinyin-simp)..."
+  local RD=$ROOT/usr/local/static/ibus/share/rime-data
+  mkdir -p $RD
+  if [ ! -d $SRCROOT/librime-1.9.0/data/minimal ]; then
+    [ -d $SRCROOT/librime-1.9.0 ] || gitclone $GITHUB/rime/librime $SRCROOT/librime-1.9.0 --branch=1.9.0
+  fi
+  cp -a $SRCROOT/librime-1.9.0/data/minimal/. $RD/ 2>/dev/null || true
+  for r in rime-wubi rime-pinyin-simp; do
+    [ -d $SRCROOT/$r ] || gitclone $GITHUB/rime/$r $SRCROOT/$r
+    cp -a $SRCROOT/$r/*.yaml $RD/ 2>/dev/null || true
+    cp -a $SRCROOT/$r/*.txt  $RD/ 2>/dev/null || true
+  done
+  # 2026-12-24: default.yaml 的 ascii_composer/switch_key 缺 Caps_Lock → librime ProcessCapsLock
+  #   不执行 → caps 开大写字母不直出（落 pinyin 组词、BackSpace 失效）。构建侧兜底注入 clear。
+  if [ -f "$RD/default.yaml" ] && ! grep -q "Caps_Lock: clear" "$RD/default.yaml"; then
+    sed -i "/^    Shift_L: inline_ascii$/i\\    Caps_Lock: clear" "$RD/default.yaml" \
+      && log "rime-data: injected ascii_composer/switch_key/Caps_Lock: clear"
+  fi
+  # 2026-12-24 订正: good_old_caps_lock=true（不忽略 Caps Lock）——caps 开时 X 层 keysym 已是
+  #   大写 'A'，true → ProcessCapsLock 返回 kRejected 透传引擎 → 原样 commit 'A'（大写）；
+  #   false 会把 'A' tolower 成 'a'（小写，即"忽略 caps"）。
+  if [ -f "$RD/default.yaml" ] && ! grep -q "good_old_caps_lock" "$RD/default.yaml"; then
+    sed -i "/^  switch_key:$/i\\  good_old_caps_lock: true" "$RD/default.yaml" \
+      && log "rime-data: injected ascii_composer/good_old_caps_lock: true"
+  fi
+  log "rime-data files: $(ls $RD | wc -l) ($RD)"
+}
+
+# ---- rime plum（legacy shell，vendor tarball；运行期依赖系统 git+curl）----
+# tarball 来源: rime/plum master commit 61abe56cfe22dd1735af46be6bb6ef87315bc3db
+#   （仅 rime-install/scripts/*.sh/*-packages.conf/LICENSE/catalog.toml/community.toml；
+#    补丁: legacy "plum" target 在非 git 目录下跳过 git pull）
+function ibus_plum(){
+  log "Installing rime plum (legacy shell; runtime requires git+curl)..."
+  _plumdst=$ROOT/usr/local/static/ibus/share/plum
+  rm -rf "$_plumdst"; mkdir -p "$_plumdst"
+  tar xzf /src/v-ibus/plum-legacy.tar.gz -C "$_plumdst" \
+    || { log "PLUM extract FAILED"; exit 1; }
+  chmod +x "$_plumdst/rime-install" "$_plumdst/scripts/"*.sh \
+    || { log "PLUM chmod FAILED"; exit 1; }
+  mkdir -p "$ROOT/usr/local/static/ibus/bin"
+  cp -f /src/v-ibus/rime-install.sh "$ROOT/usr/local/static/ibus/bin/rime-install" \
+    || { log "PLUM wrapper copy FAILED"; exit 1; }
+  chmod +x "$ROOT/usr/local/static/ibus/bin/rime-install"
+  [ -x "$ROOT/usr/local/static/ibus/bin/rime-install" ] || { log "PLUM wrapper MISSING"; exit 1; }
+  [ -f "$_plumdst/scripts/install-packages.sh" ] || { log "PLUM scripts MISSING"; exit 1; }
+  log "plum done: $_plumdst ($(ls "$_plumdst/scripts" | wc -l) scripts)"
 }
 
 # ---- 组件总装：daemon 先产出 libibus，其余模块并行 ----
 function ibus(){
   ibus_daemon
+  rime_data
   doExec_mark "v-ibus grp2: panel/x11/setup/ibus_rime"
-  doExec ibus_panel & doExec ibus_x11 & doExec ibus_setup & doExec ibus_rime &
+  doExec ibus_panel & doExec ibus_panel_xcb & doExec ibus_x11 & doExec ibus_setup & doExec ibus_rime &
   wait
   doExec_check || exit 1
+  ibus_plum || exit 1
   # cross: 产物落 sysroot → 回拷最终路径（oneBuild 之后按 TARGETPATH 写 .buildinfo.txt）
   if [ -n "$XX_CROSS_FILE" ]; then
     mkdir -p /usr/local/static/ibus
@@ -645,7 +809,7 @@ a2prep)
   # 例外入口：u-gtk 的 ibus_a2_prep 调用，只建 ibus 源码树（不装）
   ibus_tree
   ;;
-*) #compile：ibus（总装）/ ibus_daemon / ibus_panel / ibus_x11 / ibus_setup / ibus_rime
+*) #compile：ibus（总装）/ ibus_daemon / ibus_panel / ibus_panel_xcb / ibus_x11 / ibus_setup / ibus_rime / ibus_plum
   oneBuild $1
   ;;
 esac
