@@ -379,6 +379,22 @@ function ibus_daemon(){
   log "Installing ibus..."
   # 手工直链产物已就位(时间戳新于 .o)，make install 不会再触发 libtool 重链
   make -k install $XX_DESTDIR || log "ibus: make -k install 有目标失败(已由手工直链产物补齐)"
+  # panel 组件注册：写 share/ibus/component/panel.xml，使 `ibus-daemon -p default`（零参数）可用。
+  #   上游 panel 组件名固定 org.freedesktop.IBus.Panel；exec 用最终运行路径（非 sysroot）。
+  mkdir -p $ROOT/usr/local/static/ibus/share/ibus/component
+  cat > $ROOT/usr/local/static/ibus/share/ibus/component/panel.xml <<'XML'
+<?xml version="1.0" encoding="utf-8"?>
+<component>
+    <name>org.freedesktop.IBus.Panel</name>
+    <description>IBus Panel (static GTK2, plan B)</description>
+    <exec>/usr/local/static/ibus/libexec/ibus-panel</exec>
+    <version>1.5.35</version>
+    <author>infrastlabs</author>
+    <license>GPL</license>
+    <homepage>https://github.com/ibus/ibus</homepage>
+    <textdomain>ibus</textdomain>
+</component>
+XML
   [ -f $ROOT/usr/local/static/ibus/lib/libibus-1.0.a ] || { log "libibus-1.0.a MISSING"; exit 1; }
   [ -x $ROOT/usr/local/static/ibus/bin/ibus-daemon ] || { log "ibus-daemon MISSING"; exit 1; }
   [ -x $ROOT/usr/local/static/ibus/libexec/ibus-memconf ] || { log "ibus-memconf MISSING"; exit 1; }
