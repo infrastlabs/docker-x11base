@@ -5,13 +5,14 @@ source /src/common.sh
 
 # v-ibus: IBus 输入法栈静态构建（方案 B panel + 方案 A2 im 模块源）
 # 产物（全静态，xx-clang，musl）:
-#   librime 1.9.0        -> /usr/local/static/deps/lib/librime.a + share/rime-data
+#   3rd (glog/leveldb/yaml/marisa/opencc/librime) -> /usr/local/static/ibus/3rd/{lib,include}
+#   rime 数据            -> /usr/local/static/ibus/share/rime-data
 #   ibus 1.5.35          -> /usr/local/static/ibus/{bin,libexec,lib,include,share}
 #                           (bin/ibus-daemon ibus-setup; libexec/ibus-x11 ibus-memconf;
 #                            lib/libibus-1.0.a; client/gtk2/im_ibus_la-*.o 供 u-gtk A2 合并)
 #                           注: engine-simple/vala 绑定/gtk3 portal 需 GIR(--disable-introspection 下不可建)，已裁剪
 #   panel (方案 B, 自定义) -> /usr/local/static/ibus/libexec/ibus-panel
-#   ibus-rime 1.6.1      -> /usr/local/static/ibus-rime/libexec/ibus-rime/ibus-engine-rime
+#   ibus-rime 1.6.1      -> /usr/local/static/ibus/{libexec/ibus-rime,share/ibus/component/rime.xml,share/ibus-rime/icons}
 # 依赖: x-dbus(静态 dbus/dbus-glib), u-gtk 基座 libgtk(供 panel 链), librime 数据。
 # A2(把 ibus im 模块静态注册进 libgtk)由 u-gtk/build.sh 的 gtk_ibus_a2() 负责，本脚本只出 ibus 侧。
 
@@ -28,7 +29,7 @@ if [ -n "$XX_CROSS_FILE" ]; then
   CMAKE_CROSS="-DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=$XX_MARCH"
   export CC=xx-clang CXX=xx-clang++
   export PKG_CONFIG=/usr/bin/pkg-config
-  export PKG_CONFIG_LIBDIR="$XX_SYSROOT/usr/local/static/deps/lib/pkgconfig:$XX_SYSROOT/usr/local/static/ibus/lib/pkgconfig:$XX_SYSROOT/usr/local/static/dbus/lib/pkgconfig:$XX_SYSROOT/usr/local/lib/pkgconfig:$XX_SYSROOT/usr/lib/pkgconfig:$XX_SYSROOT/usr/share/pkgconfig"
+  export PKG_CONFIG_LIBDIR="$XX_SYSROOT/usr/local/static/ibus/3rd/lib/pkgconfig:$XX_SYSROOT/usr/local/static/ibus/lib/pkgconfig:$XX_SYSROOT/usr/local/static/dbus/lib/pkgconfig:$XX_SYSROOT/usr/local/lib/pkgconfig:$XX_SYSROOT/usr/lib/pkgconfig:$XX_SYSROOT/usr/share/pkgconfig"
   export PKG_CONFIG_SYSROOT_DIR="$XX_SYSROOT"
   unset PKG_CONFIG_PATH
   log "v-ibus: CROSS ($XX_TRIPLE, sysroot=$XX_SYSROOT)"
@@ -49,6 +50,10 @@ function apk_add_retry(){
   _i=0
   _out=$SRCROOT/.apk_retry.log
   until $_apk_cmd add "$@" >$_out 2>&1; do
+    # apk 在 sysroot(--root) 下常"装完文件却返回 1"（1 error 无明细）；以包是否已注册为准
+    if $_apk_cmd info -e "$1" >/dev/null 2>&1; then
+      log "apk add $* rc!=0 但已安装，忽略"; break
+    fi
     _i=$((_i+1))
     if [ $_i -ge 40 ]; then
       log "apk add $* FAILED (重试 40 次)"; tail -5 $_out; rm -f $_out; exit 1
@@ -59,7 +64,7 @@ function apk_add_retry(){
   rm -f $_out
 }
 
-# ---- librime 依赖（源码构建到 /usr/local/static/deps）----
+# ---- librime 依赖（源码构建到 /usr/local/static/ibus/3rd）----
 # librime 需要 glog/leveldb/yaml-cpp/marisa/opencc 静态库 + Boost(apk boost1.77-static)。
 # 这些库原为手工源码构建（无仓库脚本），此处固化以保证可复现。
 # libnotify 为 stub(非 librime 依赖)，不构建。
@@ -73,13 +78,13 @@ function deps_gflags(){
   log "CMake gflags (static)..."
   mkdir -p build && cd build
   cmake -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_INSTALL_PREFIX=/usr/local/static/deps \
+    -DCMAKE_INSTALL_PREFIX=/usr/local/static/ibus/3rd \
     -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTING=OFF -DGFLAGS_BUILD_TESTING=OFF \
     -DCMAKE_C_COMPILER=xx-clang -DCMAKE_CXX_COMPILER=xx-clang++ \
     $CMAKE_CROSS ..
   make -j$(nproc)
   make install $XX_DESTDIR
-  [ -f $ROOT/usr/local/static/deps/lib/libgflags.a ] || { log "libgflags.a MISSING"; exit 1; }
+  [ -f $ROOT/usr/local/static/ibus/3rd/lib/libgflags.a ] || { log "libgflags.a MISSING"; exit 1; }
 }
 
 function deps_glog(){
@@ -91,13 +96,13 @@ function deps_glog(){
   log "CMake glog (static)..."
   mkdir -p build && cd build
   cmake -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_INSTALL_PREFIX=/usr/local/static/deps \
+    -DCMAKE_INSTALL_PREFIX=/usr/local/static/ibus/3rd \
     -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTING=OFF \
     -DCMAKE_C_COMPILER=xx-clang -DCMAKE_CXX_COMPILER=xx-clang++ \
     $CMAKE_CROSS ..
   make -j$(nproc)
   make install $XX_DESTDIR
-  [ -f $ROOT/usr/local/static/deps/lib/libglog.a ] || { log "libglog.a MISSING"; exit 1; }
+  [ -f $ROOT/usr/local/static/ibus/3rd/lib/libglog.a ] || { log "libglog.a MISSING"; exit 1; }
 }
 
 function deps_leveldb(){
@@ -116,10 +121,10 @@ function deps_leveldb(){
   log "Make leveldb (static archive, xx-clang++)..."
   # 仅构建静态归档 out-static/libleveldb.a；默认 all 会链共享库+db_bench，被容器全局 -static LDFLAGS 打断
   make out-static/libleveldb.a CC=xx-clang CXX=xx-clang++ OPT="-O2 -DNDEBUG"
-  mkdir -p $ROOT/usr/local/static/deps/lib $ROOT/usr/local/static/deps/include/leveldb
-  cp out-static/libleveldb.a $ROOT/usr/local/static/deps/lib/
-  cp include/leveldb/*.h $ROOT/usr/local/static/deps/include/leveldb/
-  [ -f $ROOT/usr/local/static/deps/lib/libleveldb.a ] || { log "libleveldb.a MISSING"; exit 1; }
+  mkdir -p $ROOT/usr/local/static/ibus/3rd/lib $ROOT/usr/local/static/ibus/3rd/include/leveldb
+  cp out-static/libleveldb.a $ROOT/usr/local/static/ibus/3rd/lib/
+  cp include/leveldb/*.h $ROOT/usr/local/static/ibus/3rd/include/leveldb/
+  [ -f $ROOT/usr/local/static/ibus/3rd/lib/libleveldb.a ] || { log "libleveldb.a MISSING"; exit 1; }
 }
 
 function deps_yaml(){
@@ -131,13 +136,13 @@ function deps_yaml(){
   log "CMake yaml-cpp (static)..."
   mkdir -p build && cd build
   cmake -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_INSTALL_PREFIX=/usr/local/static/deps \
+    -DCMAKE_INSTALL_PREFIX=/usr/local/static/ibus/3rd \
     -DYAML_CPP_BUILD_CONTRIB=OFF -DYAML_CPP_BUILD_TESTS=OFF -DYAML_CPP_BUILD_TOOLS=OFF \
     -DCMAKE_CXX_COMPILER=xx-clang++ \
     $CMAKE_CROSS ..
   make -j$(nproc)
   make install $XX_DESTDIR
-  [ -f $ROOT/usr/local/static/deps/lib/libyaml-cpp.a ] || { log "libyaml-cpp.a MISSING"; exit 1; }
+  [ -f $ROOT/usr/local/static/ibus/3rd/lib/libyaml-cpp.a ] || { log "libyaml-cpp.a MISSING"; exit 1; }
 }
 
 function deps_marisa(){
@@ -148,10 +153,10 @@ function deps_marisa(){
   cd $SRCROOT/marisa-trie-0.2.6
   log "Autoreconf + configure marisa..."
   autoreconf -i || true
-  ./configure CC=xx-clang --prefix=/usr/local/static/deps $CROSS_HOST
+  ./configure CC=xx-clang --prefix=/usr/local/static/ibus/3rd $CROSS_HOST
   make -j$(nproc)
   make install $XX_DESTDIR
-  [ -f $ROOT/usr/local/static/deps/lib/libmarisa.a ] || { log "libmarisa.a MISSING"; exit 1; }
+  [ -f $ROOT/usr/local/static/ibus/3rd/lib/libmarisa.a ] || { log "libmarisa.a MISSING"; exit 1; }
 }
 
 function deps_opencc(){
@@ -170,17 +175,17 @@ function deps_opencc(){
     OPENCC_EMU="-DCMAKE_CROSSCOMPILING_EMULATOR=/usr/bin/qemu-${XX_MARCH};-L;$XX_SYSROOT"
   fi
   cmake -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_INSTALL_PREFIX=/usr/local/static/deps \
+    -DCMAKE_INSTALL_PREFIX=/usr/local/static/ibus/3rd \
     -DBUILD_DOCUMENTATION=OFF -DBUILD_SHARED_LIBS=OFF \
     -DCMAKE_CXX_COMPILER=xx-clang++ \
     "$OPENCC_EMU" \
     $CMAKE_CROSS ..
   make -j$(nproc)
   make install $XX_DESTDIR
-  [ -f $ROOT/usr/local/static/deps/lib/libopencc.a ] || { log "libopencc.a MISSING"; exit 1; }
+  [ -f $ROOT/usr/local/static/ibus/3rd/lib/libopencc.a ] || { log "libopencc.a MISSING"; exit 1; }
 }
 
-function deps(){
+function deps_apk(){
   # Boost 静态库为 librime 所需（filesystem/regex/system），apk boost1.77-static 已装
   # boost1.77-static(librime 需要) + iso-codes/-dev(ibus configure 无条件必需, ibusA L230)。
   # xx-apk 同一行兼容 native(root=/)与 cross(root=sysroot)。
@@ -198,12 +203,6 @@ function deps(){
   if [ -n "$XX_CROSS_FILE" ]; then
     apk info -e qemu-${XX_MARCH} >/dev/null 2>&1 || apk add qemu-${XX_MARCH}
   fi
-  deps_gflags
-  deps_glog
-  deps_leveldb
-  deps_yaml
-  deps_marisa
-  deps_opencc
 }
 
 # ---- librime 1.9.0（rime 引擎核心，C++；含 rime-data）----
@@ -224,19 +223,25 @@ function librime(){
   log "CMake librime (static, xx-clang)..."
   mkdir -p build && cd build
   cmake -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_INSTALL_PREFIX=/usr/local/static/deps \
-    -DRIME_DATA_DIR=/usr/local/static/deps/share/rime-data \
+    -DCMAKE_INSTALL_PREFIX=/usr/local/static/ibus/3rd \
+    -DRIME_DATA_DIR=/usr/local/static/ibus/share/rime-data \
     -DBUILD_TEST=OFF -DENABLE_ASAN=OFF -DENABLE_LOGGING=ON \
     -DENABLE_THREADING=ON -DENABLE_EXTERNAL_PLUGINS=OFF \
     -DBUILD_STATIC=ON -DBUILD_SHARED_LIBS=OFF \
-    -DCMAKE_PREFIX_PATH=$ROOT/usr/local/static/deps \
+    -DCMAKE_PREFIX_PATH=$ROOT/usr/local/static/ibus/3rd \
     -DCMAKE_C_COMPILER=xx-clang -DCMAKE_CXX_COMPILER=xx-clang++ \
     $CMAKE_LIBRIME_EXTRA \
     $CMAKE_CROSS ..
   make -j$(nproc)
   make install $XX_DESTDIR
-  [ -f $ROOT/usr/local/static/deps/lib/librime.a ] || { log "librime.a MISSING"; exit 1; }
-  log "librime done: $(ls -la $ROOT/usr/local/static/deps/lib/librime.a | awk '{print $5}') bytes"
+  # 数据归位：librime 的 share/rime-data 随 3rd 前缀装，实际应落组件 share/rime-data（RIME_DATA_DIR 常量指向此处）
+  if [ -d $ROOT/usr/local/static/ibus/3rd/share/rime-data ]; then
+    mkdir -p $ROOT/usr/local/static/ibus/share
+    mv $ROOT/usr/local/static/ibus/3rd/share/rime-data $ROOT/usr/local/static/ibus/share/rime-data
+    log "rime-data -> /usr/local/static/ibus/share/rime-data"
+  fi
+  [ -f $ROOT/usr/local/static/ibus/3rd/lib/librime.a ] || { log "librime.a MISSING"; exit 1; }
+  log "librime done: $(ls -la $ROOT/usr/local/static/ibus/3rd/lib/librime.a | awk '{print $5}') bytes"
 }
 
 # ---- A2 前置（轻量）：dbus 静态 + iso-codes；不跑 deps()（不建 glog/leveldb/yaml/marisa/opencc）----
@@ -360,7 +365,7 @@ function ibus_tree(){
 }
 
 # ---- ibus 1.5.35 产品（daemon + libibus + gtk2 im 模块）----
-function ibus(){
+function ibus_daemon(){
   ibus_tree
   cd $SRCROOT/ibus
   log "Direct-linking ibus-daemon / ibus-memconf (single --start-group)..."
@@ -385,7 +390,7 @@ function ibus(){
 }
 
 # ---- ibus-x11（XIM 模块，全静态直链：libtool 吞 --start-group 故绕开 make 手工链）----
-function x11(){
+function ibus_x11(){
   log "Building ibus-x11 (XIM, static direct-link)..."
   local SRC BUILD OUT
   SRC=$SRCROOT/ibus
@@ -442,7 +447,7 @@ CFG
 }
 
 # ---- ibus-setup（GTK2 静态重写：引擎管理，原版 Python->C）----
-function setup(){
+function ibus_setup(){
   log "Building ibus-setup (GTK2 static)..."
   cd /tmp
   rm -rf $SRCROOT/ibus-setup-build && mkdir -p $SRCROOT/ibus-setup-build
@@ -465,7 +470,7 @@ function setup(){
 }
 
 # ---- 方案 B panel（自定义 GTK2 候选窗，静态链）----
-function panel(){
+function ibus_panel(){
   log "Building ibus panel (custom GTK2, static)..."
   cd /tmp
   rm -rf $SRCROOT/ibus-panel-build && mkdir -p $SRCROOT/ibus-panel-build
@@ -521,15 +526,15 @@ EOF
   # 全 .a 绝对路径闭包替换该行，单处 --start-group 处理 boost/icu/glib 循环依赖（对应 §6.2/§6.3）。
   local STATIC_LIBS="\
 $ROOT/usr/local/static/ibus/lib/libibus-1.0.a \
-$ROOT/usr/local/static/deps/lib/librime.a \
+$ROOT/usr/local/static/ibus/3rd/lib/librime.a \
 $STUBDIR/lib/libboost_signals.a \
 $ROOT/usr/lib/libicuuc.a $ROOT/usr/lib/libicui18n.a \
 $ROOT/usr/lib/libboost_filesystem.a $ROOT/usr/lib/libboost_locale.a $ROOT/usr/lib/libboost_regex.a \
 $ROOT/usr/lib/libboost_system.a $ROOT/usr/lib/libboost_thread.a \
-$ROOT/usr/local/static/deps/lib/libglog.a $ROOT/usr/local/static/deps/lib/libgflags.a \
-$ROOT/usr/local/static/deps/lib/libnotify.a $ROOT/usr/local/static/deps/lib/libleveldb.a \
-$ROOT/usr/local/static/deps/lib/libmarisa.a $ROOT/usr/local/static/deps/lib/libopencc.a \
-$ROOT/usr/local/static/deps/lib/libyaml-cpp.a \
+$ROOT/usr/local/static/ibus/3rd/lib/libglog.a $ROOT/usr/local/static/ibus/3rd/lib/libgflags.a \
+$ROOT/usr/local/static/ibus/3rd/lib/libnotify.a $ROOT/usr/local/static/ibus/3rd/lib/libleveldb.a \
+$ROOT/usr/local/static/ibus/3rd/lib/libmarisa.a $ROOT/usr/local/static/ibus/3rd/lib/libopencc.a \
+$ROOT/usr/local/static/ibus/3rd/lib/libyaml-cpp.a \
 $ROOT/usr/lib/libglib-2.0.a $ROOT/usr/lib/libgobject-2.0.a $ROOT/usr/lib/libgio-2.0.a \
 $ROOT/usr/lib/libgdk_pixbuf-2.0.a $ROOT/usr/lib/libintl.a \
 $ROOT/usr/lib/libgmodule-2.0.a $ROOT/usr/lib/libpcre.a $ROOT/lib/libz.a $ROOT/usr/lib/libmount.a \
@@ -543,7 +548,7 @@ $ROOT/usr/lib/libblkid.a $ROOT/usr/lib/libffi.a \
   # libnotify：上游 CMakeLists `pkg_check_modules(LIBNOTIFY REQUIRED libnotify)`，rime_main.c 也 #include
   #   <libnotify/notify.h> 并调 notify_init/new/show/uninit；builder 镜像无该 dev 包 → cmake/make 直接失败
   #   （clean 环境实测）。这里自带最小头 + 最小 pc + 桩库（不依赖 apk/网络，同 boost_signals 套路）。
-  _nld=$ROOT/usr/local/static/deps
+  _nld=$ROOT/usr/local/static/ibus/3rd
   mkdir -p $_nld/lib/pkgconfig $_nld/include/libnotify
   cat > $_nld/lib/pkgconfig/libnotify.pc <<PC
 prefix=$_nld
@@ -585,15 +590,15 @@ EOF
 
   log "CMake ibus-rime (static librime + libibus)..."
   mkdir -p build && cd build
-  export PKG_CONFIG_PATH="$ROOT/usr/local/static/ibus/lib/pkgconfig:$ROOT/usr/local/static/deps/lib/pkgconfig:$ROOT/usr/local/static/dbus/lib/pkgconfig"
-  # 条件1: Rime_DIR 指向 librime 安装前缀 /usr/local/static/deps 下的 cmake 包目录（RimeConfig.cmake）
+  export PKG_CONFIG_PATH="$ROOT/usr/local/static/ibus/lib/pkgconfig:$ROOT/usr/local/static/ibus/3rd/lib/pkgconfig:$ROOT/usr/local/static/dbus/lib/pkgconfig"
+  # 条件1: Rime_DIR 指向 librime 安装前缀 /usr/local/static/ibus/3rd 下的 cmake 包目录（RimeConfig.cmake）
   # 条件3: ICU 强制 .a（禁用动态，指定静态 .a 路径）；-static 全静态链（§6.3 LINK_FLAGS）
   cmake -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_INSTALL_PREFIX=/usr/local/static/ibus-rime \
-    -DRIME_DATA_DIR=/usr/local/static/deps/share/rime-data \
+    -DCMAKE_INSTALL_PREFIX=/usr/local/static/ibus \
+    -DRIME_DATA_DIR=/usr/local/static/ibus/share/rime-data \
     -DBUILD_STATIC=ON \
-    -DRime_DIR=$ROOT/usr/local/static/deps/share/cmake/rime \
-    -DCMAKE_PREFIX_PATH=$ROOT/usr/local/static/deps \
+    -DRime_DIR=$ROOT/usr/local/static/ibus/3rd/share/cmake/rime \
+    -DCMAKE_PREFIX_PATH=$ROOT/usr/local/static/ibus/3rd \
     -DICU_ROOT=/usr -DICU_INCLUDE_DIR=/usr/include \
     -DICU_UC_LIBRARY=$ROOT/usr/lib/libicuuc.a \
     -DICU_I18N_LIBRARY=$ROOT/usr/lib/libicui18n.a \
@@ -603,48 +608,44 @@ EOF
     $CMAKE_CROSS ..
   make -j$(nproc)
   make install $XX_DESTDIR
-  [ -f $ROOT/usr/local/static/ibus-rime/libexec/ibus-rime/ibus-engine-rime ] || { log "ibus-engine-rime MISSING"; exit 1; }
-  log "ibus-rime done: $(file $ROOT/usr/local/static/ibus-rime/libexec/ibus-rime/ibus-engine-rime | head -1)"
+  [ -f $ROOT/usr/local/static/ibus/libexec/ibus-rime/ibus-engine-rime ] || { log "ibus-engine-rime MISSING"; exit 1; }
+  log "ibus-rime done: $(file $ROOT/usr/local/static/ibus/libexec/ibus-rime/ibus-engine-rime | head -1)"
+}
+
+# ---- 组件总装：daemon 先产出 libibus，其余模块并行 ----
+function ibus(){
+  ibus_daemon
+  doExec_mark "v-ibus grp2: panel/x11/setup/ibus_rime"
+  doExec ibus_panel & doExec ibus_x11 & doExec ibus_setup & doExec ibus_rime &
+  wait
+  doExec_check || exit 1
+  # cross: 产物落 sysroot → 回拷最终路径（oneBuild 之后按 TARGETPATH 写 .buildinfo.txt）
+  if [ -n "$XX_CROSS_FILE" ]; then
+    mkdir -p /usr/local/static/ibus
+    cp -a $ROOT/usr/local/static/ibus/. /usr/local/static/ibus/ 2>/dev/null || true
+  fi
 }
 
 case "$1" in
 cache)
   # 离线源：host 预下载 ibus 源到 .ibus-deps -> 拷入容器 /src/v-ibus/
   ;;
-full)
-  doExec deps || exit 1
+b_deps)
+  deps_apk
+  doExec_mark "v-ibus b_deps grp1"
+  doExec deps_gflags & doExec deps_glog & doExec deps_leveldb & doExec deps_yaml &
+  doExec deps_marisa & doExec deps_opencc &
+  wait
+  doExec_check || exit 1
+  doExec_mark "v-ibus b_deps grp2"
+  # librime 的 cmake FindOpencc 需要 opencc 已装 → 必须在 grp1 之后单独跑
   doExec librime || exit 1
-  doExec ibus || exit 1
-  doExec panel || exit 1
-  doExec x11 || exit 1
-  doExec ibus_rime || exit 1
-  doExec setup || exit 1
-  ;;
-ibus)
-  ibus
   ;;
 a2prep)
-  # A2 复用入口：只建 ibus 树（u-gtk/build.sh 的 ibus_a2_prep 调用）
+  # 例外入口：u-gtk 的 ibus_a2_prep 调用，只建 ibus 源码树（不装）
   ibus_tree
   ;;
-panel)
-  panel
-  ;;
-x11)
-  x11
-  ;;
-setup)
-  setup
-  ;;
-ibus_rime)
-  ibus_rime
-  ;;
-b_deps)
-  # 依赖盘点：dbus/dbus-glib/gtk2 静态库 + cmake/git 工具
-  find /usr/lib $ROOT/usr/local/static/dbus $ROOT/usr/local/lib | egrep "libdbus|libgtk|libgdk|pango|libatk|libpixbuf|\.a$" | sort | head -40
-  which cmake git xx-clang xx-clang++ pkg-config patch
-  ;;
-*) #compile
+*) #compile：ibus（总装）/ ibus_daemon / ibus_panel / ibus_x11 / ibus_setup / ibus_rime
   oneBuild $1
   ;;
 esac
