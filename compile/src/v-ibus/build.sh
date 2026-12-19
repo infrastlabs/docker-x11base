@@ -205,7 +205,7 @@ function librime(){
 function a2_prereq(){
   # x-dbus 的安装前缀取 TARGETPATH（调用方常把它设成 ibus 前缀）→ 显式指定，避免 dbus 装进错目录
   if [ ! -f $ROOT/usr/local/static/dbus/lib/libdbus-1.a ]; then
-    ( export TARGETPATH=/usr/local/static/dbus; doExec /src/x-dbus/build.sh dbus ) \
+    ( export TARGETPATH=/usr/local/static/dbus; doExec /src/x-dbus/build.sh lib_dbus ) \
       || { log "A2: dbus static MISSING"; exit 1; }
   fi
   # iso-codes：先看 .pc 文件，避免无谓调用 apk（并行构建时 apk 数据库常被其它架构进程锁住，
