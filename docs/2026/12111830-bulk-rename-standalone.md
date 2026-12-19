@@ -13,6 +13,7 @@
   - 1、实现步骤概要与踩过的坑/注意项
   - 2、体积与代码混入审计（问答原文）
   - 3、CI 修复与多架构验证明细
+  - 4、关闭告警与不退出修复
 - 三、pcmanfm 内置 uca（自定义动作）整套搬迁方案（2026-12-17 研究 / 2026-12-18 拍板）
   - 1、需求原文与方案全文（问答原文）
   - 2、实现步骤概要、验证总结与掉坑注意项
@@ -547,6 +548,51 @@ err 0, pass
 6. **同一容器测双架构要隔离源码树**：common.sh 的 `WS` 在 `xx_cross_init` 下按 `UGTK_NS` 重算（`/tmp/ws-aarch64`、`/tmp/ws-native`），`SRCROOT=$WS/src` 隔离；若手动在无 WS 的同容器先跑 native 再跑 cross，`libexif` 源码 configure 产物会串架构 → 先删 `/tmp/xfce-build` 或用不同 WS。
 7. **libexif 包生态**：Alpine 无 `libexif-static`，`libexif-dev` 只有 `.so`；静态链只能源码构建。旧容器（跑过 v-xfce4 b_deps）可能残留 `/usr/local/lib/libexif.a` 掩盖缺失，验证必须用干净容器或先删 `/usr/local/include/libexif`、`/usr/local/lib/libexif.a`、`/usr/local/lib/pkgconfig/libexif*.pc`、`/tmp/xfce-build`、`$TARGETPATH` 后重测。
 8. **远端并发改动**：本轮推送时远端已有 `7ed34a4f`（把 Dockerfile bulkrename stage 的 3 条 `test -x/-f` 注释掉）；合入时保留该注释行，只在其前插入 b_deps 调用（commit `68b37fb1`）。
+
+---
+
+### 4、关闭告警与不退出修复（2026-12-19 10:53）
+
+#### 4.1、问题现象与实测（2026-12-19 10:53）
+
+用户反馈：点击 bulk-rename 对话框 Close 后，控制台打印一堆提示信息，且程序不退出。
+
+复现环境：`rootfs-v3-dbg` + Xvnc `:10`，`LANG=C` 启动 `/usr/local/static/bulkrename/bin/bulk-rename /var/tmp/ucademo/a.txt`，xdotool 点击 Close；实测：
+- 进程 PID 仍在（`pidof bulk-rename` 有结果）
+- `/tmp/br.log` 共 **80 行**告警，分两类：
+  - `GLib-GObject-WARNING **: g_object_weak_unref: couldn't find weak ref 0x...`（约 30 行）
+  - `GLib-GObject-WARNING **: ../gobject/gsignal.c:2732: instance '0x...' has no handler with id '...'`（约 50 行）
+
+#### 4.2、根因（2026-12-19 10:53）
+
+1. **告警来自 `compat/br-exo.c` 的 exo binding 兼容实现清理 bug**：
+   - 原实现 `binding->object2 = g_object_ref(object2)`（强引用 object2），却把 weak ref 注册在 object1 上（`g_object_weak_ref(object1, br_binding_destroy, binding)`）；
+   - 在 object1 的 weak notify `br_binding_destroy` 里又写了 `g_object_weak_unref(binding->object2, br_binding_destroy, binding)`——object2 从未注册过这个 weak ref，必然报 `couldn't find weak ref`；
+   - 双向绑定的 `g_signal_handler_disconnect` 与 `g_signal_handler_block/unblock` 在销毁顺序中撞车，报 `instance has no handler with id`。
+2. **不退出**：`compat/br-main.c` 调 `thunar_show_renamer_dialog()` 后进入 `gtk_main()`；点 Close 走 `GTK_RESPONSE_DELETE_EVENT` → `thunar_renamer_dialog_response` 的 else 分支 `gtk_widget_hide + gtk_widget_destroy`，但无任何地方调用 `gtk_main_quit()`，主循环空转，进程不退出。
+
+#### 4.3、修复（2026-12-19 10:53）
+
+| 文件 | 改动 |
+|---|---|
+| `compile/src/v-bulkrename/compat/br-exo.c` | 照 libexo `exo-binding.c` 语义重写绑定清理：不再持有任何强引用；单向绑定 src 侧 notify handler 的 `GClosureNotify` 负责释放、dst 侧只挂 weak ref（dst 先销毁由 weak notify 断开 src handler）；双向绑定两侧 handler 用 `pending` 计数互断，二者都断开后释放；另定义 `br_standalone_dialog_destroyed()` 调用 `gtk_main_quit()` |
+| `compile/src/v-bulkrename/compat/br-prelude.h` | 声明 `br_standalone_dialog_destroyed(gpointer widget, gpointer data)`（`-include` 全局前置头，供上游 thunar 源码调用） |
+| `compile/src/v-bulkrename/bulk-rename-standalone.patch` | `thunar_show_renamer_dialog()` 中 `if (standalone) g_signal_connect(dialog, "destroy", G_CALLBACK(br_standalone_dialog_destroyed), NULL)`；保留原 `gtk_widget_show(dialog)` 与 standalone 无 ThunarApplication 语义 |
+
+#### 4.4、验证（2026-12-19 10:53）
+
+- 干净构建：`br-clean-test` 容器（`alpine-builder-gtk224-3`）删 `/tmp/xfce-build/Thunar-1.6.18` + `TARGETPATH=/usr/local/static/bulkrename` 重跑 `build.sh b_deps` + `build.sh bulkrename` → rc=0，18 秒（重新应用更新后的 standalone patch）。
+- 部署新二进制到 `rootfs-v3-dbg` 验证容器（Xvnc `:10`），启动 `bulk-rename /var/tmp/ucademo/a.txt`，xdotool 点击 Close：
+  - `pidof bulk-rename` 无结果（**进程正常退出**）
+  - `/tmp/br.log` **0 行**（`g_object_weak_unref` / `no handler with id` 等告警全部消失）
+
+#### 4.5、提交（2026-12-19 10:53）
+
+| 文件 | commit |
+|---|---|
+| `compile/src/v-bulkrename/compat/br-exo.c` | `06fb9450` |
+| `compile/src/v-bulkrename/compat/br-prelude.h` | `18977934` |
+| `compile/src/v-bulkrename/bulk-rename-standalone.patch` | `5d0c9348` |
 
 ---
 
