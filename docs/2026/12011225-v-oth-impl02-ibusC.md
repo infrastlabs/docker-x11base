@@ -1249,3 +1249,14 @@ g_strfreev (arr);                  /* 释放后使用 + 非法释放 → SIGSEGV
 |---|---|
 | `_get_preload()` | `g_variant_get_strv` → **`g_variant_dup_strv`**（自有副本，`g_strfreev` 合法） |
 | `_fill_combobox()` | `g_list_free` → `g_list_free_full(engines, g_object_unref)`（泄漏，非崩溃点） |
+
+#### 2.5、修复后的运行验证（rootfs-dbg 桌面，2026-12-19 19:30）
+
+环境：`hkccr:rootfs-dbg` 容器（`VNC_OFFSET=30` → Xvnc `:30`，`START_SESSION=openbox-session`，headless 用户）；把 x64 构建产物 `tar` 进 `/usr/local/static/ibus`。
+
+| 验证项 | 结果 |
+|---|---|
+| `ibus-daemon -d -R`（**零参数**，走组件注册） | 起 `ibus-daemon` / `ibus-memconf` / `ibus-panel` 三进程；总线名含 `org.freedesktop.IBus`、`org.freedesktop.IBus.Panel`、`org.freedesktop.IBus.Config` |
+| `panel.xml` 组件 | 生效（不再需要 `-p <路径>`） |
+| `preload_engines=["rime"]` 后打开 `ibus-setup` | 进程存活 5s（timeout KILL → rc=137），**无 139/segfault**；仅日志告警 `No global engine`（正常，尚未切引擎） |
+
