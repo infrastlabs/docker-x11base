@@ -10,4 +10,8 @@
 #define I_(string) (g_intern_static_string ((string)))
 #endif
 
+/* bulk-rename standalone: 对话框销毁时退出 gtk_main()（定义在 compat/br-exo.c） */
+void br_standalone_dialog_destroyed (gpointer widget,
+                                     gpointer data);
+
 #endif /* !BR_PRELUDE_H */
