@@ -1128,3 +1128,38 @@ esac
 | `ibus_rime` | `libibus-1.0.a` + `librime.a`（b_deps） | 组 2 |
 
 组 2 四者互不写同一路径（各自 `$SRCROOT/ibus-*-build`），可 `doExec ... & wait; doExec_check`。
+
+#### 3.2、实施与验证：x64 + arm64 干净环境（2026-12-19 17:13）
+
+**实施要点**
+
+| 项 | 内容 |
+|---|---|
+| case | `cache` / `b_deps`（并行两段）/ `a2prep`（例外）/ `*) oneBuild $1`；**`full` 已删除** |
+| b_deps 并行 | grp1：`deps_gflags deps_glog deps_leveldb deps_yaml deps_marisa deps_opencc`；grp2：`librime`（cmake `FindOpencc` 需 opencc 已装，**不能与 opencc 并行**） |
+| 模块函数 | `ibus_daemon`（原 `ibus`）、`ibus_panel`、`ibus_x11`、`ibus_setup`、`ibus_rime` |
+| 总装 | `ibus(){ ibus_daemon; panel/x11/setup/rime 并行; doExec_check; cross 回拷 }` |
+| 目录 | 全部并入 `/usr/local/static/ibus`：`3rd/`（原 static/deps）、`libexec/ibus-rime/`、`share/ibus/component/rime.xml`、`share/rime-data/` |
+| Dockerfile | `bash /src/v-ibus/build.sh full` → `... ibus` |
+
+**实施中修掉的 2 个坑**
+
+| 坑 | 现象 | 修法 |
+|---|---|---|
+| librime 与 opencc 并行 | `FindOpencc.cmake:22 Could not find opencc` | opencc 归 grp1，librime 单独 grp2 |
+| sysroot apk 返回 1 | `apk add icu-static icu-dev` 文件已装但 rc=1（`1 error` 无明细）→ 重试 40 次后失败 | `apk_add_retry` 每轮失败后查 `apk info -e`，已注册即视为成功 |
+
+**干净环境独立验证**（新容器、`--network host`、`nproc` 桩 2）
+
+| 架构 | 步骤 | 结果 |
+|---|---|---|
+| x64 | `app_dbus` / `b_deps` / `ibus` | **0 / 0 / 0**；`xx-verify --static ibus-daemon`=0；`static/ibus` 102.6M；`.buildinfo.txt` 24,720B |
+| arm64 | `app_dbus` / `b_deps` / `ibus` | **0 / 0 / 0**；`bin/ibus-daemon`、`libexec/ibus-panel`、`libexec/ibus-rime/ibus-engine-rime` 均 aarch64 静态；`.buildinfo.txt` 24,721B |
+
+布局（两架构一致）：
+
+```
+/usr/local/static/ibus/{3rd,bin,include,lib,libexec,share}
+libexec/{ibus-memconf,ibus-panel,ibus-x11,ibus-rime/ibus-engine-rime}
+share/ibus/component/{memconf.xml,rime.xml}
+```
