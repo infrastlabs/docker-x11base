@@ -770,11 +770,9 @@ b_deps)
     # 注意：TARGETPATH=... doExec func 不生效(dash 函数前缀 env 不传到子进程)，故经 env 显式传（env 前缀在 doExec 内仍会 word-split，但 TARGETPATH=... 无空格，安全）。
     # 261206 cross: dbus 产物（.a/.pc）经 XX_SYSROOT 落 sysroot，判存在须加 XX_SYSROOT 前缀——否则 native 已有就
     #   跳过 cross 构建，下游 xfconf configure 报 "dbus-1 not found"（实跑根因）。
-    if ! test -f ${XX_SYSROOT:-}/usr/local/static/dbus/lib/libdbus-1.a; then
-      doExec env TARGETPATH=/usr/local/static/dbus sh /src/x-dbus/build.sh dbus || exit 1
-    fi
-    if ! test -f ${XX_SYSROOT:-}/usr/local/lib/libdbus-glib-1.a; then
-      doExec sh /src/x-dbus/build.sh dbus_glib || exit 1   # 2026-12-04 用户拍板「参考其他库装法」：去 env TARGETPATH（dbus_glib 函数已改 PREFIX=/usr/local，不 oneBuild 不写 buildinfo）
+    # lib_dbus = dbus 静态库 + dbus-glib（libdbus-glib-1.a），一次到位
+    if ! test -f ${XX_SYSROOT:-}/usr/local/static/dbus/lib/libdbus-1.a || ! test -f ${XX_SYSROOT:-}/usr/local/lib/libdbus-glib-1.a; then
+      doExec env TARGETPATH=/usr/local/static/dbus sh /src/x-dbus/build.sh lib_dbus || exit 1
     fi
     # xfce 库栈（依赖序；xfconf 起需 pc 链：xfce + dbus + dbus-glib）。
     export PKG_CONFIG_PATH="/usr/local/lib/pkgconfig:/usr/local/share/pkgconfig:/usr/local/static/dbus/lib/pkgconfig"
