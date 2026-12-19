@@ -1260,3 +1260,56 @@ g_strfreev (arr);                  /* 释放后使用 + 非法释放 → SIGSEGV
 | `panel.xml` 组件 | 生效（不再需要 `-p <路径>`） |
 | `preload_engines=["rime"]` 后打开 `ibus-setup` | 进程存活 5s（timeout KILL → rc=137），**无 139/segfault**；仅日志告警 `No global engine`（正常，尚未切引擎） |
 
+
+#### 2.6、a/b/c 三问的结论与修复落地（2026-12-19 19:35）
+
+**a、私有 D-Bus**
+
+上游设计，1.5.35 无开关：daemon 自建消息总线（socket `$HOME/.cache/ibus/dbus-XXXX`，地址写 `~/.config/ibus/bus/…`），客户端读 `IBUS_ADDRESS`。考量：
+
+| 考量 | 说明 |
+|---|---|
+| 按显示/用户隔离 | 每个 `:0`/`:1` 一套，多会话互不串 |
+| 不受 session bus 影响 | session bus 重启/超时/名字冲突不打断输入法 |
+| 性能 | 按键高频调用，直连少一跳 |
+| 权限 | socket 在用户 HOME 下，仅同用户可连 |
+
+承载内容：im 模块↔daemon 的按键/预编辑/候选/上屏、panel 服务、memconf 配置服务、引擎激活与组件注册。
+
+**b、组件注册启动（已实现）**
+
+`ibus_daemon()` 构建时生成 `share/ibus/component/panel.xml`（`name=org.freedesktop.IBus.Panel`、`exec=…/ibus-panel`），启动简化为 `ibus-daemon -d -R`。rootfs-dbg 实测：三进程齐全，总线名含 `.IBus` / `.Panel` / `.Config`。
+
+**c、ibus-setup segfault（已修）**
+
+| 位置 | 改动 |
+|---|---|
+| `_get_preload()` | `g_variant_get_strv` → `g_variant_dup_strv`（借用指针 → 自有副本） |
+| `_fill_combobox()` | `g_list_free` → `g_list_free_full(engines, g_object_unref)` |
+
+实测：写入 `preload_engines=["rime"]` 后打开 setup，存活 5s（timeout KILL，rc=137），无 139。
+
+| commit | 内容 |
+|---|---|
+| `3c01911c` | `compile/src/v-ibus/ibus-setup-gtk2.c` |
+| `649e3a3d` | `compile/src/v-ibus/build.sh`（panel.xml） |
+| `4dba7753` | 文档 2.5（运行验证） |
+
+#### 2.7、ibus-memconf 是否只存在内存？能否落盘（2026-12-19 19:35）
+
+**问**：`ibus-memconf` 按字面意思只存在内存吗？能落盘吗？容器重启会丢配置吗？落盘数据文件在哪里？
+
+| 问题 | 答案 |
+|---|---|
+| 是否只存在内存 | **是**。`conf/memconf` 的实现（组件描述即 "On-memory Config Component"）把配置放在进程内哈希表，不做任何文件 I/O |
+| 能否落盘 | 该组件本身不能；上游另有 **dconf 后端**（`ibus-dconf`，落 `~/.config/dconf/user`），但我们 `--disable-dconf` 未构建 |
+| 容器/桌面重启会丢吗 | **会**。memconf 随 daemon 退出而清空：`preload_engines`、`global_engine` 等回到默认（面板会在 `get_global_engine` 为空时兜底 `set_global_engine("rime")`，但 preload 列表丢失） |
+| 落盘文件在哪 | 当前**没有**；若走 dconf 才是 `~/.config/dconf/user`（二进制格式） |
+
+**可选方案**
+
+| 方案 | 说明 | 成本 |
+|---|---|---|
+| A. 启动回灌（推荐先做） | session 启动脚本在 daemon 起来后 `SetValue general/preload_engines`（可用 `ibus-setup` 或小工具调用 `ibus_config_set_value`） | 低，无需改 C |
+| B. 改 memconf 落盘 | 在 `ibusmemconf.c` 加「启动读 JSON、SetValue 写回」到 `~/.config/ibus/memconf.json` | 中，需改源码重编 |
+| C. 换 dconf 后端 | 静态构建 dconf/ibus-dconf，配置落 `~/.config/dconf/user` | 高，依赖链长 |
