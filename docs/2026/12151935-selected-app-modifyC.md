@@ -651,3 +651,82 @@ Geany 自带插件不算多，但有几个很实用，按用途归类：
 如果只是日常用，最推荐装：**Project Organizer、GeanyVC/Git、MultiTerm、Overview、File Browser、Line Operations、Split Window**。
 
 注：Geany 插件通常要单独装对应发行版的 `geany-plugins` 包；自编静态 geany 若只编了主体，插件能否加载还取决于插件是否匹配同一版本/ABI。
+
+#### 1.2、Ubuntu 22.04 插件安装方式、C 实现与 Lua 支持（2026-12-19 14:42）
+
+**用户提问**：
+
+> ubt22环境，这些插件都是怎么装的，插件是c实现？支持lua插件吗？
+
+**答复**：
+
+Ubuntu 22.04（jammy）里 Geany 插件直接从 apt 装，官方 `geany-plugins` 源包版本是 **1.38+dfsg-1**，和 apt 的 `geany 1.38-1` 配套。
+
+##### 1.2.1、安装方式
+
+系统仓库需启用 `universe`：
+
+```sh
+sudo apt update
+# 全部装上（元包，会拉 40 多个 geany-plugin-* 子包）
+sudo apt install geany-plugins
+# 或按需单独装
+sudo apt install geany-plugin-projectorganizer geany-plugin-vc \
+  geany-plugin-git-changebar geany-plugin-lineoperations \
+  geany-plugin-overview geany-plugin-treebrowser \
+  geany-plugin-lua geany-plugin-markdown
+```
+
+装完在 Geany 里打开 **工具 → 插件管理器** 勾选启用（部分插件需重启 Geany）。插件 `.so` 装到 `/usr/lib/x86_64-linux-gnu/geany/`。
+
+当前 ubt22 容器里 apt 版 geany 是 `1.38-1`（GTK 3.24 动态链接），自带内置插件有 `classbuilder / export / filebrowser / htmlchars / saveactions / splitwindow`；apt 装 `geany-plugins` 是往同一个目录加其余插件。
+
+另外修正一下前面清单在 Ubuntu 22.04 的可装性：
+
+- **GeanyPy**：jammy 仓库里没有 `geany-plugin-py`，要自己编译。
+- **MultiTerm**：jammy 的 geany-plugins 里也没有对应子包。
+- **Git 相关**：用 `geany-plugin-vc`（GeanyVC）和 `geany-plugin-git-changebar`；没有单独的 `geany-plugin-git`。
+
+jammy 的 `geany-plugins` 元包依赖以下 41 个子包（`geany-plugins-common` 含翻译）：
+
+```
+geany-plugin-addons            geany-plugin-autoclose
+geany-plugin-automark          geany-plugin-codenav
+geany-plugin-commander         geany-plugin-ctags
+geany-plugin-debugger          geany-plugin-defineformat
+geany-plugin-doc               geany-plugin-extrasel
+geany-plugin-gendoc            geany-plugin-geniuspaste
+geany-plugin-git-changebar     geany-plugin-insertnum
+geany-plugin-keyrecord         geany-plugin-latex
+geany-plugin-lineoperations    geany-plugin-lipsum
+geany-plugin-lua               geany-plugin-macro
+geany-plugin-markdown          geany-plugin-miniscript
+geany-plugin-numberedbookmarks geany-plugin-overview
+geany-plugin-pairtaghighlighter geany-plugin-pg
+geany-plugin-pohelper          geany-plugin-prettyprinter
+geany-plugin-prj               geany-plugin-projectorganizer
+geany-plugin-scope             geany-plugin-sendmail
+geany-plugin-shiftcolumn       geany-plugin-spellcheck
+geany-plugin-tableconvert      geany-plugin-treebrowser
+geany-plugin-updatechecker     geany-plugin-vc
+geany-plugin-vimode            geany-plugin-workbench
+geany-plugin-xmlsnippets
+```
+
+##### 1.2.2、插件是 C 实现吗？
+
+是。官方 `geany-plugins` 全部是 **C 语言**（GTK3 + GLib）写的，编译成共享库 `.so`，由 Geany 进程用 `dlopen` 加载，入口是 C 插件 API（`geanyplugin.h` 的 `plugin_set_info` / `plugin_init` 等）。
+
+所以有 ABI 要求：
+
+- jammy 的插件依赖虚拟包 `geany-abi-18432`，只能配 Ubuntu 自带的 `geany 1.38-1`（同 ABI 的动态 GTK3 构建）。
+- 仓库里 `/usr/local/static/geany` 那种 musl 静态自编 Geany（GTK2/不同 ABI）不能直接加载 apt 的 `.so` 插件，得插件和 Geany 同源码版本/同 ABI 一起编译。
+
+##### 1.2.3、支持 Lua 插件吗？
+
+支持，但要区分"插件本身"和"写插件"：
+
+- 装 `geany-plugin-lua`（插件名 **Lua Script**），它本身仍是 C 写的插件，内部嵌入 **Lua 5.1** 解释器（jammy 包依赖 `liblua5.1-0`）。
+- 启用后可以把 `.lua` 脚本放到 `~/.config/geany/plugins/geanylua/`（可建 `events/` 放 `init.lua`、`saved.lua`、`opened.lua` 等事件脚本），Geany 的 **工具 → Lua Scripts** 菜单会列出脚本；增删脚本可能需要重启 Geany。
+- 脚本能力走 GeanyLua 自己暴露的 API，不是直接写 C 插件 API；要深度扩展 Geany（新增停靠面板、复杂信号等）还是写 C 插件。
+- 另外 jammy 还有 `geany-plugin-miniscript`（MiniScript 脚本插件），但随 Ubuntu 仓库版本较旧。
