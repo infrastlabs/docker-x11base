@@ -974,3 +974,32 @@ b_deps)         ... ;;
 | `app_dbus` | RC=0；二进制按设计装最终路径 `/usr/local/static/dbus/bin/dbus-daemon`（aarch64，592,064 字节）；run 测试按 cross 规则 SKIP |
 
 **过程中修的一个 bug**：`app_dbus_v116` 调完 `lib_dbus_v116`（其末尾 `base_glib` 会把 cwd 切到 dbus-glib 源码目录）后直接 `ninja -C build` → `ninja: chdir: No such file or directory`。修法：`app_dbus_v116` 在 `lib_dbus_v116` 之后 `cd $SRCROOT/dbus-build/dbus-$DBUS_VER_NEW`。
+
+#### 3.4、arm64 panel/setup/x11 链接失败：cross ld 不搜 sysroot 的 /usr/local/lib（2026-12-19 12:20）
+
+##### 3.4.1、现象、根因、修复、验证
+
+**现象**（CI arm64，`ibus()` 成功后）：`PANEL link FAILED`，日志：
+
+```
+/usr/bin/linux-arm64-ld: cannot find -lrsvg-2: Invalid argument
+/usr/bin/linux-arm64-ld: cannot find -lcroco-0.6: Invalid argument
+clang-12: error: linker command failed with exit code 1
+```
+
+**根因**：`panel()` / `setup()` / `x11()` 的 `xx-clang -static` 链接命令没有 `-L`。native 的 GNU ld 默认搜 `/usr/local/lib`，所以一直没暴露；cross 的 `linux-arm64-ld` 默认 `SEARCH_DIR` 只有 `sysroot/lib`、`sysroot/usr/lib`（`-Wl,--verbose` 实测），**不含 `sysroot/usr/local/lib`**，而 `librsvg-2.a`/`libcroco-0.6.a` 正装在那里（u-gtk b_deps 产物）。
+
+**修复**（`compile/src/v-ibus/build.sh`，三个链接命令各加 sysroot `-L`）：
+
+```sh
+xx-clang -static -Wl,--strip-all -L$ROOT/usr/local/lib -L$ROOT/usr/lib -o <out> ...
+```
+
+**验证**（arm64 新容器，`TARGETPLATFORM=linux/arm64`）
+
+| 目标 | 结果 |
+|---|---|
+| `ibus()`（先装出 `ibus-1.0.pc`） | RC=0 |
+| `panel()` | RC=0；`libexec/ibus-panel` = ELF 64-bit ARM 静态 |
+| `setup()` | RC=0；`bin/ibus-setup` = ELF 64-bit ARM 静态 |
+| `x11()` | RC=0；`libexec/ibus-x11` = ELF 64-bit ARM 静态 |
