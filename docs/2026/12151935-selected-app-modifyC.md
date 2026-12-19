@@ -5,6 +5,8 @@
 - 一、hdmi-desktop真机实测-优化
   - 1、gnome-system-monitor (gsm) CPU 占用分析与优化
   - 2、xfce-disp-settings 屏幕配置持久化
+- 二、geany 插件
+  - 1、geany 好用的插件
 
 ## 一、hdmi-desktop真机实测-优化
 
@@ -596,3 +598,56 @@ VNC-0 1 1280x800 60.00 normal 0 1 0 0
 失败场景主要是：磁盘满、目录/文件权限（如属主不是当前用户）、只读挂载。`g_file_set_contents` 是"写临时文件 + rename"语义，不会留下半截文件。
 
 **结论**：现有行为已满足需要，不做额外增强（2026-12-16 用户拍板：暂不用额外处理）。可选的后续增强（未做）：① 失败时弹 `xfce_dialog_show_warning`；② 目录不可写时回退 `$XDG_RUNTIME_DIR` 或 `/tmp` 并提示"重启后不保留"。
+
+## 二、geany 插件
+
+### 1、geany 好用的插件（2026-12-19 14:34）
+
+#### 1.1、问答原文与答复
+
+**用户提问**：
+
+> geany 有哪些好用的插件，
+
+**答复**：
+
+Geany 自带插件不算多，但有几个很实用，按用途归类：
+
+**编辑增强**
+
+- **Addons**：内置插件集，提供自动补全、日期插入、书签、选中行高亮、任务列表等。
+- **Auto-closer**：自动补全括号、引号。
+- **Code navigation**：跳转到定义、查找符号（部分功能在新版本里已内置）。
+- **Line Operations**：行排序、去重、删除空行、反转行等。
+- **Smart Tag**：在标签行内补全 HTML/XML 等标记。
+
+**文件与目录**
+
+- **File Browser**：侧边栏文件树/文件浏览。
+- **Tree Browser**：目录树插件。
+- **Project Organizer**：侧边栏项目文件浏览、项目内搜索。
+- **Genius Paste**：从网络粘贴代码片段（pastebin）。
+
+**编程辅助**
+
+- **GeanyLua / GeanyPy / GeanySimple**：用脚本扩展编辑器。
+- **GeanyVC**：Git/SVN/Mercurial 版本控制集成，可在菜单里 diff、commit、annotate。
+- **Git**：轻量 Git 操作入口。
+- **Debugger**：GDB 图形前端。
+- **MultiTerm**：内嵌终端。
+- **Split Window**：分屏查看/编辑同一文件。
+- **Overview**：右侧代码缩略图。
+- **Markdown**：Markdown 预览。
+- **Spell Check**：拼写检查。
+- **Send Selection to Terminal**：把选中文本发到终端执行。
+
+**其他**
+
+- **Export**：导出为 HTML/RTF/LaTeX。
+- **Save Actions**：保存时自动执行整理/格式化等动作。
+- **Commander**：双栏文件管理器。
+- **Numbered Bookmarks**：编号书签跳转。
+
+如果只是日常用，最推荐装：**Project Organizer、GeanyVC/Git、MultiTerm、Overview、File Browser、Line Operations、Split Window**。
+
+注：Geany 插件通常要单独装对应发行版的 `geany-plugins` 包；自编静态 geany 若只编了主体，插件能否加载还取决于插件是否匹配同一版本/ABI。
