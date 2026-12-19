@@ -15,6 +15,7 @@
   - 2、A2（ibus im 模块静态并入 libgtk）的作用、跳过的影响与接入方案（问 + 答）
   - 3、A2 接入方案：ibus 树初始化（方案选型 / 方案 B 细化 / 变种 B2，2026-12-18 20:10）
   - 4、rootfs-dbg 验收：pcmanfm / bulkrename 是否带上 A2（问 + 答，2026-12-19 10:44）
+  - 5、x-dbus 重构：app_/lib_ 拆分与版本化命名（2026-12-19 11:40）
 
 ## 一、现况总结：客户端已完成 / 服务端半成品（2026-12-01 12:27）
 
@@ -890,3 +891,86 @@ UPX 解包：6,369,720 → **15,268,536** 字节（上一版 rootfs 里是 14,97
 1. **A2 链路已打通**：新 builder（含 A2）→ pcmanfm / bulkrename 重编 → 二进制里出现 ibus im 模块内容。
 2. 其余静态 GTK2 应用仍是旧构建（无 A2），需让 compile 镜像整体重建（不命中旧缓存）后再重建 rootfs。
 3. 验收方法：对 `/rootfs/files1/usr/local/static/*/bin/*` 逐个 UPX 解包，统计 `org.freedesktop.IBus` / `IBusIMContext`（`im-xim` 作对照）。
+
+### 5、x-dbus 重构：app_/lib_ 拆分与版本化命名（2026-12-19 11:50）
+
+#### 5.1、最终方法清单（确认版）
+
+**需求（用户 2026-12-19 拍板）**
+
+| # | 要求 |
+|---|---|
+| 1 | 现有 `dbus` 拆成 `app_dbus` / `lib_dbus`：前者 Dockerfile 建程序用，后者 xfce4/ibus 静态链接用 |
+| 2 | 其他程序方法统一前缀 `app_`（如 `dbus_notify` → `app_dbus_notify`；该函数实际不存在，忽略） |
+| 3 | `dbus_glib` → `lib_dbus_glib` |
+| 4 | 多版本方法带版本号（`1.16.22` → `v116`，去小版本、去小数点、前缀 v），case 里做名字转换 |
+| 5 | 内部方法前缀 `base_`（不串 dbus）；不要为「一次能出全」的场景再拆薄壳方法 |
+
+**dbus-glib 定位**
+
+| 问题 | 答案 |
+|---|---|
+| 是什么 | `dbus-glib` 0.112，GObject 风格的 DBus 绑定库，产物 `libdbus-glib-1.a` |
+| 谁用 | 只有 **v-xfce4**（`xfconf`/`exo`/`garcon` 链 `-ldbus-glib-1`）；gsm(v-sysmonitor) 已去掉该依赖 |
+| 两个 dbus 版本都要吗 | 它只有 0.112 一个版本，与 dbus 1.12/1.16 无关；两版 dbus 都能配它 |
+| 是否合并 | **已合并**：`lib_dbus_v116` / `lib_dbus_v112` 末尾各调一次内部 `base_glib`，外部不再有 `lib_dbus_glib` 入口 |
+
+**内部函数（前缀 `base_`，不串 dbus）**
+
+| 名称 | 作用 |
+|---|---|
+| `base_cross` | 交叉环境初始化 |
+| `base_fetch` | dbus 1.12.26 tarball 获取 |
+| `base_fetch_glib` | dbus-glib tarball 获取 |
+| `base_src_v116` | 1.16 取源 + expat 补丁 + meson setup |
+| `base_glib` | 编/装 `libdbus-glib-1.a`（被两个 lib 函数各调一次） |
+
+**对外函数（每版只有 lib + app 两个）**
+
+| 名称 | 作用 |
+|---|---|
+| `lib_dbus_v116` | 1.16 库：`libdbus-1.a` + `dbus-1.pc` + 头 + `libdbus-glib-1.a` |
+| `app_dbus_v116` | 1.16 程序：先 `lib_dbus_v116`，再一次建 `dbus-daemon`/`dbus-send`/`dbus-launch` + conf |
+| `lib_dbus_v112` | 1.12 库：同上（Autotools 路径） |
+| `app_dbus_v112` | 1.12 程序：先 `lib_dbus_v112`，再一次建三个程序（原 send/launch 方法已并入） |
+
+**已删除**：`app_dbus_send_v116`、`app_dbus_launch_v116`、`app_dbus_send_v112`、`app_dbus_launch_v112`、`lib_dbus_glib`、`dbus`、`dbus_1_16_4`、`dbus_1_12_26`、`dbus_send_1_12_26`、`dbus_launch_1_12_26`。
+
+**case（6 条有效入口）**
+
+```sh
+cache)          down_catfile $DBUS_URL > /dev/null ;;
+app_dbus)       doExec app_dbus_v116 || exit 1 ;;   # 默认 1.16
+lib_dbus)       doExec lib_dbus_v116 || exit 1 ;;
+app_dbus_v112)  oneBuild app_dbus_v112 ;;
+lib_dbus_v112)  doExec lib_dbus_v112 || exit 1 ;;
+b_deps)         ... ;;
+*)              oneBuild $1 ;;
+```
+
+**调用处（3 处）**
+
+| 文件 | 调用 | 得到 |
+|---|---|---|
+| `compile/src/v-ibus/build.sh:208` | `lib_dbus` | 库 + glib |
+| `compile/src/v-xfce4/build.sh:775` | `lib_dbus`（原两次调用合成一次） | 库 + glib |
+| `compile/src/Dockerfile:594` | `app_dbus`（原三行合成一行） | 库 + glib + 三个程序 |
+
+#### 5.2、实跑验证（2026-12-19 12:00）
+
+**native（amd64，干净目录 `/usr/local/static/dbus` + `/usr/local/lib/libdbus-glib-1.a`）**
+
+| 步骤 | 结果 |
+|---|---|
+| `lib_dbus` | RC=0；产物只有 `lib/libdbus-1.a`、`lib/pkgconfig/dbus-1.pc`、`include/dbus-1.0/…`、`lib/dbus-1.0/…`；**无 `bin/`** |
+| `lib_dbus` 附带 dbus-glib | `/usr/local/lib/libdbus-glib-1.a` 281,874 字节 |
+| `app_dbus` | RC=0；`bin/` 9 个程序，`dbus-daemon` 596,136 字节，`file` = 静态 x86-64 |
+
+**cross（arm64，sysroot `/aarch64-alpine-linux-musl`）**
+
+| 步骤 | 结果 |
+|---|---|
+| `lib_dbus` | RC=0；sysroot `libdbus-1.a` 2,101,344 字节（aarch64）、`/usr/local/lib/libdbus-glib-1.a` 293,890 字节；**sysroot 无 `bin/`** |
+| `app_dbus` | RC=0；二进制按设计装最终路径 `/usr/local/static/dbus/bin/dbus-daemon`（aarch64，592,064 字节）；run 测试按 cross 规则 SKIP |
+
+**过程中修的一个 bug**：`app_dbus_v116` 调完 `lib_dbus_v116`（其末尾 `base_glib` 会把 cwd 切到 dbus-glib 源码目录）后直接 `ninja -C build` → `ninja: chdir: No such file or directory`。修法：`app_dbus_v116` 在 `lib_dbus_v116` 之后 `cd $SRCROOT/dbus-build/dbus-$DBUS_VER_NEW`。
