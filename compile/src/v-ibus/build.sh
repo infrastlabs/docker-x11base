@@ -389,7 +389,7 @@ CFG
   cd "$SRC/client/x11"
   xx-clang -c main.c -o "$BUILD/main.o" $GCFLAGS
   xx-clang -c gdk-private.c -o "$BUILD/gdk-private.o" $GCFLAGS
-  xx-clang -static -Wl,--strip-all -o "$BUILD/ibus-x11" \
+  xx-clang -static -Wl,--strip-all -L$ROOT/usr/local/lib -L$ROOT/usr/lib -o "$BUILD/ibus-x11" \
     "$BUILD/main.o" "$BUILD/gdk-private.o" "$BUILD/libIMdkit.a" \
     $ROOT/usr/local/static/ibus/lib/libibus-1.0.a \
     -Wl,--start-group -lXinerama -lXfixes -lXrandr -lgdk-x11-2.0 -lgtk-x11-2.0 -latk-1.0 \
@@ -414,7 +414,7 @@ function setup(){
     -DDBUS_STATIC_BUILD -pthread"
   xx-clang -c /src/v-ibus/ibus-setup-gtk2.c -o $SRCROOT/ibus-setup-build/setup.o $GCFLAGS \
     || { log "SETUP compile FAILED"; exit 1; }
-  xx-clang -static -Wl,--strip-all -o $ROOT/usr/local/static/ibus/bin/ibus-setup \
+  xx-clang -static -Wl,--strip-all -L$ROOT/usr/local/lib -L$ROOT/usr/lib -o $ROOT/usr/local/static/ibus/bin/ibus-setup \
     $SRCROOT/ibus-setup-build/setup.o $ROOT/usr/local/static/ibus/lib/libibus-1.0.a \
     -Wl,--start-group -lXinerama -lXfixes -lXrandr -lgdk-x11-2.0 -lgtk-x11-2.0 -latk-1.0 \
     -lgdk_pixbuf-2.0 -lrsvg-2 -lcroco-0.6 -lpangocairo-1.0 -lpangoft2-1.0 -lpango-1.0 -lfontconfig \
@@ -439,7 +439,7 @@ function panel(){
   xx-clang -c /src/v-ibus/panel-gtk2-ibus-panel.c -o $SRCROOT/ibus-panel-build/panel.o $GCFLAGS \
     || { log "PANEL compile FAILED"; exit 1; }
   # 链: libibus-1.0.a + u-gtk 静态库集（与 gtkibustest 同套路）
-  xx-clang -static -Wl,--strip-all -o $ROOT/usr/local/static/ibus/libexec/ibus-panel \
+  xx-clang -static -Wl,--strip-all -L$ROOT/usr/local/lib -L$ROOT/usr/lib -o $ROOT/usr/local/static/ibus/libexec/ibus-panel \
     $SRCROOT/ibus-panel-build/panel.o $ROOT/usr/local/static/ibus/lib/libibus-1.0.a \
     -Wl,--start-group -lXinerama -lXfixes -lXrandr -lgdk-x11-2.0 -lgtk-x11-2.0 -latk-1.0 \
     -lgdk_pixbuf-2.0 -lrsvg-2 -lcroco-0.6 -lpangocairo-1.0 -lpangoft2-1.0 -lpango-1.0 -lfontconfig \
