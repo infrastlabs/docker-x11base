@@ -22,6 +22,7 @@
 - 四、ibus 运行时启动与初始配置（2026-12-19 19:01）
   - 1、编译产物就位后如何启动、启动后怎么配置（问 + 答）
   - 2、私有 D-Bus / 组件注册启动 / ibus-setup 崩溃（问 + 答）
+  - 3、rime 系统级/用户级数据目录与 dotfiles build/default.yaml 可用性（问 + 答）
 
 ## 一、现况总结：客户端已完成 / 服务端半成品（2026-12-01 12:27）
 
@@ -1313,3 +1314,51 @@ g_strfreev (arr);                  /* 释放后使用 + 非法释放 → SIGSEGV
 | A. 启动回灌（推荐先做） | session 启动脚本在 daemon 起来后 `SetValue general/preload_engines`（可用 `ibus-setup` 或小工具调用 `ibus_config_set_value`） | 低，无需改 C |
 | B. 改 memconf 落盘 | 在 `ibusmemconf.c` 加「启动读 JSON、SetValue 写回」到 `~/.config/ibus/memconf.json` | 中，需改源码重编 |
 | C. 换 dconf 后端 | 静态构建 dconf/ibus-dconf，配置落 `~/.config/dconf/user` | 高，依赖链长 |
+
+### 3、rime 系统级/用户级数据目录与 dotfiles build/default.yaml 可用性（问 + 答，2026-12-19 20:04）
+
+#### 3.1、问（用户原文）
+
+> 先处理这一块吧。前面提到的这两个目录，一个是系统级别，一个是用户级别，他们下面都会有哪些文件以及数据呢？文件跟数据在两个目录下面是差异化的，不同的吧？
+>
+> dotfiles 项目的 .artwork-main/.config/ibus/rime/build/default.yaml 这个位置会有一份 ubt22 对应 apt 安装 ibus/rime 版本的配置文件。看一下这样的一份配置文件能不能对应当前静态最新版本能否用得上，如果不能用，它里头的哪些配置项是需要调整的。
+
+#### 3.2、答·系统级 vs 用户级目录的文件与数据
+
+| | 系统级 `static/ibus/share/rime-data`（`RIME_DATA_DIR`） | 用户级 `~/.config/ibus/rime` |
+|---|---|---|
+| 性质 | 只读**基础数据**，所有用户共享 | 个人配置 + 编译缓存 + 用户词典 |
+| 典型文件 | `default.yaml`、`key_bindings.yaml`、`punctuation.yaml`、`symbols.yaml`、`essay.txt`；各方案 `*.schema.yaml` + `*.dict.yaml`（`wubi86.*`、`wubi_pinyin.*`、`pinyin_simp.*`）；有时预置 `build/` | `default.custom.yaml`（覆盖系统 default）、`*.custom.yaml`（方案级覆盖）、`installation.yaml`、`user.yaml`、用户词典 `*.userdb/`、`*.userdb.txt`、**编译产物 `build/`**（`*.prism.bin`、`*.table.bin`、`*.reverse.bin`、`build/default.yaml` 快照） |
+| 谁写 | 打包/部署时写入，运行时不改 | rime 运行时写（编译、用户学习） |
+| 版本相关性 | schema/dict 是文本，跨版本通用 | `build/*.bin` **与 librime 版本强绑定**，不能跨版本拷 |
+
+加载顺序：系统 `default.yaml` → 用户 `default.custom.yaml` 合并 → 系统 schema → 用户 `*.custom.yaml` → 首次使用时在**用户目录** `build/` 生成编译产物。
+
+#### 3.3、答·dotfiles 里那份 `build/default.yaml` 能不能用
+
+**不能当配置源用**——它是 librime 编译后生成的**快照**（`~/.config/ibus/rime/build/default.yaml`），不是手写配置。
+
+| 问题 | 说明 |
+|---|---|
+| 它是生成物 | 由 `default.yaml` + `default.custom.yaml` 合并写入 `build/`，rime 按源文件 mtime 判断重建；单独拷贝要么被重建、要么被当成"已编译"跳过 |
+| 引用的方案不存在 | 文件内 `schema_list: - schema: wubi_pinyin`，而系统目录当前只有 `ibus_rime.yaml`，无 `wubi_pinyin.schema.yaml`/`wubi86.*` → 加载即报方案缺失 |
+| 版本绑定 | 来自 ubt22 的 ibus-rime/librime（1.7.x 系），当前是 **librime 1.9.0**；`build/*.bin` 格式随版本变化，`build/` 整体不可跨版本搬 |
+| 内容是合并结果 | 其中 `punctuation`、`recognizer`、`switcher.save_options` 都是系统默认展开值，改它等于改生成物，下次重建即丢 |
+
+**需要调整的项**（应写进 `default.custom.yaml`，而不是改 build 产物）：
+
+| 原文件位置 | 应改成 |
+|---|---|
+| `schema_list: [wubi_pinyin]` | `default.custom.yaml` 的 `patch: {schema_list: [{schema: wubi_pinyin}]}`，且系统目录必须有 `wubi_pinyin.schema.yaml` + `wubi86.dict.yaml` |
+| `switcher.save_options`（`simplification/extended_charset/zh_hant…`） | 由**方案**定义；方案不支持会静默忽略，可保留 |
+| `punctuation` / `recognizer` / `key_bindings` 整段 | 属于系统 `default.yaml`，**不要抄进用户目录**；直接用 librime 自带 `data/minimal` |
+| `menu/page_size` 等 | 1.9 兼容，但同样应在 `*.custom.yaml` 里 patch |
+
+#### 3.4、答·落地建议
+
+| 步 | 内容 |
+|---|---|
+| 1 | 构建时把 librime 自带 `data/minimal/`（`default.yaml`、`key_bindings.yaml`、`punctuation.yaml`、`symbols.yaml`、`essay.txt`）装进 `static/ibus/share/rime-data`（当前缺，只有 `ibus_rime.yaml`） |
+| 2 | 系统目录补方案：`rime-wubi`（`wubi86/wubi_pinyin` + dict）与 `rime-pinyin-simp`（`pinyin_simp`） |
+| 3 | 用户目录只放 `default.custom.yaml`：`patch: {schema_list: [{schema: wubi_pinyin}]}`；不要拷 `build/` |
+| 4 | 首次启动让 rime 在用户目录生成 `build/`（现场编译，首次慢），再做真实上屏验证：`nihao → 候选 → 空格 → 剪贴板回读` |
