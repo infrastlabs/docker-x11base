@@ -1,0 +1,114 @@
+--- a/conf/memconf/config.c
++++ b/conf/memconf/config.c
+@@ -70,6 +70,87 @@
+     IBUS_CONFIG_SERVICE_CLASS (object_class)->unset_value = ibus_config_memconf_unset_value;
+ }
+ 
++
++/* ---- 2026-12-19: 落盘（静态/容器部署下 memconf 原本只在内存，重启即丢） ----
++ * 文件：$XDG_CONFIG_HOME/ibus/memconf.ini（默认 ~/.config/ibus/memconf.ini）
++ * 格式：GKeyFile，[section] name=<GVariant 文本>，启动加载、每次 set/unset 原子写回。 */
++#define MEMCONF_PERSIST_FILE "memconf.ini"
++
++static gchar *
++_memconf_persist_path (void)
++{
++    return g_build_filename (g_get_user_config_dir (), "ibus",
++                             MEMCONF_PERSIST_FILE, NULL);
++}
++
++static void
++_memconf_persist_load (IBusConfigMemconf *config)
++{
++    gchar *path = _memconf_persist_path ();
++    gchar *data = NULL;
++    GKeyFile *kf = g_key_file_new ();
++
++    if (g_file_get_contents (path, &data, NULL, NULL) &&
++        g_key_file_load_from_data (kf, data, -1, G_KEY_FILE_NONE, NULL)) {
++        gchar **groups = g_key_file_get_groups (kf, NULL);
++        gchar **g;
++        for (g = groups; g != NULL && *g != NULL; g++) {
++            gsize n_keys = 0;
++            gchar **keys = g_key_file_get_keys (kf, *g, &n_keys, NULL);
++            gchar **k;
++            for (k = keys; k != NULL && *k != NULL; k++) {
++                gchar *txt = g_key_file_get_value (kf, *g, *k, NULL);
++                if (txt != NULL) {
++                    GVariant *v = g_variant_parse (NULL, txt, NULL, NULL, NULL);
++                    if (v != NULL) {
++                        gchar *key = g_strdup_printf ("%s:%s", *g, *k);
++                        g_hash_table_insert (config->values, key,
++                                             g_variant_ref_sink (v));
++                    }
++                    g_free (txt);
++                }
++            }
++            g_strfreev (keys);
++        }
++        g_strfreev (groups);
++    }
++    g_key_file_free (kf);
++    g_free (data);
++    g_free (path);
++}
++
++static void
++_memconf_persist_save (IBusConfigMemconf *config)
++{
++    gchar *path = _memconf_persist_path ();
++    gchar *dir = g_path_get_dirname (path);
++    GKeyFile *kf = g_key_file_new ();
++    GHashTableIter iter;
++    gpointer k, v;
++
++    g_mkdir_with_parents (dir, 0700);
++    g_hash_table_iter_init (&iter, config->values);
++    while (g_hash_table_iter_next (&iter, &k, &v)) {
++        gchar *key = (gchar *) k;
++        gchar *sep = strchr (key, ':');
++        if (sep == NULL || sep == key || sep[1] == '\0')
++            continue;
++        gchar *section = g_strndup (key, sep - key);
++        gchar *txt = g_variant_print ((GVariant *) v, TRUE);
++        g_key_file_set_value (kf, section, sep + 1, txt);
++        g_free (txt);
++        g_free (section);
++    }
++    gchar *data = g_key_file_to_data (kf, NULL, NULL);
++    if (data != NULL) {
++        g_file_set_contents (path, data, -1, NULL);
++        g_free (data);
++    }
++    g_key_file_free (kf);
++    g_free (dir);
++    g_free (path);
++}
++
+ static void
+ ibus_config_memconf_init (IBusConfigMemconf *config)
+ {
+@@ -77,6 +158,7 @@
+                                             g_str_equal,
+                                             (GDestroyNotify)g_free,
+                                             (GDestroyNotify)g_variant_unref);
++    _memconf_persist_load (config);
+ }
+ 
+ static void
+@@ -105,6 +187,7 @@
+                          key, g_variant_ref_sink (value));
+ 
+     ibus_config_service_value_changed (config, section, name, value);
++    _memconf_persist_save (IBUS_CONFIG_MEMCONF (config));
+ 
+     return TRUE;
+ }
+@@ -180,6 +263,7 @@
+                                            section,
+                                            name,
+                                            g_variant_new_tuple (NULL, 0));
++        _memconf_persist_save (IBUS_CONFIG_MEMCONF (config));
+     }
+     else {
+         g_set_error (error,
