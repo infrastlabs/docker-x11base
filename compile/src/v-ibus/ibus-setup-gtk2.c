@@ -38,7 +38,8 @@ _get_preload (gsize *n)
         if (v != NULL) g_variant_unref (v);
         return NULL;
     }
-    arr = g_variant_get_strv (v, n);
+    /* 必须 dup：g_variant_get_strv 返回借用指针，unref 后再 g_strfreev = 释放后使用（segfault 根因） */
+    arr = g_variant_dup_strv (v, n);
     g_variant_unref (v);
     return arr;
 }
@@ -197,7 +198,7 @@ _fill_combobox (void)
         gtk_list_store_append (S.combo_store, &it);
         gtk_list_store_set (S.combo_store, &it, 0, nm, 1, ln ? ln : nm, -1);
     }
-    g_list_free (engines);
+    g_list_free_full (engines, g_object_unref);
 }
 
 int
