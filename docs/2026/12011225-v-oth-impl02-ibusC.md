@@ -16,6 +16,8 @@
   - 3、A2 接入方案：ibus 树初始化（方案选型 / 方案 B 细化 / 变种 B2，2026-12-18 20:10）
   - 4、rootfs-dbg 验收：pcmanfm / bulkrename 是否带上 A2（问 + 答，2026-12-19 10:44）
   - 5、x-dbus 重构：app_/lib_ 拆分与版本化命名（2026-12-19 11:40）
+- 三、CI 链接问题修复（2026-12-19 13:11）
+  - 1、arm64 panel/setup/x11 链接失败：cross ld 不搜 sysroot 的 /usr/local/lib
 
 ## 一、现况总结：客户端已完成 / 服务端半成品（2026-12-01 12:27）
 
@@ -975,11 +977,13 @@ b_deps)         ... ;;
 
 **过程中修的一个 bug**：`app_dbus_v116` 调完 `lib_dbus_v116`（其末尾 `base_glib` 会把 cwd 切到 dbus-glib 源码目录）后直接 `ninja -C build` → `ninja: chdir: No such file or directory`。修法：`app_dbus_v116` 在 `lib_dbus_v116` 之后 `cd $SRCROOT/dbus-build/dbus-$DBUS_VER_NEW`。
 
-#### 3.4、arm64 panel/setup/x11 链接失败：cross ld 不搜 sysroot 的 /usr/local/lib（2026-12-19 12:20）
+## 三、CI 链接问题修复（2026-12-19 13:11）
 
-##### 3.4.1、现象、根因、修复、验证
+### 1、arm64 panel/setup/x11 链接失败：cross ld 不搜 sysroot 的 /usr/local/lib（2026-12-19 13:11）
 
-**现象**（CI arm64，`ibus()` 成功后）：`PANEL link FAILED`，日志：
+#### 1.1、现象、根因、修复、验证
+
+**现象**（CI arm64，`ibus()` 已 `ibus done` 之后）：`PANEL link FAILED`，日志：
 
 ```
 /usr/bin/linux-arm64-ld: cannot find -lrsvg-2: Invalid argument
@@ -987,9 +991,16 @@ b_deps)         ... ;;
 clang-12: error: linker command failed with exit code 1
 ```
 
-**根因**：`panel()` / `setup()` / `x11()` 的 `xx-clang -static` 链接命令没有 `-L`。native 的 GNU ld 默认搜 `/usr/local/lib`，所以一直没暴露；cross 的 `linux-arm64-ld` 默认 `SEARCH_DIR` 只有 `sysroot/lib`、`sysroot/usr/lib`（`-Wl,--verbose` 实测），**不含 `sysroot/usr/local/lib`**，而 `librsvg-2.a`/`libcroco-0.6.a` 正装在那里（u-gtk b_deps 产物）。
+**根因**
 
-**修复**（`compile/src/v-ibus/build.sh`，三个链接命令各加 sysroot `-L`）：
+| 事实 | 证据 |
+|---|---|
+| `panel()` / `setup()` / `x11()` 的 `xx-clang -static` 链接命令**没有 `-L`** | `v-ibus/build.sh` 三条链接命令 |
+| native 不暴露 | native GNU ld 默认搜 `/usr/local/lib` |
+| cross 缺 `/usr/local/lib` | `xx-clang -static -Wl,--verbose` 实测 `SEARCH_DIR` 只有 `sysroot/lib`、`sysroot/usr/lib` |
+| 而 `librsvg-2.a`/`libcroco-0.6.a` 正在 sysroot `/usr/local/lib` | u-gtk b_deps 产物落点 |
+
+**修复**（`compile/src/v-ibus/build.sh`，commit `825361af`）：三条链接各补 sysroot `-L`：
 
 ```sh
 xx-clang -static -Wl,--strip-all -L$ROOT/usr/local/lib -L$ROOT/usr/lib -o <out> ...
@@ -1003,3 +1014,5 @@ xx-clang -static -Wl,--strip-all -L$ROOT/usr/local/lib -L$ROOT/usr/lib -o <out> 
 | `panel()` | RC=0；`libexec/ibus-panel` = ELF 64-bit ARM 静态 |
 | `setup()` | RC=0；`bin/ibus-setup` = ELF 64-bit ARM 静态 |
 | `x11()` | RC=0；`libexec/ibus-x11` = ELF 64-bit ARM 静态 |
+
+**验证顺序坑**：只跑 `a2prep` 后直接跑 `x11()` 会报 `Package 'ibus-1.0' not found`（`a2prep` 只建树、不装 `.pc`）；须先跑 `ibus()`。
