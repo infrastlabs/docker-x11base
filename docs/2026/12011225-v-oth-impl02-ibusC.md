@@ -14,6 +14,7 @@
   - 1、现有程序怎么启动、启动后该做哪些配置（问 + 答）
   - 2、A2（ibus im 模块静态并入 libgtk）的作用、跳过的影响与接入方案（问 + 答）
   - 3、A2 接入方案：ibus 树初始化（方案选型 / 方案 B 细化 / 变种 B2，2026-12-18 20:10）
+  - 4、rootfs-dbg 验收：pcmanfm / bulkrename 是否带上 A2（问 + 答，2026-12-19 10:44）
 
 ## 一、现况总结：客户端已完成 / 服务端半成品（2026-12-01 12:27）
 
@@ -819,3 +820,73 @@ sed -i "/^\$(noinst_PROGRAMS): LDFLAGS=\$(LDFLAGS_FOR_BUILD)/a \$(noinst_PROGRAM
 | `src/.libs/libibus-1.0.a` | 749KB，ar 内含 `libibus_1_0_la-ibuscomposetable.o` |
 | `client/gtk2/im_ibus_la-ibusim.o` | 2.3KB（A2 所需） |
 | `__stat_time64` 报错 | 0 次 |
+
+### 4、rootfs-dbg 验收：pcmanfm / bulkrename 是否带上 A2（问 + 答，2026-12-19 10:44）
+
+#### 4.1、问（用户原文）
+
+> 你取hkccr最新rootfs-dbg，看pcmanfm是否带上了ibus A2方案的代码符号
+>
+> （补充）只有pcmanfm bulkrename 新编译了，其他程序是旧的
+
+#### 4.2、镜像与取件方法
+
+| 项 | 值 |
+|---|---|
+| 镜像 | `hkccr.ccs.tencentyun.com/infrastlabs/x11-base:rootfs-dbg`（**tag 无 v3**，旧的 `rootfs-v3-dbg` 已不再更新） |
+| image | `d78eb1933753`，构建于 23 分钟前（302MB） |
+| 取件路径 | `/rootfs/files1/usr/local/static/<app>/bin/<bin>`（`/rootfs/.core-init` 启动时才铺到 `/`） |
+| 解包器 | `/rootfs/files1/usr/local/static/3rd/bin/upx`（UPX 5.3.1） |
+
+```sh
+docker run --rm --entrypoint sh -v /_ext/tmp:/out <img> -c '
+  U=/rootfs/files1/usr/local/static/3rd/bin/upx
+  $U -d -o /out/x.raw /rootfs/files1/usr/local/static/pcmanfm/bin/pcmanfm
+  grep -a -c org.freedesktop.IBus /out/x.raw'
+```
+
+符号说明：二进制是 `--strip-all` 的，`_gtk_immodule_ibus_init` 这类**符号名查不到属正常**；判据用内容探针（`org.freedesktop.IBus` / `IBusIMContext`），并以 `im-xim` 作为"探针有效"的对照。
+
+#### 4.3、pcmanfm 结果（A2 已带上）
+
+UPX 解包：6,369,720 → **15,268,536** 字节（上一版 rootfs 里是 14,973,448，**+295KB**）。
+
+| 探针 | 结果 | 判定 |
+|---|---|---|
+| `org.freedesktop.IBus` | **4** | ✅ |
+| `IBusIMContext` | **1** | ✅ |
+| `im-xim` | 1 | 内置 xim 仍在 |
+| `gtk-im-context-simple` | 1 | 兜底仍在 |
+| `_gtk_immodule_ibus_init` | 0 | 二进制 strip 后符号名不可见，正常 |
+
+#### 4.4、其他 GTK 应用（仍为旧构建，无 A2）
+
+| 应用 | 文件日期 | `org.freedesktop.IBus` | `IBusIMContext` | `im-xim` |
+|---|---|---|---|---|
+| **pcmanfm** | **12-19 02:08** | **4** | **1** | 1 |
+| geany | 12-10 14:30 | 0 | 0 | 1 |
+| thunar | 12-16 14:10 | 0 | 0 | 1 |
+| lxtask(lxde) | 12-09 16:42 | 0 | 0 | 1 |
+| mousepad | 12-16 14:09 | 0 | 0 | 1 |
+| pavucontrol | 12-09 17:38 | 0 | 0 | 1 |
+| lxappearance | 12-09（旧） | 0 | 0 | 1 |
+| gpicview / engrampa / gsm | 12-09 / 12-16 | 0 | 0 | 1 |
+| xfce4-display-settings | 12-16 | 0 | 0 | 1 |
+
+原因：本次 rootfs 构建只有 `pcmanfm`、`bulkrename` 两个 stage 被重新编译，其余应用命中旧缓存/旧 compile 镜像。
+
+#### 4.5、bulkrename 结果（同样已带上）
+
+| 探针 | 结果 |
+|---|---|
+| `org.freedesktop.IBus` | **4** |
+| `IBusIMContext` | **1** |
+| 解包后大小 | 15,063,544 |
+
+同批扫描的非 GTK 二进制（`su-exec` / `lrz` / `lsz`）均为 0，符合预期。
+
+#### 4.6、结论
+
+1. **A2 链路已打通**：新 builder（含 A2）→ pcmanfm / bulkrename 重编 → 二进制里出现 ibus im 模块内容。
+2. 其余静态 GTK2 应用仍是旧构建（无 A2），需让 compile 镜像整体重建（不命中旧缓存）后再重建 rootfs。
+3. 验收方法：对 `/rootfs/files1/usr/local/static/*/bin/*` 逐个 UPX 解包，统计 `org.freedesktop.IBus` / `IBusIMContext`（`im-xim` 作对照）。
