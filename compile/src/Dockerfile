@@ -669,7 +669,7 @@ COPY --from=engrampa ${STATIC} /tmp${STATIC}
 COPY --from=gpicview ${STATIC} /tmp${STATIC}
 COPY --from=clipit ${STATIC} /tmp${STATIC}
 COPY --from=dbus ${STATIC} /tmp${STATIC}
-# COPY --from=ibus ${STATIC} /tmp${STATIC}
+COPY --from=ibus ${STATIC} /tmp${STATIC}
 COPY --from=basemm /tmp/Lib.BUILDDATE /tmp${STATIC}/.Lib.BUILDDATE
 # report-app.sh: 集成后应用产物分析报告（view02 调用，判 new/old）。集成段为裸 alpine，无 /src，须单独 COPY。
 COPY ./src/report-app.sh /usr/local/bin/report-app.sh
