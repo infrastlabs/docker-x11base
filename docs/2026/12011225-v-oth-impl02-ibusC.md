@@ -20,6 +20,8 @@
   - 1、arm64 panel/setup/x11 链接失败：cross ld 不搜 sysroot 的 /usr/local/lib
   - 2、干净环境完整编译验证：x64 + arm64 cross
   - 3、v-ibus 结构整改：case 入口 / 部署目录 / 模块并行（2026-12-19 15:50）
+- 四、ibus 运行时启动与初始配置（2026-12-19 19:01）
+  - 1、编译产物就位后如何启动、启动后怎么配置（问 + 答）
 
 ## 一、现况总结：客户端已完成 / 服务端半成品（2026-12-01 12:27）
 
@@ -1163,3 +1165,78 @@ esac
 libexec/{ibus-memconf,ibus-panel,ibus-x11,ibus-rime/ibus-engine-rime}
 share/ibus/component/{memconf.xml,rime.xml}
 ```
+
+## 四、ibus 运行时启动与初始配置（问 + 答，2026-12-19 19:01）
+
+### 1、编译产物就位后如何启动、启动后怎么配置（问 + 答）
+
+#### 1.1、问（用户原文）
+
+> 编译后有程序了，该怎么出启动以及初始配置呢
+
+#### 1.2、答·产物位置（新布局）
+
+| 路径 | 内容 |
+|---|---|
+| `static/ibus/bin/ibus-daemon`、`ibus-setup` | 主进程 / 设置 |
+| `static/ibus/libexec/ibus-memconf` | 配置服务（`--enable-memconf`，无 dconf 时唯一后端） |
+| `static/ibus/libexec/ibus-panel` | 方案 B 面板（候选/托盘） |
+| `static/ibus/libexec/ibus-x11` | XIM server（`-x` 时拉起） |
+| `static/ibus/libexec/ibus-rime/ibus-engine-rime` | rime 引擎 |
+| `static/ibus/share/ibus/component/{memconf.xml,rime.xml}` | 组件注册（daemon 默认扫这里，**不再需要 `IBUS_COMPONENT_PATH`**） |
+| `static/ibus/share/rime-data/` | `RIME_DATA_DIR`（编进引擎） |
+| `static/ibus/lib/libibus-1.0.a`、`include/` | 供 A2 / 下游链接 |
+
+#### 1.3、答·启动前环境变量
+
+| 变量 | 值 | 说明 |
+|---|---|---|
+| `GTK_IM_MODULE` | `ibus` | 静态 GTK2 走 A2 内置模块；无 A2 的走 `im-ibus.so` |
+| `XMODIFIERS` | `@im=ibus` | 非 GTK（st 等）走 XIM；`-x` 时必设 |
+| `QT_IM_MODULE` | `ibus` | Qt 应用 |
+| `HOME` | 同一用户（如 `/home/headless`） | daemon 把私有 bus 地址写 `~/.config/ibus/bus/<machine>-<display>` |
+
+#### 1.4、答·启动命令
+
+```sh
+# 1) daemon（自带私有 D-Bus，不依赖 session bus）
+/usr/local/static/ibus/bin/ibus-daemon -d -R \
+  -p /usr/local/static/ibus/libexec/ibus-panel \
+  -c /usr/local/static/ibus/libexec/ibus-memconf
+
+# 2) 取地址（命令行查询/调试用；客户端会自动读同一文件）
+export IBUS_ADDRESS=$(grep ^IBUS_ADDRESS ~/.config/ibus/bus/* | cut -d= -f2- | tr -d '\n')
+```
+
+- `-R`：panel/config 挂了自动重启。
+- **必须显式 `-p <路径>`**：`-p default` 是按组件名找 `org.freedesktop.IBus.Panel`，我们没有 panel.xml，会报 `Can not execute default panel program` 直接退出。
+- `-c` 可省（`memconf.xml` 已装，`default` 能查到），显式写更稳。
+- XIM 兜底：`ibus-daemon -x -p disable -c disable --replace --daemonize`（候选窗由 `ibus-x11` 自绘；`XIM_SERVERS` 残留时 `xprop -root -remove XIM_SERVERS`）。
+
+#### 1.5、答·启动后必做的初始配置
+
+| # | 事项 | 做法 |
+|---|---|---|
+| 1 | 引擎注册 | 已自动：`share/ibus/component/rime.xml` 就在 daemon 扫描路径里，无需环境变量 |
+| 2 | 全局/预载引擎 | 面板在 `get_global_engine` 为空时主动 `set_global_engine("rime")`；也可用 `ibus-setup`（GTK2 版）改 `preload_engines` |
+| 3 | rime 用户数据 | `~/.config/ibus/rime/`：放 schema（`rime-wubi`、`rime-pinyin-simp` 等）+ `default.custom.yaml` 的 `schema_list`；首次输入现场编译词典（慢） |
+| 4 | 系统级 rime 数据 | 目录为 `static/ibus/share/rime-data/`（`RIME_DATA_DIR` 编入引擎），多用户共用可往这里放 |
+| 5 | 客户端验证 | 同用户运行静态应用 → 输入框内鼠标点击 → `nihao` → 候选 → 空格上屏；`pgrep -a ibus-engine-rime` 可见引擎被拉起 |
+
+#### 1.6、答·验证命令
+
+```sh
+pgrep -a ibus-daemon; pgrep -a ibus-panel; pgrep -a ibus-memconf
+su -s /bin/bash headless -c 'A=$(grep ^IBUS_ADDRESS ~/.config/ibus/bus/* | cut -d= -f2-); \
+  dbus-send --address="$A" --print-reply --dest=org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus.ListNames'
+```
+
+应能看到 `org.freedesktop.IBus`、`org.freedesktop.IBus.Panel`、`org.freedesktop.IBus.Config`；`ListEngines` 里应有 rime。
+
+#### 1.7、答·目前仍缺的（非编译问题）
+
+| 项 | 现状 |
+|---|---|
+| rime 数据 | `share/rime-data` 目前只有 `ibus_rime.yaml`（librime 不带数据）；五笔/拼音 schema 需另外部署 |
+| 自启动 | 无 XDG autostart，需挂进 session 启动脚本（`entry.sh` 或 openbox autostart） |
+| 托盘图标/菜单 | 不随引擎切换、菜单缺设置/重启（一章 1.3.3 待办） |
