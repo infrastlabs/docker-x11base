@@ -185,7 +185,7 @@
    GdkScreen         *screen;
    GtkWidget         *dialog;
    GtkWidget         *window = NULL;
-@@ -1993,12 +1935,7 @@
+@@ -1993,12 +1935,11 @@
    for (lp = files; lp != NULL; lp = lp->next)
      thunar_renamer_model_append (THUNAR_RENAMER_DIALOG (dialog)->model, lp->data);
  
@@ -197,6 +197,10 @@
 -  /* display the dialog */
 +  /* display the dialog (standalone: 无 ThunarApplication 单实例管理) */
    gtk_widget_show (dialog);
++
++  /* bulk-rename standalone: 关闭对话框时退出 gtk_main() */
++  if (standalone)
++    g_signal_connect (dialog, "destroy", G_CALLBACK (br_standalone_dialog_destroyed), NULL);
  }
  
 --- a/thunarx/thunarx.h
