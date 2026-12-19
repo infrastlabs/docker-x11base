@@ -43,10 +43,45 @@ if [ -n "$_GCCDIR" ] && [ -f "$_GCCDIR/libgcc_eh.a" ] && [ ! -f "$_GCCDIR/libgcc
   cp -f "$_GCCDIR/libgcc_eh.a" "$_GCCDIR/libgcc_s.a" && log "补 libgcc_s.a(=$_GCCDIR/libgcc_eh.a 复制，静态 -lgcc_s 用)"
 fi
 
+# apk 装包（native 走 common.sh 的 apk() 锁包装器；cross 走 xx-apk 自带锁），并行构建时重试。
+function apk_add_retry(){
+  if [ -n "$XX_CROSS_FILE" ]; then _apk_cmd=xx-apk; else _apk_cmd=apk; fi
+  _i=0
+  _out=$SRCROOT/.apk_retry.log
+  until $_apk_cmd add "$@" >$_out 2>&1; do
+    _i=$((_i+1))
+    if [ $_i -ge 40 ]; then
+      log "apk add $* FAILED (重试 40 次)"; tail -5 $_out; rm -f $_out; exit 1
+    fi
+    sleep 3
+  done
+  [ $_i -gt 0 ] && log "apk add $* OK (retry=$_i)"
+  rm -f $_out
+}
+
 # ---- librime 依赖（源码构建到 /usr/local/static/deps）----
 # librime 需要 glog/leveldb/yaml-cpp/marisa/opencc 静态库 + Boost(apk boost1.77-static)。
 # 这些库原为手工源码构建（无仓库脚本），此处固化以保证可复现。
 # libnotify 为 stub(非 librime 依赖)，不构建。
+# gflags：glog/ibus-rime 静态链需要 libgflags.a（Alpine 只有 gflags-dev 的 .so，无 .a）→ 源码静态构建
+function deps_gflags(){
+  log "Downloading gflags 2.2.2..."
+  if [ ! -d $SRCROOT/gflags-2.2.2 ]; then
+    gitclone $GITHUB/gflags/gflags $SRCROOT/gflags-2.2.2 --branch=v2.2.2
+  fi
+  cd $SRCROOT/gflags-2.2.2
+  log "CMake gflags (static)..."
+  mkdir -p build && cd build
+  cmake -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr/local/static/deps \
+    -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTING=OFF -DGFLAGS_BUILD_TESTING=OFF \
+    -DCMAKE_C_COMPILER=xx-clang -DCMAKE_CXX_COMPILER=xx-clang++ \
+    $CMAKE_CROSS ..
+  make -j$(nproc)
+  make install $XX_DESTDIR
+  [ -f $ROOT/usr/local/static/deps/lib/libgflags.a ] || { log "libgflags.a MISSING"; exit 1; }
+}
+
 function deps_glog(){
   log "Downloading glog 0.6.0..."
   if [ ! -d $SRCROOT/glog-0.6.0 ]; then
@@ -152,15 +187,18 @@ function deps(){
   # boost: boost1.77-static 提供 .a(filesystem/regex/system)；boost-dev 提供头文件(Boost_INCLUDE_DIR,
   #   librime cmake find_package(Boost) 需要, ibusA L282「头文件需装 boost-dev」)。缺一 cmake 即报
   #   "Could NOT find Boost (missing: Boost_INCLUDE_DIR ...)"。
-  xx-apk info -e boost1.77-static >/dev/null 2>&1 || xx-apk add boost1.77-static
-  xx-apk info -e boost-dev >/dev/null 2>&1 || xx-apk add boost-dev
-  xx-apk info -e iso-codes-dev >/dev/null 2>&1 || xx-apk add iso-codes iso-codes-dev
+  [ -f $ROOT/usr/lib/libboost_filesystem.a ] || apk_add_retry boost1.77-static
+  [ -f $ROOT/usr/include/boost/version.hpp ] || apk_add_retry boost-dev
+  [ -f $ROOT/usr/lib/pkgconfig/iso-codes.pc ] || [ -f $ROOT/usr/share/pkgconfig/iso-codes.pc ] || apk_add_retry iso-codes iso-codes-dev
+  # icu-static：ibus-rime 静态链 /usr/lib/libicu{uc,i18n,data}.a（镜像默认只有 .so）
+  [ -f $ROOT/usr/lib/libicuuc.a ] || apk_add_retry icu-static icu-dev
   # cross: OpenCC 构建期要运行 aarch64 opencc_dict 生成词典 → 装 qemu-user 在 x64 宿主模拟执行。
   #   qemu 是「宿主工具」(要跑在 build 机 x64 上)，必须用 native apk(装根文件系统)，不能用 xx-apk
   #   (xx-apk cross 会把包装进 sysroot=aarch64 版，x64 宿主无法执行)。
   if [ -n "$XX_CROSS_FILE" ]; then
     apk info -e qemu-${XX_MARCH} >/dev/null 2>&1 || apk add qemu-${XX_MARCH}
   fi
+  deps_gflags
   deps_glog
   deps_leveldb
   deps_yaml
@@ -213,7 +251,7 @@ function a2_prereq(){
   if [ ! -f "$ROOT/usr/share/pkgconfig/iso-codes.pc" ] && [ ! -f "$ROOT/usr/lib/pkgconfig/iso-codes.pc" ]; then
     # native 走 common.sh 的 apk() 包装器（并行时 flock /tmp/apk-parallel.lock，与各架构 apkdeps 同一把锁）；
     #   cross 走 xx-apk（自带 /var/lock/xx-apk flock）。此前一律用 xx-apk → 与 native apk 两把不同的锁，撞 DB 锁。
-    _apk_cmd=apk; [ -n "$XX_CROSS_FILE" ] && _apk_cmd=xx-apk
+    if [ -n "$XX_CROSS_FILE" ]; then _apk_cmd=xx-apk; else _apk_cmd=apk; fi
     _i=0
     until $_apk_cmd add iso-codes iso-codes-dev >/dev/null 2>&1; do
       _i=$((_i+1))
@@ -501,6 +539,49 @@ $ROOT/usr/lib/libblkid.a $ROOT/usr/lib/libffi.a \
     sed -i "s|^target_link_libraries(ibus-engine-rime .*|target_link_libraries(ibus-engine-rime -Wl,--start-group ${STATIC_LIBS} -Wl,--end-group)|" CMakeLists.txt
     log "ibus-rime CMakeLists: target_link_libraries 替换为全 .a 静态闭包（--start-group）"
   fi
+
+  # libnotify：上游 CMakeLists `pkg_check_modules(LIBNOTIFY REQUIRED libnotify)`，rime_main.c 也 #include
+  #   <libnotify/notify.h> 并调 notify_init/new/show/uninit；builder 镜像无该 dev 包 → cmake/make 直接失败
+  #   （clean 环境实测）。这里自带最小头 + 最小 pc + 桩库（不依赖 apk/网络，同 boost_signals 套路）。
+  _nld=$ROOT/usr/local/static/deps
+  mkdir -p $_nld/lib/pkgconfig $_nld/include/libnotify
+  cat > $_nld/lib/pkgconfig/libnotify.pc <<PC
+prefix=$_nld
+Name: libnotify
+Description: minimal stub for ibus-rime
+Version: 0.7.9
+Libs: -L${prefix}/lib -lnotify
+Cflags: -I${prefix}/include
+PC
+  cat > $_nld/include/libnotify/notify.h <<'NH'
+/* 最小 libnotify 头（stub）：仅覆盖 ibus-rime rime_main.c 用到的 4 个 API */
+#ifndef LIBSTUB_NOTIFY_H
+#define LIBSTUB_NOTIFY_H
+typedef struct _NotifyNotification NotifyNotification;
+struct _GError;   /* 用 glib 的 GError（不重复 typedef，避免与 gerror.h 冲突） */
+int notify_init(const char *app_name);
+void notify_uninit(void);
+NotifyNotification *notify_notification_new(const char *summary, const char *body, const char *icon);
+int notify_notification_show(NotifyNotification *notification, struct _GError **error);
+#endif
+NH
+  if [ ! -f $_nld/lib/libnotify.a ] || ! nm $_nld/lib/libnotify.a 2>/dev/null | grep -q " T notify_init"; then
+    cat > "$STUBDIR/notify_stub.c" <<'EOF'
+/* libnotify 空桩：不真正弹通知（通知发送由 dbus-send/dunst 负责） */
+#include "libnotify/notify.h"
+int notify_init(const char *app_name) { (void)app_name; return 1; }
+void notify_uninit(void) { }
+NotifyNotification *notify_notification_new(const char *s, const char *b, const char *i) {
+    (void)s; (void)b; (void)i; return (NotifyNotification *)1; }
+int notify_notification_show(NotifyNotification *n, struct _GError **e) { (void)n; (void)e; return 1; }
+EOF
+    xx-clang -c "$STUBDIR/notify_stub.c" -I$_nld/include -o "$STUBDIR/notify_stub.o" || { log "LIBNOTIFY stub compile FAILED"; exit 1; }
+    ar rcs $_nld/lib/libnotify.a "$STUBDIR/notify_stub.o" || { log "LIBNOTIFY stub archive FAILED"; exit 1; }
+    log "libnotify stub (pc+header+.a) -> $_nld"
+  fi
+
+  # ICU 静态库（STATIC_LIBS 显式引用 $ROOT/usr/lib/libicu*.a）；镜像默认只有 .so → 缺则装 icu-static
+  [ -f $ROOT/usr/lib/libicuuc.a ] || apk_add_retry icu-static icu-dev
 
   log "CMake ibus-rime (static librime + libibus)..."
   mkdir -p build && cd build
