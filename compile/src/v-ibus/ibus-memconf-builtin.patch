@@ -1,0 +1,330 @@
+diff --git a/bus/Makefile.am b/bus/Makefile.am
+index 7b4796f..824ea74 100644
+--- a/bus/Makefile.am
++++ b/bus/Makefile.am
+@@ -84,6 +84,8 @@ ibus_daemon_DEPENDENCIES = \
+ 	$(NULL)
+ ibus_daemon_SOURCES = \
+ 	$(commonsrc) \
++	ibusconfig-builtin.c \
++	ibusconfig-builtin.h \
+ 	main.c \
+ 	$(NULL)
+ ibus_daemon_CFLAGS = \
+diff --git a/bus/dbusimpl.c b/bus/dbusimpl.c
+index 143cdcd..b6afd21 100644
+--- a/bus/dbusimpl.c
++++ b/bus/dbusimpl.c
+@@ -26,6 +26,7 @@
+ #include <string.h>
+ 
+ #include "global.h"
++#include "ibusconfig-builtin.h"
+ #include "ibusimpl.h"
+ #include "marshalers.h"
+ #include "matchrule.h"
+@@ -744,6 +745,8 @@ bus_dbus_impl_list_names (BusDBusImpl           *dbus,
+     g_variant_builder_add (&builder, "s", "org.freedesktop.DBus");
+     g_variant_builder_add (&builder, "s", IBUS_SERVICE_IBUS);
+     g_variant_builder_add (&builder, "s", IBUS_NAME_OWNER_NAME);
++    if (bus_config_builtin_is_enabled ())
++        g_variant_builder_add (&builder, "s", IBUS_SERVICE_CONFIG);
+ 
+     /* append well-known names */
+     GList *names, *name;
+@@ -796,7 +799,9 @@ bus_dbus_impl_name_has_owner (BusDBusImpl           *dbus,
+     }
+     else {
+         if (!g_strcmp0 (name, "org.freedesktop.DBus") ||
+-            !g_strcmp0 (name, "org.freedesktop.IBus")) {
++            !g_strcmp0 (name, "org.freedesktop.IBus") ||
++            (bus_config_builtin_is_enabled () &&
++             !g_strcmp0 (name, IBUS_SERVICE_CONFIG))) {
+             has_owner = TRUE;
+         } else {
+             has_owner = g_hash_table_lookup (dbus->names, name) != NULL;
+@@ -824,7 +829,9 @@ bus_dbus_impl_get_name_owner (BusDBusImpl           *dbus,
+ 
+     if (!g_strcmp0 (name, "org.freedesktop.DBus")) {
+         name_owner = name;
+-    } else if (!g_strcmp0 (name, IBUS_SERVICE_IBUS)) {
++    } else if (!g_strcmp0 (name, IBUS_SERVICE_IBUS) ||
++               (bus_config_builtin_is_enabled () &&
++                !g_strcmp0 (name, IBUS_SERVICE_CONFIG))) {
+         name_owner = IBUS_NAME_OWNER_NAME;
+     } else {
+         BusConnection *owner = bus_dbus_impl_get_connection_by_name (dbus,
+@@ -975,7 +982,9 @@ bus_dbus_impl_add_match (BusDBusImpl           *dbus,
+         return;
+     }
+     /* ibus_bus_watch_ibus_signal() supports IBUS_SERVICE_IBUS sender. */
+-    if (!g_strcmp0 (bus_match_rule_get_sender (rule), IBUS_SERVICE_IBUS))
++    if (!g_strcmp0 (bus_match_rule_get_sender (rule), IBUS_SERVICE_IBUS) ||
++        (bus_config_builtin_is_enabled () &&
++         !g_strcmp0 (bus_match_rule_get_sender (rule), IBUS_SERVICE_CONFIG)))
+         bus_match_rule_set_sender (rule, IBUS_NAME_OWNER_NAME);
+ 
+     g_dbus_method_invocation_return_value (invocation, NULL);
+@@ -1022,7 +1031,9 @@ bus_dbus_impl_remove_match (BusDBusImpl           *dbus,
+         return;
+     }
+     /* ibus_bus_watch_ibus_signal() supports IBUS_SERVICE_IBUS sender. */
+-    if (!g_strcmp0 (bus_match_rule_get_sender (rule), IBUS_SERVICE_IBUS))
++    if (!g_strcmp0 (bus_match_rule_get_sender (rule), IBUS_SERVICE_IBUS) ||
++        (bus_config_builtin_is_enabled () &&
++         !g_strcmp0 (bus_match_rule_get_sender (rule), IBUS_SERVICE_CONFIG)))
+         bus_match_rule_set_sender (rule, IBUS_NAME_OWNER_NAME);
+ 
+     g_dbus_method_invocation_return_value (invocation, NULL);
+@@ -1071,7 +1082,9 @@ bus_dbus_impl_request_name (BusDBusImpl           *dbus,
+     }
+ 
+     if (!g_strcmp0 (name, "org.freedesktop.DBus") ||
+-        !g_strcmp0 (name, "org.freedesktop.IBus")) {
++        !g_strcmp0 (name, "org.freedesktop.IBus") ||
++        (bus_config_builtin_is_enabled () &&
++         !g_strcmp0 (name, IBUS_SERVICE_CONFIG))) {
+         g_dbus_method_invocation_return_error (invocation,
+                 G_DBUS_ERROR, G_DBUS_ERROR_INVALID_ARGS,
+                 "Can not acquire the service name '%s', it is reserved by IBus",
+@@ -1185,7 +1198,9 @@ bus_dbus_impl_release_name (BusDBusImpl           *dbus,
+     }
+ 
+     if (!g_strcmp0 (name, "org.freedesktop.DBus") ||
+-        !g_strcmp0 (name, "org.freedesktop.IBus")) {
++        !g_strcmp0 (name, "org.freedesktop.IBus") ||
++        (bus_config_builtin_is_enabled () &&
++         !g_strcmp0 (name, IBUS_SERVICE_CONFIG))) {
+         g_dbus_method_invocation_return_error (invocation,
+                         G_DBUS_ERROR, G_DBUS_ERROR_INVALID_ARGS,
+                         "Service name '%s' is owned by IBus.", name);
+@@ -1269,7 +1284,9 @@ bus_dbus_impl_start_service_by_name (BusDBusImpl           *dbus,
+     }
+ 
+     if (!g_strcmp0 (name, "org.freedesktop.DBus") ||
+-        !g_strcmp0 (name, "org.freedesktop.IBus")) {
++        !g_strcmp0 (name, "org.freedesktop.IBus") ||
++        (bus_config_builtin_is_enabled () &&
++         !g_strcmp0 (name, IBUS_SERVICE_CONFIG))) {
+         g_dbus_method_invocation_return_error (invocation,
+                         G_DBUS_ERROR, G_DBUS_ERROR_INVALID_ARGS,
+                         "Service name '%s' is owned by IBus.", name);
+@@ -1591,7 +1608,9 @@ bus_dbus_impl_connection_filter_cb (GDBusConnection *dbus_connection,
+                                    bus_connection_get_unique_name (connection));
+ 
+         if (!g_strcmp0 (destination, IBUS_SERVICE_IBUS) ||
+-            !g_strcmp0 (destination, IBUS_NAME_OWNER_NAME)) {
++            !g_strcmp0 (destination, IBUS_NAME_OWNER_NAME) ||
++            (bus_config_builtin_is_enabled () &&
++             !g_strcmp0 (destination, IBUS_SERVICE_CONFIG))) {
+             /* the message is sent to IBus service. messages from ibusbus and
+              * ibuscontext may fall into this category. */
+             switch (message_type) {
+diff --git a/bus/ibusconfig-builtin.c b/bus/ibusconfig-builtin.c
+new file mode 100644
+index 0000000..e668e34
+--- /dev/null
++++ b/bus/ibusconfig-builtin.c
+@@ -0,0 +1,70 @@
++/* -*- mode: C; c-basic-offset: 4; indent-tabs-mode: nil; -*- */
++/* vim:set et sts=4: */
++/* ibus - The Input Bus
++ * 2026-12-20: in-process memory config service for ibus-daemon
++ *
++ * Reuses conf/memconf/config.c (IBusConfigMemconf) inside ibus-daemon:
++ *   - no external ibus-memconf process / extra libibus/glib runtime copy
++ *   - the service object is exported on every client connection through
++ *     bus_dbus_impl_register_object()
++ *   - ValueChanged is broadcast through the daemon bus match rules
++ */
++#include "ibusconfig-builtin.h"
++
++#include <ibus.h>
++
++#include "connection.h"
++#include "dbusimpl.h"
++
++#include "../conf/memconf/config.c"
++
++static IBusConfigMemconf *builtin_config = NULL;
++static gboolean builtin_config_enabled = FALSE;
++
++static void
++bus_config_builtin_emit_value_changed (const gchar *section,
++                                       const gchar *name,
++                                       GVariant    *value)
++{
++    GDBusMessage *message = g_dbus_message_new_signal (IBUS_PATH_CONFIG,
++                                                       IBUS_INTERFACE_CONFIG,
++                                                       "ValueChanged");
++
++    /* set a non-zero serial and sender like bus_ibus_impl_emit_signal */
++    g_dbus_message_set_serial (message, 1);
++    g_dbus_message_set_sender (message, IBUS_NAME_OWNER_NAME);
++    g_dbus_message_set_body (message,
++                             g_variant_new ("(ssv)", section, name, value));
++    bus_dbus_impl_dispatch_message_by_rule (BUS_DEFAULT_DBUS, message, NULL);
++    g_object_unref (message);
++}
++
++gboolean
++bus_config_builtin_init (void)
++{
++    if (builtin_config != NULL)
++        return TRUE;
++
++    builtin_config = ibus_config_memconf_new (NULL);
++    if (builtin_config == NULL)
++        return FALSE;
++
++    ibus_config_memconf_set_value_changed_func (
++            bus_config_builtin_emit_value_changed);
++
++    if (!bus_dbus_impl_register_object (BUS_DEFAULT_DBUS,
++                                        IBUS_SERVICE (builtin_config))) {
++        g_object_unref (builtin_config);
++        builtin_config = NULL;
++        return FALSE;
++    }
++
++    builtin_config_enabled = TRUE;
++    return TRUE;
++}
++
++gboolean
++bus_config_builtin_is_enabled (void)
++{
++    return builtin_config_enabled;
++}
+diff --git a/bus/ibusconfig-builtin.h b/bus/ibusconfig-builtin.h
+new file mode 100644
+index 0000000..ed06131
+--- /dev/null
++++ b/bus/ibusconfig-builtin.h
+@@ -0,0 +1,18 @@
++/* -*- mode: C; c-basic-offset: 4; indent-tabs-mode: nil; -*- */
++/* vim:set et sts=4: */
++/* ibus - The Input Bus
++ * 2026-12-20: in-process memory config service for ibus-daemon
++ */
++#ifndef __BUS_IBUSCONFIG_BUILTIN_H_
++#define __BUS_IBUSCONFIG_BUILTIN_H_
++
++#include <glib.h>
++
++G_BEGIN_DECLS
++
++gboolean bus_config_builtin_init       (void);
++gboolean bus_config_builtin_is_enabled (void);
++
++G_END_DECLS
++
++#endif
+diff --git a/bus/main.c b/bus/main.c
+index 4ddc7ad..4eb395d 100644
+--- a/bus/main.c
++++ b/bus/main.c
+@@ -42,6 +42,7 @@
+ #endif
+ 
+ #include "global.h"
++#include "ibusconfig-builtin.h"
+ #include "ibusimpl.h"
+ #include "server.h"
+ 
+@@ -282,15 +283,10 @@ main (gint argc, gchar **argv)
+     if (!single) {
+         /* execute config component */
+         if (g_strcmp0 (config, "default") == 0) {
+-            BusComponent *component;
+-            component = bus_ibus_impl_lookup_component_by_name (
+-                    BUS_DEFAULT_IBUS, IBUS_SERVICE_CONFIG);
+-            if (component) {
+-                bus_component_set_restart (component, restart);
+-            }
+-            if (component == NULL ||
+-                !bus_component_start (component, g_verbose)) {
+-                g_printerr ("Can not execute default config program\n");
++            /* 2026-12-20: memory config service is built into ibus-daemon;
++             * no external ibus-memconf process is started. */
++            if (!bus_config_builtin_init ()) {
++                g_printerr ("Can not initialize builtin config service\n");
+                 exit_and_free_context (EXIT_FAILURE, context);
+             }
+         } else if (g_strcmp0 (config, "disable") != 0 &&
+diff --git a/conf/memconf/config.c b/conf/memconf/config.c
+index c9c1b7a..35c886b 100644
+--- a/conf/memconf/config.c
++++ b/conf/memconf/config.c
+@@ -35,6 +35,29 @@ struct _IBusConfigMemconfClass {
+     IBusConfigServiceClass parent;
+ };
+ 
++/* 2026-12-20: daemon 内嵌时由 bus 提供广播函数；独立进程默认走 IBusService 信号 */
++static IBusConfigMemconfValueChangedFunc value_changed_func = NULL;
++
++void
++ibus_config_memconf_set_value_changed_func (IBusConfigMemconfValueChangedFunc func)
++{
++    value_changed_func = func;
++}
++
++static void
++ibus_config_memconf_emit_value_changed (IBusConfigMemconf *config,
++                                        const gchar       *section,
++                                        const gchar       *name,
++                                        GVariant          *value)
++{
++    if (value_changed_func != NULL) {
++        value_changed_func (section, name, value);
++        return;
++    }
++    ibus_config_service_value_changed (IBUS_CONFIG_SERVICE (config),
++                                       section, name, value);
++}
++
+ /* functions prototype */
+ static void         ibus_config_memconf_class_init  (IBusConfigMemconfClass *class);
+ static void         ibus_config_memconf_init        (IBusConfigMemconf      *config);
+@@ -186,7 +209,8 @@ ibus_config_memconf_set_value (IBusConfigService *config,
+     g_hash_table_insert (IBUS_CONFIG_MEMCONF (config)->values,
+                          key, g_variant_ref_sink (value));
+ 
+-    ibus_config_service_value_changed (config, section, name, value);
++    ibus_config_memconf_emit_value_changed (IBUS_CONFIG_MEMCONF (config),
++                                            section, name, value);
+     _memconf_persist_save (IBUS_CONFIG_MEMCONF (config));
+ 
+     return TRUE;
+@@ -259,10 +283,10 @@ ibus_config_memconf_unset_value (IBusConfigService *config,
+     g_free (key);
+ 
+     if (retval) {
+-        ibus_config_service_value_changed (config,
+-                                           section,
+-                                           name,
+-                                           g_variant_new_tuple (NULL, 0));
++        ibus_config_memconf_emit_value_changed (IBUS_CONFIG_MEMCONF (config),
++                                                section,
++                                                name,
++                                                g_variant_new_tuple (NULL, 0));
+         _memconf_persist_save (IBUS_CONFIG_MEMCONF (config));
+     }
+     else {
+--- a/conf/memconf/config.h
++++ b/conf/memconf/config.h
+@@ -39,7 +39,14 @@
+ 
+ typedef struct _IBusConfigMemconf IBusConfigMemconf;
+ 
++/* 2026-12-20: 内嵌到 ibus-daemon 时替代 IBusService::emit_signal 的广播钩子 */
++typedef void (*IBusConfigMemconfValueChangedFunc) (const gchar *section,
++                                                  const gchar *name,
++                                                  GVariant    *value);
++
+ GType                ibus_config_memconf_get_type   (void);
+ IBusConfigMemconf   *ibus_config_memconf_new        (GDBusConnection    *connection);
++void                 ibus_config_memconf_set_value_changed_func
++                                                       (IBusConfigMemconfValueChangedFunc func);
+ 
+ #endif
