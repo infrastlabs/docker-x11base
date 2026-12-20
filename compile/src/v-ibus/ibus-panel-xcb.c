@@ -10,6 +10,7 @@
 #include <cairo/cairo-xcb.h>
 #include <pango/pangocairo.h>
 #include <glib.h>
+#include "ibus-i18n.h"
 #include <ibus.h>
 #include <stdlib.h>
 #include <string.h>
@@ -39,6 +40,11 @@
 
 /* 托盘 XEmbed */
 #define TRAY_ICON_SIZE 24
+#define RIME_ICONS_DIR "/usr/local/static/ibus/share/ibus-rime/icons"
+/* 无输入法状态默认键盘图标：仿 Ubuntu 22.04 蓝色（#3584E4），配黑底直接贴 tint2 黑栏 */
+#define TRAY_KB_BLUE_R 0x35
+#define TRAY_KB_BLUE_G 0x84
+#define TRAY_KB_BLUE_B 0xE4
 #define XEMBED_EMBEDDED_NOTIFY   0
 #define XEMBED_WINDOW_ACTIVATE   1
 #define XEMBED_WINDOW_DEACTIVATE 2
@@ -62,6 +68,7 @@ typedef struct {
     IBusBus          *bus;
     IBusPanelService *service;
     IBusLookupTable  *current_table;
+    gboolean          lookup_visible;  /* 逻辑可见（update/show/hide-lookup-table 维护） */
     gchar            *preedit_text;
     gchar            *aux_text;
     gchar            *prop_text;
@@ -79,6 +86,15 @@ typedef struct {
     xcb_atom_t        atom_tray_opcode;
     gchar            *prop_icon;   /* 当前属性图标路径（zh/abc/disabled.png） */
     gchar            *prop_label;  /* 当前属性 label（中文/Abc/维护） */
+
+    /* 关于提示框（override-redirect 自绘） */
+    xcb_window_t      about_win;
+    gboolean          about_visible;
+    int               about_w, about_h;
+    guint             about_timer;
+
+    /* 引擎属性列表（register-properties / update-property） */
+    IBusPropList     *prop_list;
 } Panel;
 
 static Panel _panel;
@@ -334,26 +350,41 @@ _compute_size (int *ow, int *oh, int *row_h, int *col_w)
     *row_h = maxh;
     *col_w = maxw;
 
-    int preedit_h = 0, aux_h = 0;
+    int preedit_w = 0, preedit_h = 0, aux_w = 0, aux_h = 0;
     if (_panel.preedit_text != NULL && *_panel.preedit_text != '\0') {
         int w, h;
         _text_size (_panel.preedit_text, FALSE, &w, &h);
-        preedit_h = h;
+        preedit_w = w; preedit_h = h;
     }
     if (_panel.aux_text != NULL && *_panel.aux_text != '\0') {
         int w, h;
         _text_size (_panel.aux_text, FALSE, &w, &h);
-        aux_h = h;
+        aux_w = w; aux_h = h;
+    }
+    /* 固定最小宽度：8 个汉字宽（当前字体 Pango 实测），内容超出再实时扩展 */
+    int minw = 0;
+    {
+        int mw, mh;
+        _text_size ("字字字字字字字字", FALSE, &mw, &mh);
+        minw = mw;
     }
     int n = (end > start) ? (int)(end - start) : 0;
+    int content_w;
     if (_panel.orient_v) {
         int hh = aux_h + preedit_h + n * maxh + (n > 0 ? (n - 1) * GAP : 0) + 2 * PAD;
-        *ow = maxw + 2 * PAD;
+        content_w = maxw;
+        if (preedit_w > content_w) content_w = preedit_w;
+        if (aux_w > content_w) content_w = aux_w;
+        if (content_w < minw) content_w = minw;
+        *ow = content_w + 2 * PAD;
         *oh = hh;
     } else {
-        int ww = sumw + (n > 0 ? (n - 1) * GAP : 0) + 2 * PAD;
+        content_w = sumw + (n > 0 ? (n - 1) * GAP : 0);
+        if (preedit_w > content_w) content_w = preedit_w;
+        if (aux_w > content_w) content_w = aux_w;
+        if (content_w < minw) content_w = minw;
+        *ow = content_w + 2 * PAD;
         *oh = maxh + aux_h + preedit_h + 2 * PAD;
-        *ow = ww;
     }
     gboolean hp, hn;
     _page_nav (&hp, &hn);
@@ -380,6 +411,13 @@ _draw_panel (cairo_t *cr, int w, int h)
                    _panel.has_argb ? RADIUS : 0);
     cairo_set_source_rgb (cr, BG_R / 255.0, BG_G / 255.0, BG_B / 255.0);
     cairo_fill (cr);
+
+    /* 外边框：对齐右键菜单 rofi 默认主题 window { border: 1px; border-color: foreground; } */
+    _rounded_rect (cr, 0.5, 0.5, w - 1, h - 1,
+                   _panel.has_argb ? RADIUS : 0);
+    cairo_set_line_width (cr, 1.0);
+    cairo_set_source_rgb (cr, FG_R / 255.0, FG_G / 255.0, FG_B / 255.0);
+    cairo_stroke (cr);
 
     int y = PAD;
     /* aux 行 */
@@ -564,6 +602,14 @@ _show (void)
                           XCB_CONFIG_WINDOW_WIDTH | XCB_CONFIG_WINDOW_HEIGHT,
                           vals);
     xcb_map_window (_panel.conn, _panel.win);
+    /* 显式置顶：XMapWindow 不改变兄弟窗口叠放次序；候选窗在 panel 启动时就已创建，
+     * 晚于它 map 的 override-redirect 窗口（如 rofi）会盖在候选窗上面→候选窗"不见"。
+     * 每次 show 都 stack above 保证浮窗可见。 */
+    {
+        uint32_t stack = XCB_STACK_MODE_ABOVE;
+        xcb_configure_window (_panel.conn, _panel.win,
+                              XCB_CONFIG_WINDOW_STACK_MODE, &stack);
+    }
     xcb_flush (_panel.conn);
     _panel.win_visible = TRUE;
     /* 自检（仅调试）：确认 configure+map 生效 */
@@ -592,24 +638,167 @@ _hide (void)
     _panel.hover = -1;
 }
 
-/* ---- 点击选词（panel 无"选第 N 项"，只能 CursorUp/Down 逐格）---- */
+/* ---- 点击选词：发官方 CandidateClicked(index=页内索引, button, state) ----
+ * ibus-rime 的 candidate_clicked 直接 select_candidate 上屏（不再用 cursor_up/down，
+ * rime 未实现 cursor_up/down 且不会提交）。 */
 static void
-_click_row (int row)
+_click_row (int row, guint button, guint state)
 {
-    if (_panel.current_table == NULL)
+    if (_panel.service == NULL || _panel.current_table == NULL || row < 0)
         return;
-    guint cip = ibus_lookup_table_get_cursor_in_page (_panel.current_table);
-    if (row == (int)cip)
+    ibus_panel_service_candidate_clicked (_panel.service, (guint) row, button, state);
+}
+
+/* ==== 关于提示框（自绘 override-redirect，不抢焦点；点击/超时关闭） ==== */
+static void
+_about_win_create (void)
+{
+    if (_panel.about_win != 0)
         return;
-    if (row < (int)cip) {
-        int i;
-        for (i = row; i < (int)cip; i++)
-            ibus_panel_service_cursor_up (_panel.service);
-    } else {
-        int i;
-        for (i = (int)cip; i < row; i++)
-            ibus_panel_service_cursor_down (_panel.service);
+    uint32_t mask = XCB_CW_OVERRIDE_REDIRECT | XCB_CW_EVENT_MASK;
+    uint32_t vals[3];
+    vals[0] = 1;
+    vals[1] = XCB_EVENT_MASK_EXPOSURE | XCB_EVENT_MASK_BUTTON_PRESS |
+              XCB_EVENT_MASK_BUTTON_RELEASE;
+    int depth = _panel.has_argb ? 32 : _panel.screen->root_depth;
+    if (_panel.has_argb) {
+        mask |= XCB_CW_COLORMAP;
+        vals[2] = _panel.cmap;
     }
+    _panel.about_win = xcb_generate_id (_panel.conn);
+    xcb_create_window (_panel.conn, depth, _panel.about_win, _panel.root,
+                       0, 0, 1, 1, 0, XCB_WINDOW_CLASS_INPUT_OUTPUT,
+                       _panel.vis, mask, vals);
+    xcb_flush (_panel.conn);
+}
+
+static void
+_about_draw (void)
+{
+    if (!_panel.about_visible || _panel.about_win == 0 ||
+        _panel.about_w <= 0 || _panel.about_h <= 0)
+        return;
+    int w = _panel.about_w, h = _panel.about_h;
+    int depth = _panel.has_argb ? 32 : _panel.screen->root_depth;
+    xcb_visualtype_t *vt = _find_visual (_panel.screen, depth);
+    if (vt == NULL)
+        return;
+    cairo_surface_t *surface =
+        cairo_xcb_surface_create (_panel.conn, _panel.about_win, vt, w, h);
+    cairo_t *cr = cairo_create (surface);
+    if (_panel.has_argb) {
+        cairo_set_operator (cr, CAIRO_OPERATOR_SOURCE);
+        cairo_set_source_rgba (cr, 0, 0, 0, 0);
+        cairo_paint (cr);
+    }
+    cairo_set_operator (cr, CAIRO_OPERATOR_OVER);
+    _rounded_rect (cr, 0.5, 0.5, w - 1, h - 1, _panel.has_argb ? RADIUS : 0);
+    cairo_set_source_rgb (cr, BG_R / 255.0, BG_G / 255.0, BG_B / 255.0);
+    cairo_fill (cr);
+    _rounded_rect (cr, 0.5, 0.5, w - 1, h - 1, _panel.has_argb ? RADIUS : 0);
+    cairo_set_line_width (cr, 1.0);
+    cairo_set_source_rgb (cr, FG_R / 255.0, FG_G / 255.0, FG_B / 255.0);
+    cairo_stroke (cr);
+
+    const char *lines[] = {
+        "IBus Panel",
+        "ibus 1.5.35 / ibus-rime 1.6.1 / librime 1.9.0",
+        NULL
+    };
+    int y = PAD;
+    int i;
+    for (i = 0; lines[i] != NULL; i++) {
+        PangoLayout *l = _new_layout (cr, lines[i], FALSE);
+        int tw, th;
+        pango_layout_get_pixel_size (l, &tw, &th);
+        cairo_move_to (cr, (w - tw) / 2.0, y);
+        pango_cairo_show_layout (cr, l);
+        g_object_unref (l);
+        y += th + GAP;
+    }
+    cairo_destroy (cr);
+    cairo_surface_destroy (surface);
+    xcb_flush (_panel.conn);
+}
+
+static gboolean
+_about_timeout_cb (gpointer data)
+{
+    _panel.about_timer = 0;
+    xcb_unmap_window (_panel.conn, _panel.about_win);
+    xcb_flush (_panel.conn);
+    _panel.about_visible = FALSE;
+    DBG ("panel: about hide (timeout)\n");
+    return FALSE;
+}
+
+static void
+_about_hide (void)
+{
+    if (_panel.about_timer != 0) {
+        g_source_remove (_panel.about_timer);
+        _panel.about_timer = 0;
+    }
+    if (!_panel.about_visible)
+        return;
+    xcb_unmap_window (_panel.conn, _panel.about_win);
+    xcb_flush (_panel.conn);
+    _panel.about_visible = FALSE;
+    DBG ("panel: about hide\n");
+}
+
+static void
+_about_show (void)
+{
+    _about_win_create ();
+    if (_panel.about_win == 0)
+        return;
+    const char *lines[] = {
+        "IBus Panel",
+        "ibus 1.5.35 / ibus-rime 1.6.1 / librime 1.9.0",
+        NULL
+    };
+    int maxw = 0, hsum = 0, i;
+    for (i = 0; lines[i] != NULL; i++) {
+        int tw, th;
+        _text_size (lines[i], FALSE, &tw, &th);
+        if (tw > maxw) maxw = tw;
+        hsum += th + (i > 0 ? GAP : 0);
+    }
+    int minw = 0;
+    {
+        int mw, mh;
+        _text_size ("字字字字字字字字", FALSE, &mw, &mh);
+        minw = mw;
+    }
+    int w = (maxw > minw ? maxw : minw) + 2 * PAD;
+    int h = hsum + 2 * PAD;
+    int sx = _panel.screen->width_in_pixels;
+    int sy = _panel.screen->height_in_pixels;
+    int x = (sx - w) / 2;
+    int y = (sy - h) / 2;
+    if (x < 0) x = 0;
+    if (y < 0) y = 0;
+    _panel.about_w = w;
+    _panel.about_h = h;
+    uint32_t vals[4] = { (uint32_t)x, (uint32_t)y, (uint32_t)w, (uint32_t)h };
+    xcb_configure_window (_panel.conn, _panel.about_win,
+                          XCB_CONFIG_WINDOW_X | XCB_CONFIG_WINDOW_Y |
+                          XCB_CONFIG_WINDOW_WIDTH | XCB_CONFIG_WINDOW_HEIGHT,
+                          vals);
+    xcb_map_window (_panel.conn, _panel.about_win);
+    {
+        uint32_t stack = XCB_STACK_MODE_ABOVE;
+        xcb_configure_window (_panel.conn, _panel.about_win,
+                              XCB_CONFIG_WINDOW_STACK_MODE, &stack);
+    }
+    xcb_flush (_panel.conn);
+    _panel.about_visible = TRUE;
+    if (_panel.about_timer != 0)
+        g_source_remove (_panel.about_timer);
+    _panel.about_timer = g_timeout_add (5000, _about_timeout_cb, NULL);
+    DBG ("panel: about show %dx%d+%d+%d\n", w, h, x, y);
+    _about_draw ();
 }
 
 /* ==== 托盘 XEmbed ==== */
@@ -656,44 +845,64 @@ _tray_dock (void)
 }
 
 static void
-_tray_find_owner (void)
+_tray_create_win (void)
+{
+    uint32_t vals[] = { XCB_EVENT_MASK_EXPOSURE | XCB_EVENT_MASK_BUTTON_PRESS |
+                        XCB_EVENT_MASK_BUTTON_RELEASE | XCB_EVENT_MASK_STRUCTURE_NOTIFY };
+    /* 托盘窗必须用 root depth + root visual；不能用 _panel.vis（可能仍是 depth-32 ARGB
+     * visual，候选窗回退未触发时 depth 与 visual 不匹配会 BadMatch，托盘窗创建失败→无图标）。 */
+    xcb_visualtype_t *rvt = _find_visual (_panel.screen, _panel.screen->root_depth);
+    xcb_visualid_t rvis = rvt != NULL ? rvt->visual_id : _panel.screen->root_visual;
+    _panel.tray_win = xcb_generate_id (_panel.conn);
+    xcb_create_window (_panel.conn, _panel.screen->root_depth, _panel.tray_win,
+                       _panel.root, 0, 0, TRAY_ICON_SIZE, TRAY_ICON_SIZE, 0,
+                       XCB_WINDOW_CLASS_INPUT_OUTPUT, rvis,
+                       XCB_CW_EVENT_MASK, vals);
+    xcb_flush (_panel.conn);
+}
+
+/* 轮询 systray selection owner：首次出现/变化/重启（tint2 重启）后重建托盘窗并重新 dock */
+static void
+_tray_ensure (void)
 {
     xcb_get_selection_owner_reply_t *r = xcb_get_selection_owner_reply (_panel.conn,
         xcb_get_selection_owner (_panel.conn, _panel.atom_tray_sel), NULL);
-    _panel.tray_owner = r != NULL ? r->owner : 0;
+    xcb_window_t owner = r != NULL ? r->owner : 0;
     free (r);
-    if (_panel.tray_owner != 0) {
-        DBG ("panel: tray owner 0x%x\n", _panel.tray_owner);
+    if (owner == 0) {
+        if (_panel.tray_owner != 0 || _panel.tray_docked) {
+            DBG ("panel: tray owner lost, wait for re-dock\n");
+            _panel.tray_owner = 0;
+            _panel.tray_docked = FALSE;
+            _panel.tray_win = 0;   /* 旧 tray host 销毁时子窗随之销毁 */
+        }
+        return;
+    }
+    if (_panel.tray_owner != owner || _panel.tray_win == 0) {
+        DBG ("panel: tray owner 0x%x (re)create tray win\n", owner);
+        _panel.tray_owner = owner;
+        _panel.tray_docked = FALSE;
+        _tray_create_win ();
         _tray_dock ();
-    } else if (_panel.tray_retry) {
-        DBG ("panel: tray owner not found, retry\n");
+        _tray_draw ();   /* 先画一次（即使 embed/Expose 事件被时序吞掉也不至于黑窗无图标） */
+    } else if (!_panel.tray_docked) {
+        _tray_dock ();
     }
 }
 
 static gboolean
-_tray_retry_cb (gpointer data)
+_tray_monitor_cb (gpointer data)
 {
-    if (_panel.tray_owner == 0 && !_panel.tray_docked)
-        _tray_find_owner ();
-    return (_panel.tray_owner == 0 && !_panel.tray_docked);   /* TRUE=继续 */
+    _tray_ensure ();
+    return TRUE;
 }
 
 static void
 _tray_init (void)
 {
     _tray_intern ();
-    uint32_t vals[] = { XCB_EVENT_MASK_EXPOSURE | XCB_EVENT_MASK_BUTTON_PRESS |
-                        XCB_EVENT_MASK_BUTTON_RELEASE | XCB_EVENT_MASK_STRUCTURE_NOTIFY };
-    _panel.tray_win = xcb_generate_id (_panel.conn);
-    xcb_create_window (_panel.conn, _panel.screen->root_depth, _panel.tray_win,
-                       _panel.root, 0, 0, TRAY_ICON_SIZE, TRAY_ICON_SIZE, 0,
-                       XCB_WINDOW_CLASS_INPUT_OUTPUT, _panel.vis,
-                       XCB_CW_EVENT_MASK, vals);
-    xcb_flush (_panel.conn);
-    _panel.tray_retry = TRUE;
-    _tray_find_owner ();
-    if (_panel.tray_owner == 0)
-        g_timeout_add (2000, _tray_retry_cb, NULL);
+    _tray_ensure ();
+    g_timeout_add (2000, _tray_monitor_cb, NULL);
 }
 
 static void
@@ -738,21 +947,67 @@ _tray_draw (void)
     cairo_surface_t *surface = cairo_xcb_surface_create (_panel.conn, _panel.tray_win,
                                                          vt, sz, szh);
     cairo_t *cr = cairo_create (surface);
-    /* 背景：整格黑底（模拟透明圆角外露面板底色）+ 轻圆角 rofi bg（半径 1.5px）。
-     * 参考旁边 clipit 托盘图标：角点灰约 (123,121,123)、次角 (222,222,222)、
-     * 其余全 230 —— 约 1.5px 抗锯齿圆角；RADIUS=4 太大成四角黑块，故取 1.5。 */
+    /* 图标选择：
+     * - 启动后未选中任何输入法（尚无 InputMode 属性）→ 显示键盘图标 keyboard.png
+     *   （重着色为蓝色、黑底直出，对齐 Ubuntu apt 版观感，避免黑图标撞 tint2 黑栏）；
+     * - rime 首次初始化/维护状态给 disabled.png（灰圈斜杠）→ 显示处理中 reload.png。 */
+    const gchar *icon_path = _panel.prop_icon;
+    gboolean default_kb = (icon_path == NULL || *icon_path == '\0');
+    gchar *icon_tmp = NULL;
+    if (default_kb) {
+        icon_path = RIME_ICONS_DIR "/keyboard.png";
+    } else if (g_str_has_suffix (icon_path, "/disabled.png")) {
+        icon_tmp = g_strdup (icon_path);
+        strcpy (icon_tmp + strlen (icon_tmp) - strlen ("disabled.png"), "reload.png");
+        icon_path = icon_tmp;
+    }
+
+    /* 背景：默认键盘态黑底（无圆角浅色底，蓝色键盘直接贴在 tint2 黑栏上）；
+     * 其它状态整格黑底 + 轻圆角 rofi bg（半径 1.5px，参考 clipit 托盘图标）。 */
     cairo_set_operator (cr, CAIRO_OPERATOR_SOURCE);
     cairo_set_source_rgb (cr, 0, 0, 0);
     cairo_rectangle (cr, 0, 0, sz, szh);
     cairo_fill (cr);
-    _rounded_rect (cr, 0, 0, sz, szh, 1.5);
-    cairo_set_source_rgb (cr, BG_R/255.0, BG_G/255.0, BG_B/255.0);
-    cairo_fill (cr);
-
+    if (!default_kb) {
+        _rounded_rect (cr, 0, 0, sz, szh, 1.5);
+        cairo_set_source_rgb (cr, BG_R/255.0, BG_G/255.0, BG_B/255.0);
+        cairo_fill (cr);
+    }
     gboolean drew = FALSE;
-    if (_panel.prop_icon != NULL && *_panel.prop_icon != '\0') {
-        cairo_surface_t *img = cairo_image_surface_create_from_png (_panel.prop_icon);
+    const gchar *try_paths[2] = { icon_path, RIME_ICONS_DIR "/keyboard.png" };
+    int ti;
+    for (ti = 0; ti < 2 && !drew; ti++) {
+        if (try_paths[ti] == NULL || *try_paths[ti] == '\0')
+            continue;
+        if (ti == 1 && icon_path != NULL &&
+            strcmp (icon_path, RIME_ICONS_DIR "/keyboard.png") == 0)
+            break;   /* 已在 ti=0 试过 keyboard.png */
+        cairo_surface_t *img = cairo_image_surface_create_from_png (try_paths[ti]);
         if (cairo_surface_status (img) == CAIRO_STATUS_SUCCESS) {
+            if (default_kb) {
+                /* 把黑色 keyboard.png 按 alpha 重着色为蓝色（Cairo ARGB32 预乘） */
+                cairo_surface_flush (img);
+                unsigned char *data = cairo_image_surface_get_data (img);
+                int stride = cairo_image_surface_get_stride (img);
+                int iw0 = cairo_image_surface_get_width (img);
+                int ih0 = cairo_image_surface_get_height (img);
+                int yy, xx;
+                for (yy = 0; yy < ih0; yy++) {
+                    uint32_t *row = (uint32_t *) (data + yy * stride);
+                    for (xx = 0; xx < iw0; xx++) {
+                        uint32_t a = (row[xx] >> 24) & 0xff;
+                        if (a == 0) {
+                            row[xx] = 0;
+                            continue;
+                        }
+                        uint32_t r = (TRAY_KB_BLUE_R * a + 127) / 255;
+                        uint32_t g = (TRAY_KB_BLUE_G * a + 127) / 255;
+                        uint32_t b = (TRAY_KB_BLUE_B * a + 127) / 255;
+                        row[xx] = (a << 24) | (r << 16) | (g << 8) | b;
+                    }
+                }
+                cairo_surface_mark_dirty (img);
+            }
             double iw = cairo_image_surface_get_width (img);
             double ih = cairo_image_surface_get_height (img);
             if (iw > 0 && ih > 0) {
@@ -776,6 +1031,8 @@ _tray_draw (void)
         }
         cairo_surface_destroy (img);
     }
+    if (icon_tmp != NULL)
+        g_free (icon_tmp);
     if (!drew && _panel.prop_label != NULL && *_panel.prop_label != '\0') {
         PangoLayout *l = _new_layout (cr, _panel.prop_label, FALSE);
         int tw, th;
@@ -796,6 +1053,8 @@ _tray_update (IBusProperty *prop)
     const gchar *key = ibus_property_get_key (prop);
     if (key == NULL || *key == '\0')
         return;
+    if (g_strcmp0 (key, "InputMode") != 0)
+        return;   /* 托盘图标/标签只跟随 InputMode；其它属性进菜单 */
     const gchar *icon = ibus_property_get_icon (prop);
     IBusText *lt = ibus_property_get_label (prop);
     const gchar *label = lt != NULL ? ibus_text_get_text (lt) : NULL;
@@ -846,6 +1105,26 @@ _menu_free (void)
     _menu.active = FALSE;
 }
 
+static void
+_spawn_setup (void)
+{
+    const char *bin = "/usr/local/static/ibus/bin/ibus-setup";
+    if (access (bin, X_OK) != 0) {
+        DBG ("panel: ibus-setup not found: %s\n", bin);
+        return;
+    }
+    gchar *argv[] = { (gchar *) bin, NULL };
+    GError *err = NULL;
+    if (!g_spawn_async (NULL, argv, NULL,
+                        G_SPAWN_STDOUT_TO_DEV_NULL | G_SPAWN_STDERR_TO_DEV_NULL,
+                        NULL, NULL, NULL, &err)) {
+        DBG ("panel: spawn ibus-setup failed: %s\n",
+             err != NULL ? err->message : "?");
+        if (err != NULL)
+            g_error_free (err);
+    }
+}
+
 static gboolean
 _menu_read_cb (GIOChannel *src, GIOCondition cond, gpointer data)
 {
@@ -864,10 +1143,32 @@ _menu_read_cb (GIOChannel *src, GIOCondition cond, gpointer data)
                 const gchar *lab = g_ptr_array_index (_menu.labels, i);
                 if (g_strcmp0 (lab, sel) == 0) {
                     const gchar *nm = g_ptr_array_index (_menu.names, i);
-                    if (nm != NULL && g_strcmp0 (nm, "__quit__") == 0) {
+                    if (nm == NULL) {
+                        /* skip */
+                    } else if (g_str_has_prefix (nm, "@prop:")) {
+                        gchar *tmp = g_strdup (nm + strlen ("@prop:"));
+                        gchar *colon = strrchr (tmp, ':');
+                        if (colon != NULL) {
+                            *colon = '\0';
+                            guint pstate = (guint) atoi (colon + 1);
+                            DBG ("panel: property_activate [%s] state=%u\n", tmp, pstate);
+                            ibus_panel_service_property_activate (_panel.service, tmp, pstate);
+                        }
+                        g_free (tmp);
+                    } else if (g_strcmp0 (nm, "@about") == 0) {
+                        _about_show ();
+                    } else if (g_strcmp0 (nm, "@setup") == 0) {
+                        _spawn_setup ();
+                    } else if (g_strcmp0 (nm, "@restart") == 0) {
+                        DBG ("panel: restart ibus\n");
+                        if (_panel.bus != NULL)
+                            ibus_bus_exit (_panel.bus, TRUE);
                         if (_main_loop != NULL)
                             g_main_loop_quit (_main_loop);
-                    } else if (nm != NULL && *nm != '\0') {
+                    } else if (g_strcmp0 (nm, "@quit") == 0) {
+                        if (_main_loop != NULL)
+                            g_main_loop_quit (_main_loop);
+                    } else if (*nm != '\0') {
                         gboolean ok = ibus_bus_set_global_engine (_panel.bus, nm);
                         DBG ("panel: set_global_engine [%s] -> %d\n", nm, ok);
                     }
@@ -923,17 +1224,48 @@ _tray_show_menu (void)
         g_list_free_full (engines, g_object_unref);
     if (names->len == 0) {
         g_ptr_array_add (names,  g_strdup (""));
-        g_ptr_array_add (labels, g_strdup (cur_name != NULL ? cur_name : "当前引擎: 无"));
+        g_ptr_array_add (labels, g_strdup (cur_name != NULL ? cur_name : _("Current engine: none")));
     }
-    /* 退出项 */
-    g_ptr_array_add (names,  g_strdup ("__quit__"));
-    g_ptr_array_add (labels, g_strdup ("退出"));
+    /* 引擎属性项（register-properties 来的 InputMode/部署/同步 等） */
+    if (_panel.prop_list != NULL) {
+        guint pi;
+        for (pi = 0; ; pi++) {
+            IBusProperty *prop = ibus_prop_list_get (_panel.prop_list, pi);
+            if (prop == NULL)
+                break;
+            if (!ibus_property_get_visible (prop) ||
+                !ibus_property_get_sensitive (prop))
+                continue;
+            const gchar *key = ibus_property_get_key (prop);
+            IBusText *lt = ibus_property_get_label (prop);
+            const gchar *lab = lt != NULL ? ibus_text_get_text (lt) : NULL;
+            if (key == NULL || *key == '\0' || lab == NULL || *lab == '\0')
+                continue;
+            IBusPropState pst = ibus_property_get_state (prop);
+            gchar *act = g_strdup_printf ("@prop:%s:%d", key, (int) pst);
+            gchar *show = (pst == PROP_STATE_CHECKED)
+                        ? g_strdup_printf ("%s ✓", lab) : g_strdup (lab);
+            g_ptr_array_add (names, act);
+            g_ptr_array_add (labels, show);
+        }
+    }
+    /* 系统菜单项 */
+    g_ptr_array_add (names,  g_strdup ("@about"));
+    g_ptr_array_add (labels, g_strdup (_("About")));
+    g_ptr_array_add (names,  g_strdup ("@setup"));
+    g_ptr_array_add (labels, g_strdup (_("Preferences")));
+    g_ptr_array_add (names,  g_strdup ("@restart"));
+    g_ptr_array_add (labels, g_strdup (_("Restart")));
+    g_ptr_array_add (names,  g_strdup ("@quit"));
+    g_ptr_array_add (labels, g_strdup (_("Quit")));
 
     GString *in = g_string_new (NULL);
     guint i;
     for (i = 0; i < labels->len; i++) {
-        g_string_append (in, (const gchar *) g_ptr_array_index (labels, i));
+        const gchar *lab = g_ptr_array_index (labels, i);
+        g_string_append (in, lab);
         g_string_append_c (in, '\n');
+        DBG ("panel: menu item %u label=[%s]\n", i, lab);
     }
 
     /* 托盘图标在 root 坐标（菜单贴在图标下方） */
@@ -949,9 +1281,10 @@ _tray_show_menu (void)
     free (tr);
     (void) iw;
 
-    gchar theme[256];
+    gchar theme[512];
     g_snprintf (theme, sizeof theme,
-        "window { location: north west; x-offset: %dpx; y-offset: %dpx; }",
+        "window { location: north west; x-offset: %dpx; y-offset: %dpx; } "
+        "mainbox { children: [ listview ]; }",
         ax, ay + ih);
     gchar selrow[16], lrows[16];
     g_snprintf (selrow, sizeof selrow, "%d", sel);
@@ -968,8 +1301,11 @@ _tray_show_menu (void)
     argv[ai++] = "-dmenu";
     argv[ai++] = "-i";
     argv[ai++] = "-no-custom";
+    /* 2026-12-21: 关掉 rofi 的 xcb-imdkit（默认 imdkit:true，启动会连 XIM/ibus-x11 建 IC，
+     * 导致点菜单触发输入法聚焦）；纯菜单不需要输入法，关掉后不连 ibus、不抢焦点 */
+    argv[ai++] = "-no-imdkit";
     argv[ai++] = "-p";
-    argv[ai++] = "输入法";
+    argv[ai++] = _("Input Method");
     argv[ai++] = "-l";
     argv[ai++] = lrows;
     argv[ai++] = "-selected-row";
@@ -1031,12 +1367,23 @@ _process_event (xcb_generic_event_t *ev)
     uint8_t t = ev->response_type & 0x7f;
     if (t == XCB_EXPOSE) {
         xcb_expose_event_t *ee = (xcb_expose_event_t *) ev;
+        if (_panel.about_win != 0 && ee->window == _panel.about_win) {
+            _about_draw ();
+            return;
+        }
         if (ee->window == _panel.tray_win)
             _tray_draw ();
         else
             _render ();
     } else if (t == XCB_BUTTON_PRESS) {
         xcb_button_press_event_t *be = (xcb_button_press_event_t *) ev;
+        if (_panel.about_visible) {
+            if (be->event == _panel.about_win) {
+                _about_hide ();
+                return;
+            }
+            _about_hide ();   /* 点击外部也关闭，继续处理此次点击 */
+        }
         if (be->event == _panel.tray_win) {
             DBG ("panel: tray click button=%u\n", be->detail);
             if (be->detail == 1 || be->detail == 3)
@@ -1087,7 +1434,7 @@ _process_event (xcb_generic_event_t *ev)
                         _text_size (str, FALSE, &w, &h);
                         g_free (str);
                         if (be->event_y >= (int16_t)y && be->event_y < (int16_t)(y + h)) {
-                            _click_row (row);
+                            _click_row (row, be->detail, be->state);
                             break;
                         }
                         y += h + GAP;
@@ -1111,7 +1458,7 @@ _process_event (xcb_generic_event_t *ev)
                         _text_size (str, FALSE, &w, &h);
                         g_free (str);
                         if (be->event_x >= (int16_t)x && be->event_x < (int16_t)(x + w)) {
-                            _click_row (row);
+                            _click_row (row, be->detail, be->state);
                             break;
                         }
                         x += w + GAP;
@@ -1208,6 +1555,17 @@ _on_xcb_io (GIOChannel *src, GIOCondition cond, gpointer data)
     return TRUE;
 }
 
+/* 兜底轮询：同步 xcb reply（_tray_ensure 选主查询/_tray_draw 几何查询等）等待回包时，
+ * XCB 会把 socket 读空、把事件缓存到内部队列，GIOChannel 的 fd 可读通知不再触发，
+ * 队列里的事件（EMBEDDED_NOTIFY/Expose/ConfigureNotify）会饿死→托盘窗口留着黑窗/无图标。
+ * 定时主动 poll_for_event 把内部队列与 socket 事件都处理掉（100ms 足够无感）。 */
+static gboolean
+_xcb_poll_timeout_cb (gpointer data)
+{
+    _on_xcb_io (NULL, 0, NULL);
+    return TRUE;
+}
+
 /* ==== PanelService 信号回调 ==== */
 
 static void
@@ -1229,21 +1587,25 @@ on_update_lookup_table (IBusPanelService *service, IBusLookupTable *table, gbool
                 table ? ibus_lookup_table_get_number_of_candidates (table) : -1);
     if (!visible || table == NULL ||
         ibus_lookup_table_get_number_of_candidates (table) == 0) {
+        _panel.lookup_visible = FALSE;
         _hide ();
         return;
     }
+    _panel.lookup_visible = TRUE;
     _show ();
 }
 
 static void
 on_show_lookup_table (IBusPanelService *service)
 {
+    _panel.lookup_visible = TRUE;
     _show ();
 }
 
 static void
 on_hide_lookup_table (IBusPanelService *service)
 {
+    _panel.lookup_visible = FALSE;
     _hide ();
 }
 
@@ -1309,8 +1671,31 @@ on_set_cursor_location (IBusPanelService *service, gint x, gint y, gint w, gint 
 }
 
 static void
+on_register_properties (IBusPanelService *service, IBusPropList *prop_list)
+{
+    if (_panel.prop_list != NULL)
+        g_object_unref (_panel.prop_list);
+    _panel.prop_list = prop_list != NULL
+            ? IBUS_PROP_LIST (g_object_ref_sink (prop_list)) : NULL;
+    DBG ("panel: register-properties list=%p\n", (void *) prop_list);
+    /* 面板重连/启动时 ibus-daemon 可能只发 register-properties（不发 update-property），
+     * 需从属性表里取出 InputMode 立即同步托盘图标/标签，否则初始图标不对（旧 rime 状态丢失）。 */
+    if (prop_list != NULL) {
+        guint i;
+        for (i = 0; ; i++) {
+            IBusProperty *prop = ibus_prop_list_get (prop_list, i);
+            if (prop == NULL)
+                break;
+            _tray_update (prop);
+        }
+    }
+}
+
+static void
 on_update_property (IBusPanelService *service, IBusProperty *prop)
 {
+    if (_panel.prop_list != NULL)
+        ibus_prop_list_update_property (_panel.prop_list, prop);
     IBusText *text = ibus_property_get_label (prop);
     const gchar *label = (text != NULL) ? ibus_text_get_text (text) : NULL;
     if (label != NULL && *label != '\0') {
@@ -1324,17 +1709,25 @@ on_update_property (IBusPanelService *service, IBusProperty *prop)
 static void
 on_focus_in (IBusPanelService *service, const gchar *input_context_path)
 {
+    /* 2026-12-21 b5: 失焦只隐藏窗口；重聚焦时若查找表逻辑上仍可见（未被
+     * update/hide-lookup-table visible=false 清掉），重新映射显示。 */
+    if (_panel.lookup_visible && _panel.current_table != NULL &&
+        ibus_lookup_table_get_number_of_candidates (_panel.current_table) > 0)
+        _show ();
 }
 
 static void
 on_focus_out (IBusPanelService *service, const gchar *input_context_path)
 {
+    /* 只隐藏窗口，保留 current_table/preedit/aux 与 lookup_visible 供重聚焦恢复 */
     _hide ();
 }
 
 static void
 on_destroy_context (IBusPanelService *service, const gchar *input_context_path)
 {
+    _panel.lookup_visible = FALSE;
+    _set_table (NULL);
     _hide ();
 }
 
@@ -1351,6 +1744,7 @@ _connect_service (IBusPanelService *service)
     g_signal_connect (service, "show-preedit-text",   G_CALLBACK (on_show_preedit_text), NULL);
     g_signal_connect (service, "hide-preedit-text",   G_CALLBACK (on_hide_preedit_text), NULL);
     g_signal_connect (service, "set-cursor-location", G_CALLBACK (on_set_cursor_location), NULL);
+    g_signal_connect (service, "register-properties", G_CALLBACK (on_register_properties), NULL);
     g_signal_connect (service, "update-property",     G_CALLBACK (on_update_property), NULL);
     g_signal_connect (service, "focus-in",            G_CALLBACK (on_focus_in), NULL);
     g_signal_connect (service, "focus-out",           G_CALLBACK (on_focus_out), NULL);
@@ -1364,6 +1758,7 @@ main (int argc, char **argv)
     GDBusConnection *conn;
     IBusBus *bus;
 
+    ibus_i18n_init ();
     const char *dbgenv = getenv ("IBUS_PANEL_DEBUG");
     _dbg = (dbgenv != NULL && *dbgenv != '\0');
     const char *orient = getenv ("IBUS_PANEL_ORIENT");
@@ -1393,6 +1788,7 @@ main (int argc, char **argv)
     GIOChannel *ch = g_io_channel_unix_new (xcb_get_file_descriptor (_panel.conn));
     g_io_add_watch (ch, G_IO_IN, _on_xcb_io, NULL);
     g_io_channel_unref (ch);
+    g_timeout_add (100, _xcb_poll_timeout_cb, NULL);
 
     loop = g_main_loop_new (NULL, FALSE);
     _main_loop = loop;
