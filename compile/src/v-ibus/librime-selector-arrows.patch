@@ -1,0 +1,41 @@
+--- a/src/rime/gear/selector.cc
++++ b/src/rime/gear/selector.cc
+@@ -31,10 +31,15 @@
+   // default key bindings
+   {
+     auto& keymap = get_keymap(Horizontal | Stacked);
++    // librime-arrow-keys: 上下选候选，左右翻页（对齐 ibus-panel-xcb 候选窗）
+     keymap.Bind({XK_Up, 0}, &Selector::PreviousCandidate);
+     keymap.Bind({XK_KP_Up, 0}, &Selector::PreviousCandidate);
+     keymap.Bind({XK_Down, 0}, &Selector::NextCandidate);
+     keymap.Bind({XK_KP_Down, 0}, &Selector::NextCandidate);
++    keymap.Bind({XK_Left, 0}, &Selector::PreviousPage);
++    keymap.Bind({XK_KP_Left, 0}, &Selector::PreviousPage);
++    keymap.Bind({XK_Right, 0}, &Selector::NextPage);
++    keymap.Bind({XK_KP_Right, 0}, &Selector::NextPage);
+     keymap.Bind({XK_Prior, 0}, &Selector::PreviousPage);
+     keymap.Bind({XK_KP_Prior, 0}, &Selector::PreviousPage);
+     keymap.Bind({XK_Next, 0}, &Selector::NextPage);
+@@ -46,14 +51,14 @@
+   }
+   {
+     auto& keymap = get_keymap(Horizontal | Linear);
+-    keymap.Bind({XK_Left, 0}, &Selector::PreviousCandidate);
+-    keymap.Bind({XK_KP_Left, 0}, &Selector::PreviousCandidate);
+-    keymap.Bind({XK_Right, 0}, &Selector::NextCandidate);
+-    keymap.Bind({XK_KP_Right, 0}, &Selector::NextCandidate);
+-    keymap.Bind({XK_Up, 0}, &Selector::PreviousPage);
+-    keymap.Bind({XK_KP_Up, 0}, &Selector::PreviousPage);
+-    keymap.Bind({XK_Down, 0}, &Selector::NextPage);
+-    keymap.Bind({XK_KP_Down, 0}, &Selector::NextPage);
++    keymap.Bind({XK_Up, 0}, &Selector::PreviousCandidate);
++    keymap.Bind({XK_KP_Up, 0}, &Selector::PreviousCandidate);
++    keymap.Bind({XK_Down, 0}, &Selector::NextCandidate);
++    keymap.Bind({XK_KP_Down, 0}, &Selector::NextCandidate);
++    keymap.Bind({XK_Left, 0}, &Selector::PreviousPage);
++    keymap.Bind({XK_KP_Left, 0}, &Selector::PreviousPage);
++    keymap.Bind({XK_Right, 0}, &Selector::NextPage);
++    keymap.Bind({XK_KP_Right, 0}, &Selector::NextPage);
+     keymap.Bind({XK_Prior, 0}, &Selector::PreviousPage);
+     keymap.Bind({XK_KP_Prior, 0}, &Selector::PreviousPage);
+     keymap.Bind({XK_Next, 0}, &Selector::NextPage);
