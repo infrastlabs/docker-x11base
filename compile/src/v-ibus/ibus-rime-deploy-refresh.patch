@@ -1,0 +1,118 @@
+--- a/rime_engine.c	2026-12-21 21:55:42.911036546 +0800
++++ b/rime_engine.c	2026-12-21 22:04:35.701742888 +0800
+@@ -64,6 +64,8 @@
+ 
+ static void ibus_rime_engine_update (IBusRimeEngine *rime_engine);
+ 
++static GList *g_rime_engines = NULL;
++
+ G_DEFINE_TYPE (IBusRimeEngine, ibus_rime_engine, IBUS_TYPE_ENGINE)
+ 
+ static void
+@@ -101,6 +103,7 @@
+ ibus_rime_engine_init (IBusRimeEngine *rime_engine)
+ {
+   ibus_rime_create_session(rime_engine);
++  g_rime_engines = g_list_append (g_rime_engines, rime_engine);
+ 
+   RIME_STRUCT_INIT(RimeStatus, rime_engine->status);
+   RIME_STRUCT_CLEAR(rime_engine->status);
+@@ -155,6 +158,7 @@
+ static void
+ ibus_rime_engine_destroy (IBusRimeEngine *rime_engine)
+ {
++  g_rime_engines = g_list_remove (g_rime_engines, rime_engine);
+   if (rime_engine->session_id) {
+     rime_api->destroy_session(rime_engine->session_id);
+     rime_engine->session_id = 0;
+@@ -280,6 +284,23 @@
+   }
+ }
+ 
++void ibus_rime_refresh_engines (void)
++{
++  GList *l;
++  for (l = g_rime_engines; l != NULL; l = l->next) {
++    IBusRimeEngine *rime_engine = (IBusRimeEngine *)l->data;
++    if (rime_engine == NULL)
++      continue;
++    if (!rime_engine->session_id ||
++        !RIME_API_AVAILABLE (rime_api, find_session) ||
++        !rime_api->find_session (rime_engine->session_id)) {
++      rime_engine->session_id = 0;
++      ibus_rime_create_session (rime_engine);
++    }
++    ibus_rime_engine_update (rime_engine);
++  }
++}
++
+ static void ibus_rime_engine_update(IBusRimeEngine *rime_engine)
+ {
+   // update properties
+@@ -553,6 +574,9 @@
+   if (!strcmp("deploy", prop_name)) {
+     ibus_rime_stop();
+     ibus_rime_start(TRUE);
++    /* rime_api finalize/initialize 后旧 session 已失效，重建 session 再刷新属性 */
++    rime_engine->session_id = 0;
++    ibus_rime_create_session(rime_engine);
+     ibus_rime_engine_update(rime_engine);
+   }
+   else if (!strcmp("sync", prop_name)) {
+--- a/rime_main.c	2026-12-21 21:55:42.911036546 +0800
++++ b/rime_main.c	2026-12-21 22:04:35.701742888 +0800
+@@ -22,6 +22,36 @@
+ 
+ RimeApi *rime_api = NULL;
+ 
++extern void ibus_rime_refresh_engines (void);
++
++/* 维护线程在 Run() 内发完 "success"/"failure" 通知后才退出，回调当下
++ * is_maintenance_mode() 仍可能为真（create_session 返回 0/status disabled）；
++ * 故在主线程 refresh 后若维护模式仍在，每 100ms 重试至多 5s。 */
++static gboolean
++refresh_rime_engines_timeout_cb (gpointer data)
++{
++  gint *remaining = (gint *)data;
++  ibus_rime_refresh_engines ();
++  if (rime_api && RIME_API_AVAILABLE (rime_api, is_maintenance_mode) &&
++      rime_api->is_maintenance_mode () && --(*remaining) > 0)
++    return G_SOURCE_CONTINUE;
++  g_free (remaining);
++  return G_SOURCE_REMOVE;
++}
++
++static gboolean
++refresh_rime_engines_cb (gpointer data)
++{
++  ibus_rime_refresh_engines ();
++  if (rime_api && RIME_API_AVAILABLE (rime_api, is_maintenance_mode) &&
++      rime_api->is_maintenance_mode ()) {
++    gint *remaining = g_new0 (gint, 1);
++    *remaining = 50;
++    g_timeout_add (100, refresh_rime_engines_timeout_cb, remaining);
++  }
++  return G_SOURCE_REMOVE;
++}
++
+ static const char* get_ibus_rime_user_data_dir(char *path) {
+   const char* home = getenv("HOME");
+   strcpy(path, home);
+@@ -42,14 +72,17 @@
+   if (!strcmp(message_type, "deploy")) {
+     if (!strcmp(message_value, "start")) {
+       show_message(_("Rime is under maintenance ..."), NULL);
++      g_idle_add (refresh_rime_engines_cb, NULL);
+     }
+     else if (!strcmp(message_value, "success")) {
+       show_message(_("Rime is ready."), NULL);
+       ibus_rime_load_settings();
++      g_idle_add (refresh_rime_engines_cb, NULL);
+     }
+     else if (!strcmp(message_value, "failure")) {
+       show_message(_("Rime has encountered an error."),
+                    _("See /tmp/rime.ibus.ERROR for details."));
++      g_idle_add (refresh_rime_engines_cb, NULL);
+     }
+     return;
+   }
