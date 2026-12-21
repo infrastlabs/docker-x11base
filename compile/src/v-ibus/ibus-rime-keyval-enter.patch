@@ -1,0 +1,14 @@
+--- a/rime_engine.c
++++ b/rime_engine.c
+@@ -537,6 +537,11 @@
+     rime_api->set_option(rime_engine->session_id, "_horizontal", horizontal);
+   }
+ 
++  /* 2026-12-21: keypad/ISO Enter -> Return（librime 各 gear/switcher 只绑 XK_Return；
++   * 否则 KP_Enter 在选词时透传、在 F4 方案选单中无反应） */
++  if (keyval == IBUS_KEY_KP_Enter || keyval == IBUS_KEY_ISO_Enter)
++    keyval = IBUS_KEY_Return;
++
+   gboolean result =
+       rime_api->process_key(rime_engine->session_id, keyval, modifiers);
+   ibus_rime_engine_update(rime_engine);
