@@ -134,6 +134,16 @@ function pasystray(){
    log "Applying no-icon-tooltip fix patch (-t/--no-icon-tooltip 原本无效，见下)..."
     patch -p1 -N < /src/v-pasystray/pasystray-no-icon-tooltip.patch 2>/dev/null || true
 
+  if ! grep -q "ui_try_icon_name" src/ui.c; then
+    log "Applying light-icons patch (--icon-style + panel/light icon candidates + desktop volume icon)..."
+    patch -p1 -N < /src/v-pasystray/pasystray-light-icons.patch || { log "PASYSTRAY LIGHT ICONS PATCH FAILED"; exit 1; }
+  fi
+
+  if ! grep -q "ui_icon_path" src/ui.c; then
+    log "Applying notify-icon/tooltip patch (dunst 通知传亮色图标文件路径 + 彻底禁用托盘 tooltip)..."
+    patch -p1 -N < /src/v-pasystray/pasystray-notify-tooltip.patch || { log "PASYSTRAY NOTIFY/TOOLTIP PATCH FAILED"; exit 1; }
+  fi
+
   log "Autogen (aclocal/autoconf/autoheader/automake --add-missing)..."
     aclocal && autoconf && autoheader && automake --add-missing
 
@@ -223,6 +233,10 @@ b_deps)
     echo "== gtk2 stack =="; ls /usr/lib/libgtk-x11-2.0.a /usr/lib/libgdk-x11-2.0.a 2>&1
     echo "== pulse stack =="; ls /usr/local/static/pulseaudio/lib/libpulse.a /usr/local/static/pulseaudio/lib/pulseaudio/libpulsecommon-*.a 2>&1
     echo "== libnotify =="; libnotify || exit 1
+    ;;
+libnotify)
+    # 单独构建 libnotify 静态库（供 v-ibus ibus-rime 复用；不走 oneBuild，避免覆盖调用方 .buildinfo）
+    libnotify || exit 1
     ;;
 *) #compile
     oneBuild $1

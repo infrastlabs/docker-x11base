@@ -1,0 +1,125 @@
+diff --git a/data/pasystray.desktop b/data/pasystray.desktop
+index c48e124..6bfbe7f 100644
+--- a/data/pasystray.desktop
++++ b/data/pasystray.desktop
+@@ -4,7 +4,7 @@ Name=PulseAudio System Tray
+ GenericName=
+ Comment=An Applet for PulseAudio
+ Exec=pasystray
+-Icon=pasystray
++Icon=audio-volume-high-panel
+ StartupNotify=true
+ Type=Application
+ Categories=AudioVideo;Audio;
+diff --git a/src/menu_info.h b/src/menu_info.h
+index abd3f25..14d8682 100644
+--- a/src/menu_info.h
++++ b/src/menu_info.h
+@@ -64,6 +64,7 @@ struct settings_t_ {
+     // Grab volume control keys
+     gboolean key_grabbing;
+     gboolean symbolic_icons;
++    const gchar *icon_style; /* auto | light | dark | symbolic */
+     // Notification options below
+     gboolean n_new;
+     gboolean n_sink;
+diff --git a/src/options.c b/src/options.c
+index 284c27f..b0aaa9d 100644
+--- a/src/options.c
++++ b/src/options.c
+@@ -37,6 +37,7 @@ static gboolean monitors = FALSE;
+ static gboolean key_grabbing = FALSE;
+ static gchar **notify_mode;
+ static gboolean symbolic_icons = FALSE;
++static gchar *icon_style = NULL;
+ 
+ static GOptionEntry entries[] =
+ {
+@@ -58,6 +59,8 @@ static GOptionEntry entries[] =
+         "Set notification options, use --notify=help for a list of valid options", "OPTION" },
+     { "symbolic-icons", 'S', 0, G_OPTION_ARG_NONE, &symbolic_icons,
+         "Prefer symbolic icons", NULL },
++    { "icon-style", 0, 0, G_OPTION_ARG_STRING, &icon_style,
++        "Icon style: auto|light|dark|symbolic (default: auto)", "STYLE" },
+     { .long_name = NULL }
+ };
+ 
+@@ -223,4 +226,15 @@ void parse_options(settings_t* settings)
+     settings->monitors = monitors;
+     settings->key_grabbing = key_grabbing;
+     settings->symbolic_icons = symbolic_icons;
++    if(icon_style == NULL || *icon_style == '\0') {
++        settings->icon_style = symbolic_icons ? "symbolic" : "auto";
++    } else if(g_strcmp0(icon_style, "auto") == 0 ||
++              g_strcmp0(icon_style, "light") == 0 ||
++              g_strcmp0(icon_style, "dark") == 0 ||
++              g_strcmp0(icon_style, "symbolic") == 0) {
++        settings->icon_style = icon_style;
++    } else {
++        g_warning("Invalid --icon-style \"%s\", using auto", icon_style);
++        settings->icon_style = "auto";
++    }
+ }
+diff --git a/src/ui.c b/src/ui.c
+index 9ac6ad3..2fd753b 100644
+--- a/src/ui.c
++++ b/src/ui.c
+@@ -150,19 +150,42 @@ GtkDialog* ui_errordialog(const gchar* title, const gchar* message)
+     return GTK_DIALOG(dialog);
+ }
+ 
+-static const gchar* ui_find_icon_name(GtkIconTheme* theme, const gchar* name, const gchar* fallback, gboolean symbolic_icons)
++static gchar* ui_try_icon_name(GtkIconTheme* theme, const gchar* name, const gchar* style)
+ {
+-    if (symbolic_icons) {
+-      gchar* s = g_strdup_printf("%s-symbolic", name);
+-      if(gtk_icon_theme_has_icon(theme, s))
+-          return s;
+-      g_free(s);
++    if(g_strcmp0(style, "symbolic") == 0) {
++        gchar* s = g_strdup_printf("%s-symbolic", name);
++        if(gtk_icon_theme_has_icon(theme, s))
++            return s;
++        g_free(s);
++    } else if(g_strcmp0(style, "dark") != 0) {
++        /* auto/light: prefer light-color panel variants (e.g. Papirus
++         * audio-volume-high-panel = #dfdfdf for dark tint2 panel) */
++        gchar* s = g_strdup_printf("%s-panel", name);
++        if(gtk_icon_theme_has_icon(theme, s))
++            return s;
++        g_free(s);
++        s = g_strdup_printf("%s-light", name);
++        if(gtk_icon_theme_has_icon(theme, s))
++            return s;
++        g_free(s);
+     }
+ 
+     if(gtk_icon_theme_has_icon(theme, name))
+         return g_strdup(name);
++    return NULL;
++}
+ 
+-    return g_strdup(fallback);
++static const gchar* ui_find_icon_name(GtkIconTheme* theme, const gchar* name, const gchar* fallback, const gchar* style)
++{
++    gchar* found;
++    if(!style)
++        style = "auto";
++    found = ui_try_icon_name(theme, name, style);
++    if(!found)
++        found = ui_try_icon_name(theme, fallback, style);
++    if(!found)
++        found = g_strdup(fallback);
++    return found;
+ }
+ 
+ static void ui_load_icons(settings_t* settings) {
+@@ -170,7 +193,7 @@ static void ui_load_icons(settings_t* settings) {
+     for(menu_type_t mt = 0; mt < MENU_COUNT; mt++) {
+         const gchar** preferred_names = (mt == MENU_SOURCE ? mic_icon_names : volume_icon_names);
+         for(icon_idx_t i = 0; i < ICON_IDX_COUNT; i++) {
+-            ui_icon_names[mt][i] = ui_find_icon_name(theme, preferred_names[i], volume_icon_names[i], settings->symbolic_icons);
++            ui_icon_names[mt][i] = ui_find_icon_name(theme, preferred_names[i], volume_icon_names[i], settings->icon_style);
+         }
+     }
+ }

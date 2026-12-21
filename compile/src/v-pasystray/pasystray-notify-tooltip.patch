@@ -1,0 +1,139 @@
+--- a/src/ui.c
++++ b/src/ui.c
+@@ -138,6 +138,29 @@
+     mii->icon = g_strdup(icon_name);
+ }
+ 
++/* Resolve a themed icon name to its actual file path. Notification daemons
++ * such as dunst resolve names only from their configured icon_path list;
++ * passing the exact theme file lets bright -panel icons render there too. */
++char* ui_icon_path(const char* icon_name)
++{
++    if(!icon_name)
++        return NULL;
++
++    GtkIconTheme* theme = gtk_icon_theme_get_default();
++    GtkIconInfo* info = gtk_icon_theme_lookup_icon(theme, icon_name, 16, 0);
++    if(!info)
++        return NULL;
++
++    const gchar* filename = gtk_icon_info_get_filename(info);
++    char* path = filename ? g_strdup(filename) : NULL;
++#if GTK_MAJOR_VERSION < 3
++    gtk_icon_info_free(info);
++#else
++    g_object_unref(info);
++#endif
++    return path;
++}
++
+ void ui_update_systray_icon(menu_info_item_t* mii)
+ {
+     g_debug("pulseaudio_update_systray_icon(%s)", mii->name);
+--- a/src/ui.h
++++ b/src/ui.h
+@@ -28,6 +28,7 @@
+ void ui_load(settings_t* settings);
+ void ui_set_volume_icon(menu_info_item_t* mii);
+ void ui_update_systray_icon(menu_info_item_t* mii);
++char* ui_icon_path(const char* icon_name);
+ GtkDialog* ui_renamedialog();
+ GtkLabel* ui_renamedialog_label();
+ GtkEntry* ui_renamedialog_entry();
+--- a/src/pulseaudio_action.c
++++ b/src/pulseaudio_action.c
+@@ -284,11 +284,15 @@
+     int volume_max = mii->menu_info->menu_infos->settings.volume_max;
+     gint value = (volume_max > 0) ? volume * 100 / volume_max : volume;
+ 
++    gchar* icon_path = ui_icon_path(mii->icon);
++    const gchar* icon = icon_path ? icon_path : mii->icon;
++
+     if(!mii->notify)
+-        mii->notify = notify(msg, NULL, mii->icon, value);
++        mii->notify = notify(msg, NULL, icon, value);
+     else
+-        notify_update(mii->notify, msg, NULL, mii->icon, value);
++        notify_update(mii->notify, msg, NULL, icon, value);
+ 
++    g_free(icon_path);
+     g_free(msg);
+ }
+ 
+--- a/src/pulseaudio.c
++++ b/src/pulseaudio.c
+@@ -102,21 +102,8 @@
+ 
+         case PA_CONTEXT_READY:
+         {
+-            if(mis->settings.icon_tooltip)
+-            {
+-                char* tooltip = context_info_str(context);
+-                char* escaped = g_markup_escape_text(tooltip, -1);
+-                char* markup = g_strdup_printf(
+-                    "<span font_family=\"monospace\" font_size=\"x-small\">%s</span>", escaped);
+-                systray_impl_set_tooltip(mis->systray, markup);
+-                g_free(escaped);
+-                g_free(tooltip);
+-                g_free(markup);
+-            }
+-            else
+-            {
+-                systray_impl_set_has_tooltip(mis->systray, FALSE);
+-            }
++            /* Tray icon tooltip is intentionally disabled in this build. */
++            systray_impl_set_has_tooltip(mis->systray, FALSE);
+ 
+             pa_context_set_subscribe_callback(context, pulseaudio_event_cb, mis);
+             pa_operation_unref(pa_context_subscribe(context,
+--- a/src/systray_impl.c
++++ b/src/systray_impl.c
+@@ -111,7 +111,7 @@
+     GtkStatusIcon* icon = systray_impl_create_statusicon();
+     g_signal_connect(icon, "button-press-event", G_CALLBACK(systray_click_cb), mis);
+     g_signal_connect(icon, "scroll-event", G_CALLBACK(systray_impl_scroll_cb), mis);
+-    gtk_status_icon_set_tooltip_text(icon, "connecting to server...");
++    gtk_status_icon_set_has_tooltip(icon, FALSE);
+     gtk_status_icon_set_visible(icon, TRUE);
+ 
+     return icon;
+@@ -152,14 +152,16 @@
+ 
+ void systray_impl_set_tooltip(systray_t systray, const char* markup)
+ {
+-    GtkStatusIcon* icon = systray;
+-    gtk_status_icon_set_tooltip_markup(icon, markup);
++    /* Tray icon tooltip is intentionally disabled in this build. */
++    (void) systray;
++    (void) markup;
+ }
+ 
+ void systray_impl_set_has_tooltip(systray_t systray, gboolean has_tooltip)
+ {
+     GtkStatusIcon* icon = systray;
+-    gtk_status_icon_set_has_tooltip(icon, has_tooltip);
++    (void) has_tooltip;
++    gtk_status_icon_set_has_tooltip(icon, FALSE);
+ }
+ 
+ #else
+@@ -201,14 +203,16 @@
+ 
+ void systray_impl_set_tooltip(systray_t systray, const char* markup)
+ {
+-    GtkImage *image = systray;
+-    gtk_widget_set_tooltip_markup(GTK_WIDGET(image), markup);
++    /* Tray icon tooltip is intentionally disabled in this build. */
++    (void) systray;
++    (void) markup;
+ }
+ 
+ void systray_impl_set_has_tooltip(systray_t systray, gboolean has_tooltip)
+ {
+     GtkImage *image = systray;
+-    gtk_widget_set_has_tooltip(GTK_WIDGET(image), has_tooltip);
++    (void) has_tooltip;
++    gtk_widget_set_has_tooltip(GTK_WIDGET(image), FALSE);
+ }
+ 
+ #endif
