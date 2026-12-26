@@ -1767,11 +1767,12 @@ OUT=/_ext/tmp/svg/tt-bin bash compile/src/v-ibus/test_tools/build.sh
 
 **结论**：两现象（caps 大写不上屏 + 删不回）同源（`default.yaml` 缺 `Caps_Lock` 绑定 → librime `ProcessCapsLock` 不执行）；方案 2 验证生效，方案 1 构建侧兜底，两者叠加。
 
-> **订正（2026-12-24 23:31）**：caps 大写上屏
+> **订正（2026-12-26 10:50）**：caps 大写上屏（`good_old_caps_lock: true`）
 
-- **`good_old_caps_lock` 语义**：librime `ascii_composer` 默认 `good_old_caps_lock = false`（"忽略 Caps Lock"）——caps 开时 `ProcessCapsLock` 的 caps 分支把 `'a'`（keysym 小写）+LockMask **toupper → `'A'`（大写）** CommitText。即 4.1 的 `Caps_Lock: clear` + 默认 `false` **已能大写上屏**（rootfs-dbg 探针 `key 'a' + IBUS_LOCK_MASK(2)` → **`COMMIT [A]`**）。
-- **"小写"根因**：若 `good_old_caps_lock` 被设为 **`true`**，caps 开时字母键走 `kRejected` 透传给引擎，引擎按 keyval 原样 commit（大写 keyval 反转成小写），表现为小写上屏。
-- **修复（构建侧兜底）**：`compile/src/v-ibus/build.sh` 的 `rime_data()` 在注入 `Caps_Lock: clear` 之外，追加 `grep` 守卫 + `sed` 注入 **`good_old_caps_lock: false`**（Alpine sed 验证：`ascii_composer:` 下正确插入，幂等）。新镜像 `default.yaml` 显式带 `false`，防止被设 `true` 导致小写。
+- **`good_old_caps_lock` 语义**：librime `ascii_composer` 默认 `false` = "忽略 Caps Lock"——caps 开时 `ProcessCapsLock` 把 keyval **反转**（`'A'` → `tolower` → `'a'` 小写，即"caps 不生效"）；**`true`** = caps 生效（`ProcessCapsLock` 返回 `kRejected` 透传引擎 → 引擎按 keyval 原样 commit **大写**）。
+- **"小写"根因**：最新 rootfs-dbg 的 shared `default.yaml` 无 `good_old_caps_lock`（走默认 `false`）→ caps 开 keyval 被 `tolower` → 小写；且 4.1.2 之前设的 `false` 方向也反了（false = 忽略 caps，不是大写）。
+- **修复（构建侧）**：`compile/src/v-ibus/build.sh` 的 `rime_data()` 注入 **`good_old_caps_lock: true`**（Alpine sed 验证：`ascii_composer:` 下 `  good_old_caps_lock: true` 正确插入、幂等）。新镜像 `default.yaml` 显式带 `true` → caps 开大写上屏。
+- 说明：ibus-flux2/rootfs 环境 st 走 XIM，keyval 抓取未成（st -e head 输入未进 pty），`true` 在 st 路径的大写需重建镜像后实测确认。
 - 说明：ibus-flux2（rootfs 镜像）探针无 commit 输出（该环境 rime 引擎未起的差异），4.1 的 rootfs-dbg 环境已验证大写。
 
 #### 4.2、fluxbox 下托盘图标反复显示/隐藏（2026-12-24 15:50）
